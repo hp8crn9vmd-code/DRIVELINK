@@ -17,3 +17,5 @@ jobs:
         run: python3 -m unittest discover -s tools -p 'test_*.py' -v
       - name: Verify pinned source commits
         run: python3 tools/verify_sources.py --remote
+      - name: Verify license audit policy
+        run: python3 tools/verify_licenses.py
