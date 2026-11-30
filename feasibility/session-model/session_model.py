@@ -1,0 +1,176 @@
+"""Offline-only synthetic session model. NOT CarLife wire format or authentication.
+
+No socket, USB, Android or vehicle code. Authorization is an external test
+oracle, not a received message and never a production authorization mechanism.
+"""
+from enum import Enum, auto
+import struct
+
+MAGIC = b"DLS1"
+HEADER = struct.Struct(">4sBI")
+MAX_PAYLOAD = 256
+MAX_CHUNK = 4096
+
+class ProtocolError(ValueError):
+    pass
+
+class Kind(Enum):
+    VERSION = 1
+    CAPABILITY = 2
+    READY = 3
+    HEARTBEAT = 4
+    STOP = 5
+
+def frame(kind, payload=b""):
+    if not isinstance(kind, Kind) or not isinstance(payload, bytes) or len(payload) > MAX_PAYLOAD:
+        raise ProtocolError("invalid synthetic frame")
+    return HEADER.pack(MAGIC, kind.value, len(payload)) + payload
+
+class Decoder:
+    def __init__(self):
+        self.buffer = bytearray()
+        self.failed = False
+
+    def feed(self, chunk):
+        if self.failed:
+            raise ProtocolError("decoder closed")
+        try:
+            if not isinstance(chunk, bytes) or len(chunk) > MAX_CHUNK:
+                raise ProtocolError("chunk limit")
+            self.buffer.extend(chunk)
+            result = []
+            while len(self.buffer) >= HEADER.size:
+                magic, kind, length = HEADER.unpack_from(self.buffer)
+                if magic != MAGIC or length > MAX_PAYLOAD:
+                    raise ProtocolError("header invalid")
+                try:
+                    kind = Kind(kind)
+                except ValueError as e:
+                    raise ProtocolError("unknown message") from e
+                end = HEADER.size + length
+                if len(self.buffer) < end:
+                    break
+                result.append((kind, bytes(self.buffer[HEADER.size:end])))
+                del self.buffer[:end]
+            return result
+        except ProtocolError:
+            self.buffer.clear()
+            self.failed = True
+            raise
+
+    def finish(self):
+        if self.buffer:
+            self.buffer.clear()
+            self.failed = True
+            raise ProtocolError("truncated frame")
+
+class State(Enum):
+    DISCONNECTED = auto()
+    VERSION = auto()
+    AUTHORIZATION_PENDING = auto()
+    CAPABILITY = auto()
+    READY = auto()
+    ACTIVE = auto()
+    BLOCKED = auto()
+    CLOSED = auto()
+
+class Session:
+    """Single-threaded deterministic model with injected monotonic milliseconds."""
+    def __init__(self):
+        self.generation = 0
+        self.state = State.DISCONNECTED
+        self.deadline = None
+        self.now = 0
+        self.decoder = Decoder()
+        self.geometry = None
+        self.reason = None
+
+    def _time(self, now):
+        if type(now) is not int or now < self.now:
+            raise ValueError("non-monotonic clock")
+        self.now = now
+
+    def _end(self, state, reason):
+        self.state, self.reason = state, reason
+        self.deadline = None
+        self.geometry = None
+        self.decoder = Decoder()
+
+    def attach(self, now):
+        self._time(now)
+        self.generation += 1
+        self._end(State.VERSION, None)
+        self.deadline = now + 1000
+        return self.generation
+
+    def tick(self, generation, now):
+        if generation != self.generation:
+            return
+        self._time(now)
+        if self.deadline is not None and now >= self.deadline:
+            self._end(State.BLOCKED, "timeout")
+
+    def detach(self, generation, now):
+        if generation == self.generation:
+            self._time(now)
+            self._end(State.CLOSED, "detached")
+
+    def authorization_outcome(self, generation, now, *, granted):
+        # Test harness only. No peer frame can invoke this operation.
+        if generation != self.generation:
+            return
+        self.tick(generation, now)
+        if self.state != State.AUTHORIZATION_PENDING:
+            return
+        if granted is not True:
+            self._end(State.BLOCKED, "authorization unavailable")
+            return
+        self.state = State.CAPABILITY
+        self.deadline = now + 1000
+
+    def receive(self, generation, now, chunk):
+        if generation != self.generation:
+            return
+        self.tick(generation, now)
+        if self.state in (State.DISCONNECTED, State.BLOCKED, State.CLOSED):
+            return
+        try:
+            for kind, payload in self.decoder.feed(chunk):
+                self._message(kind, payload)
+                if self.state in (State.BLOCKED, State.CLOSED):
+                    break
+        except ProtocolError as e:
+            self._end(State.BLOCKED, str(e))
+
+    def _message(self, kind, payload):
+        if kind == Kind.STOP and not payload:
+            self._end(State.CLOSED, "peer stop")
+            return
+        if self.state == State.VERSION and kind == Kind.VERSION and payload == b"\x01\x00":
+            self.state = State.AUTHORIZATION_PENDING
+        elif self.state == State.CAPABILITY and kind == Kind.CAPABILITY and len(payload) == 6:
+            w,h,fps = struct.unpack(">HHH", payload)
+            if not (1 <= w <= 4096 and 1 <= h <= 4096 and 1 <= fps <= 60):
+                raise ProtocolError("synthetic capability outside bounds")
+            self.geometry = (w,h,fps)
+            self.state = State.READY
+        elif self.state == State.READY and kind == Kind.READY and not payload:
+            self.state = State.ACTIVE
+        elif self.state == State.ACTIVE and kind == Kind.HEARTBEAT and not payload:
+            pass
+        else:
+            raise ProtocolError("unexpected message or payload")
+        self.deadline = self.now + 1000
+
+    def eof(self, generation, now):
+        if generation != self.generation:
+            return
+        self.tick(generation, now)
+        if self.state in (State.BLOCKED, State.CLOSED, State.DISCONNECTED):
+            return
+        try:
+            self.decoder.finish()
+        except ProtocolError as e:
+            self._end(State.BLOCKED, str(e))
+        else:
+            self._end(State.CLOSED, "eof")
