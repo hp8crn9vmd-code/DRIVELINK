@@ -10,3 +10,5 @@ Phase 01 approved; 8/160 tasks, 1/20 phases, weighted 5%.
 02.05: owner-expanded cooperative display negotiation model passed 21 host tests; actual fullscreen/OEM cooperation deferred. Approved progress unchanged.
 
 02.06: OEM coexistence coordinator prepared; CI pending; hardware deferred. Approved progress unchanged.
+
+02.07: five-app host eligibility policy prepared; CI pending; actual runtime deferred. Approved progress unchanged.

@@ -29,3 +29,6 @@ DEFERRED / NOT EXECUTED. Synthetic policy only; actual OEM supported mode negoti
 
 ## D02-06 — OEM coexistence
 DEFERRED / NOT EXECUTED. Host coordinator only; real OEM events, media and touch interruption, resume and latency require stationary hardware evidence. See feasibility/oem-coexistence/README.md.
+
+## D02-07 — five-app runtime
+DEFERRED / NOT EXECUTED. Host eligibility policy only; actual public API routes, capture, input, voice and verified parked revocation require device evidence. See feasibility/five-apps/README.md.
