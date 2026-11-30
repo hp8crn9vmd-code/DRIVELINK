@@ -23,6 +23,7 @@ class Grant:
 class Negotiator:
     def __init__(self):
         self.generation=0
+        self.connected=False
         self.request=0
         self.revision=0
         self.state=State.IDLE
@@ -46,13 +47,14 @@ class Negotiator:
             self._clear(State.IDLE)
 
     def attach(self,generation,supported,now):
-        self.tick(now)
         if type(generation) is not int or generation<=self.generation:
             return False
+        self.tick(now)
         modes=frozenset(supported)
         if not modes<=frozenset(Mode):
             raise ValueError("unknown mode")
         self.generation=generation
+        self.connected=True
         self.supported=modes
         self.revision=0
         self.oem=False
@@ -61,7 +63,7 @@ class Negotiator:
 
     def propose(self,now,prefer_full=True):
         self.tick(now)
-        if self.oem or self.generation==0 or self.state!=State.IDLE:
+        if not self.connected or self.oem or self.generation==0 or self.state!=State.IDLE:
             return None
         mode=Mode.FULL if prefer_full and Mode.FULL in self.supported else Mode.SHARED
         if mode not in self.supported:
@@ -73,6 +75,8 @@ class Negotiator:
         return (self.generation,self.request,mode)
 
     def reply(self,generation,request,mode,revision,now):
+        if not self.connected or generation!=self.generation:
+            return False
         self.tick(now)
         if (self.state!=State.WAITING or self.oem or
             (generation,request)!=(self.generation,self.request)):
@@ -89,6 +93,8 @@ class Negotiator:
         return True
 
     def deny(self,generation,request,now):
+        if not self.connected or generation!=self.generation:
+            return False
         self.tick(now)
         if self.state==State.WAITING and (generation,request)==(self.generation,self.request):
             self._clear(State.IDLE)
@@ -108,6 +114,8 @@ class Negotiator:
         return True
 
     def preempt(self,generation,now):
+        if not self.connected or generation!=self.generation:
+            return False
         self.tick(now)
         if generation!=self.generation:
             return False
@@ -116,6 +124,8 @@ class Negotiator:
         return True
 
     def release(self,generation,now):
+        if not self.connected or generation!=self.generation:
+            return False
         self.tick(now)
         if generation!=self.generation or not self.oem:
             return False
@@ -124,6 +134,8 @@ class Negotiator:
         return True
 
     def revoke(self,generation,now):
+        if not self.connected or generation!=self.generation:
+            return False
         self.tick(now)
         if generation!=self.generation:
             return False
@@ -133,6 +145,7 @@ class Negotiator:
     def detach(self,generation,now):
         if not self.revoke(generation,now):
             return False
+        self.connected=False
         self.supported=frozenset()
         self.oem=True
         self._clear(State.SUSPENDED)

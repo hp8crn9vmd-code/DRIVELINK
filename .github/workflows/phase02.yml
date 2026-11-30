@@ -1,0 +1,39 @@
+name: Phase 02 consolidated feasibility
+on:
+  push:
+    paths:
+      - 'feasibility/**'
+      - 'PHASE_02_FEASIBILITY_REPORT.md'
+      - '.github/workflows/phase02.yml'
+  pull_request:
+    paths:
+      - 'feasibility/**'
+      - 'PHASE_02_FEASIBILITY_REPORT.md'
+      - '.github/workflows/phase02.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          set -e
+          python3 -m unittest discover -s tools -p 'test_*.py' -v
+          for suite in session-model viewport-model display-negotiation five-apps; do
+            python3 -m unittest discover -s "feasibility/$suite" -p 'test_*.py' -v
+          done
+          PYTHONPATH=feasibility/display-negotiation python3 -m unittest discover -s feasibility/oem-coexistence -p 'test_*.py' -v
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: bash feasibility/usb-probe/setup-sdk.sh
+      - run: bash feasibility/usb-probe/build.sh

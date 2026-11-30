@@ -1,6 +1,6 @@
 # Engineering progress
 
-Phase 01 approved; 8/160 tasks, 1/20 phases, weighted 5%.
+Phase 01 approved and merged in PR #8; 8/160 tasks, 1/20 phases, weighted 5%.
 
 02.01 USB probe built; physical evidence deferred (PR #9).
 02.02 APK independence static gate and host policy checks passed; actual runtime deferred (PR #10).
@@ -9,8 +9,10 @@ Phase 01 approved; 8/160 tasks, 1/20 phases, weighted 5%.
 
 02.05: owner-expanded cooperative display negotiation model passed 21 host tests; actual fullscreen/OEM cooperation deferred. Approved progress unchanged.
 
-02.06: OEM coexistence coordinator prepared; CI pending; hardware deferred. Approved progress unchanged.
+02.06: OEM coexistence coordinator passed 12 host tests and all four workflows; hardware deferred. Approved progress unchanged.
 
-02.07: five-app host eligibility policy prepared; CI pending; actual runtime deferred. Approved progress unchanged.
+02.07: five-app host eligibility policy and LAB extension passed baseline five-app push and PR workflows; actual runtime deferred. Approved progress unchanged.
 
 02.07 extension: owner approved LAB/ROAD separation; offline simulation added, Android packaging isolation and physical gates pending.
+
+02.08: consolidated review and two regression fixes prepared; CI pending. NO-GO for phase acceptance; physical gates remain open.
