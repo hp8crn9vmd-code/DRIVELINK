@@ -23,3 +23,6 @@ Approved progress stays 8/160, 1/20 phases, 5%. This is a scheduling exception, 
 
 ## D02-04 — actual permitted viewport and touch geometry
 - DEFERRED / NOT EXECUTED. Host geometry model uses synthetic dimensions only, including portrait split example; no verified Honda pixel size or viewport. Need authorized receiver negotiation and stationary displayed region/touch evidence. See feasibility/viewport-model/README.md. Full physical panel is not automatically permitted.
+
+## D02-05 — cooperative display negotiation
+DEFERRED / NOT EXECUTED. Synthetic policy only; actual OEM supported mode negotiation, grant, preemption and resume require hardware evidence. See feasibility/display-negotiation/README.md.
