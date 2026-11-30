@@ -21,3 +21,5 @@ jobs:
         run: python3 tools/verify_licenses.py
       - name: Verify source architecture inventory
         run: python3 tools/verify_architecture.py --remote
+      - name: Verify dependency inventory
+        run: python3 tools/verify_dependencies.py --remote

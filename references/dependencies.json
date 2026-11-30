@@ -1,0 +1,910 @@
+{
+  "schema_version": 1,
+  "scope": "static-declarations-and-tree-inventory-not-resolved-sbom",
+  "records": [
+    {
+      "repository": "YegorkaPomidorka/headswap",
+      "sha": "366fc4b924eca063167136f9d2716e250623bea9",
+      "visibility": "public",
+      "family": "headswap-upstream",
+      "descriptor_paths": [
+        "android/app/build.gradle.kts",
+        "android/build.gradle.kts",
+        "android/dongle/build.gradle.kts",
+        "android/gradle/wrapper/gradle-wrapper.properties",
+        "android/settings.gradle.kts",
+        "pc-headunit/requirements.txt",
+        "smartbox/relay/Makefile"
+      ],
+      "binary_paths": [
+        "android/gradle/wrapper/gradle-wrapper.jar"
+      ],
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "visibility": "public",
+      "family": "headswap",
+      "descriptor_paths": [
+        "android/app/build.gradle.kts",
+        "android/build.gradle.kts",
+        "android/dongle/build.gradle.kts",
+        "android/gradle/wrapper/gradle-wrapper.properties",
+        "android/settings.gradle.kts",
+        "pc-headunit/requirements.txt"
+      ],
+      "binary_paths": [
+        "android/gradle/wrapper/gradle-wrapper.jar"
+      ],
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "visibility": "public",
+      "family": "desktop",
+      "descriptor_paths": [
+        "android/app/build.gradle.kts",
+        "android/build.gradle.kts",
+        "android/gradle/wrapper/gradle-wrapper.properties",
+        "android/settings.gradle.kts",
+        "examples/android-desktop-panel/app/build.gradle.kts",
+        "examples/android-desktop-panel/settings.gradle.kts",
+        "examples/component-activity/app/build.gradle.kts",
+        "examples/component-activity/settings.gradle.kts",
+        "sdk/desktop-panel-v1/build.gradle.kts",
+        "sdk/desktop-panel-v1/settings.gradle.kts"
+      ],
+      "binary_paths": [
+        "android/app/src/main/assets/dex/scrcpy-server-v4.1",
+        "android/gradle/wrapper/gradle-wrapper.jar"
+      ],
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "visibility": "public",
+      "family": "hsd",
+      "descriptor_paths": [
+        "android/aap-transport/build.gradle.kts",
+        "android/aap-transport/wire/build.gradle.kts",
+        "android/app/build.gradle.kts",
+        "android/app/src/main/cpp/CMakeLists.txt",
+        "android/build.gradle.kts",
+        "android/gradle/wrapper/gradle-wrapper.properties",
+        "android/settings.gradle.kts",
+        "sdk/desktop-panel-v1/build.gradle.kts"
+      ],
+      "binary_paths": [
+        "android/app/src/main/assets/dex/scrcpy-server-v4.1",
+        "android/gradle/wrapper/gradle-wrapper.jar"
+      ],
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "visibility": "public",
+      "family": "vehicle",
+      "descriptor_paths": [
+        "CarLife-Android-Vehicle/build.gradle",
+        "CarLife-Vehicle-Lib/LibSource/Makefile",
+        "CarLife-Vehicle-Lib/LibSource/core/Makefile",
+        "CarLife-Vehicle-Lib/LibSource/libwrapper/Makefile",
+        "CarLife-Vehicle-Lib/LibSource/modules/Makefile",
+        "CarLife-Vehicle-Lib/LibSource/protobuf/Makefile",
+        "CarLife-Vehicle-Lib/LibSource/protobuf/cc/Makefile",
+        "CarLife-Vehicle-Lib/LibSource/protobuf/cc/src/Makefile",
+        "CarLife-Vehicle-Lib/LibSource/utility/Makefile",
+        "DuerOS-Launcher/app-headunit-open/build.gradle",
+        "DuerOS-Launcher/app-headunit-portrait-open/build.gradle",
+        "DuerOS-Launcher/app-mirror-open/build.gradle",
+        "DuerOS-Launcher/build.gradle",
+        "DuerOS-Launcher/core/build.gradle",
+        "DuerOS-Launcher/gradle/wrapper/gradle-wrapper.properties",
+        "DuerOS-Launcher/map-sdk/build.gradle",
+        "DuerOS-Launcher/settings.gradle"
+      ],
+      "binary_paths": [
+        "CarLife-Android-Vehicle/libs/android-support-v4.jar",
+        "CarLife-Android-Vehicle/libs/bcprov-jdk15-146.jar",
+        "CarLife-Android-Vehicle/libs/galaxy_lite.jar",
+        "CarLife-Android-Vehicle/libs/log4j-1.2.15.jar",
+        "CarLife-Android-Vehicle/libs/nineoldandroids-2.4.0.jar",
+        "CarLife-Android-Vehicle/libs/protobuf-java-2.2.0.jar",
+        "CarLife-Android-Vehicle/libs/slf4j-android-1.6.1-RC1.jar",
+        "DuerOS-Launcher/core/libs/codriver-sdk-release-1.0.10.jar",
+        "DuerOS-Launcher/gradle/wrapper/gradle-wrapper.jar",
+        "DuerOS-Launcher/map-sdk/libs/BaiduLBS_Android.jar",
+        "DuerOS-Launcher/map-sdk/libs/armeabi/libBaiduMapSDK_base_v4_3_0.so",
+        "DuerOS-Launcher/map-sdk/libs/armeabi/libBaiduMapSDK_map_v4_3_0.so",
+        "DuerOS-Launcher/map-sdk/libs/armeabi/liblocSDK7a.so"
+      ],
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "visibility": "public",
+      "family": "carprojection",
+      "descriptor_paths": [
+        "app/build.gradle",
+        "build.gradle",
+        "gradle/wrapper/gradle-wrapper.properties",
+        "plugin/build.gradle",
+        "settings.gradle"
+      ],
+      "binary_paths": [
+        "app/release/app-release.apk",
+        "app/src/main/assets/app-debug.apk",
+        "gradle/wrapper/gradle-wrapper.jar"
+      ],
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "visibility": "public",
+      "family": "carptocarl",
+      "descriptor_paths": [
+        "app/build.gradle.kts",
+        "build.gradle.kts",
+        "gradle/wrapper/gradle-wrapper.properties",
+        "settings.gradle.kts"
+      ],
+      "binary_paths": [
+        "gradle/wrapper/gradle-wrapper.jar"
+      ],
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
+      "visibility": "private",
+      "family": "myproject-main",
+      "descriptor_paths": [
+        "android/app/build.gradle.kts",
+        "android/build.gradle.kts",
+        "android/dongle/build.gradle.kts",
+        "android/gradle/wrapper/gradle-wrapper.properties",
+        "android/settings.gradle.kts",
+        "android/tablet/build.gradle.kts",
+        "android/tablet/settings.gradle.kts",
+        "pc-headunit/requirements.txt"
+      ],
+      "binary_paths": [
+        "android/gradle/wrapper/gradle-wrapper.jar"
+      ],
+      "tree_truncated": false
+    },
+    {
+      "repository": "SadykovIV/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "visibility": "public",
+      "family": "desktop",
+      "descriptor_paths": [
+        "android/app/build.gradle.kts",
+        "android/build.gradle.kts",
+        "android/gradle/wrapper/gradle-wrapper.properties",
+        "android/settings.gradle.kts",
+        "examples/android-desktop-panel/app/build.gradle.kts",
+        "examples/android-desktop-panel/settings.gradle.kts",
+        "examples/component-activity/app/build.gradle.kts",
+        "examples/component-activity/settings.gradle.kts",
+        "sdk/desktop-panel-v1/build.gradle.kts",
+        "sdk/desktop-panel-v1/settings.gradle.kts"
+      ],
+      "binary_paths": [
+        "android/app/src/main/assets/dex/scrcpy-server-v4.1",
+        "android/gradle/wrapper/gradle-wrapper.jar"
+      ],
+      "tree_truncated": false
+    },
+    {
+      "repository": "SadykovIV/HSD",
+      "sha": "e46710b0d20d866e02e07b7432dd6ff60b0d1375",
+      "visibility": "public",
+      "family": "documentation-only",
+      "descriptor_paths": [],
+      "binary_paths": [],
+      "tree_truncated": false
+    },
+    {
+      "repository": "674809/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "visibility": "public",
+      "family": "vehicle",
+      "descriptor_paths": [
+        "CarLife-Android-Vehicle/build.gradle",
+        "CarLife-Vehicle-Lib/LibSource/Makefile",
+        "CarLife-Vehicle-Lib/LibSource/core/Makefile",
+        "CarLife-Vehicle-Lib/LibSource/libwrapper/Makefile",
+        "CarLife-Vehicle-Lib/LibSource/modules/Makefile",
+        "CarLife-Vehicle-Lib/LibSource/protobuf/Makefile",
+        "CarLife-Vehicle-Lib/LibSource/protobuf/cc/Makefile",
+        "CarLife-Vehicle-Lib/LibSource/protobuf/cc/src/Makefile",
+        "CarLife-Vehicle-Lib/LibSource/utility/Makefile",
+        "DuerOS-Launcher/app-headunit-open/build.gradle",
+        "DuerOS-Launcher/app-headunit-portrait-open/build.gradle",
+        "DuerOS-Launcher/app-mirror-open/build.gradle",
+        "DuerOS-Launcher/build.gradle",
+        "DuerOS-Launcher/core/build.gradle",
+        "DuerOS-Launcher/gradle/wrapper/gradle-wrapper.properties",
+        "DuerOS-Launcher/map-sdk/build.gradle",
+        "DuerOS-Launcher/settings.gradle"
+      ],
+      "binary_paths": [
+        "CarLife-Android-Vehicle/libs/android-support-v4.jar",
+        "CarLife-Android-Vehicle/libs/bcprov-jdk15-146.jar",
+        "CarLife-Android-Vehicle/libs/galaxy_lite.jar",
+        "CarLife-Android-Vehicle/libs/log4j-1.2.15.jar",
+        "CarLife-Android-Vehicle/libs/nineoldandroids-2.4.0.jar",
+        "CarLife-Android-Vehicle/libs/protobuf-java-2.2.0.jar",
+        "CarLife-Android-Vehicle/libs/slf4j-android-1.6.1-RC1.jar",
+        "DuerOS-Launcher/core/libs/codriver-sdk-release-1.0.10.jar",
+        "DuerOS-Launcher/gradle/wrapper/gradle-wrapper.jar",
+        "DuerOS-Launcher/map-sdk/libs/BaiduLBS_Android.jar",
+        "DuerOS-Launcher/map-sdk/libs/armeabi/libBaiduMapSDK_base_v4_3_0.so",
+        "DuerOS-Launcher/map-sdk/libs/armeabi/libBaiduMapSDK_map_v4_3_0.so",
+        "DuerOS-Launcher/map-sdk/libs/armeabi/liblocSDK7a.so"
+      ],
+      "tree_truncated": false
+    },
+    {
+      "repository": "aa112901/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "visibility": "public",
+      "family": "carprojection",
+      "descriptor_paths": [
+        "app/build.gradle",
+        "build.gradle",
+        "gradle/wrapper/gradle-wrapper.properties",
+        "plugin/build.gradle",
+        "settings.gradle"
+      ],
+      "binary_paths": [
+        "app/release/app-release.apk",
+        "app/src/main/assets/app-debug.apk",
+        "gradle/wrapper/gradle-wrapper.jar"
+      ],
+      "tree_truncated": false
+    },
+    {
+      "repository": "jjuugk/CarPToCarL",
+      "sha": "6c6bd46c85d3fa00577d9e836033d52ce7df44c9",
+      "visibility": "public",
+      "family": "carptocarl",
+      "descriptor_paths": [
+        "app/build.gradle.kts",
+        "build.gradle.kts",
+        "gradle/wrapper/gradle-wrapper.properties",
+        "settings.gradle.kts"
+      ],
+      "binary_paths": [
+        "gradle/wrapper/gradle-wrapper.jar"
+      ],
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "77baa0b9e2d0445829cbf060df9bba95e5bcbb88",
+      "tag": "lite-preview-1",
+      "visibility": "private",
+      "family": "myproject-lite",
+      "descriptor_paths": [
+        "android/app/build.gradle.kts",
+        "android/build.gradle.kts",
+        "android/dongle/build.gradle.kts",
+        "android/gradle/wrapper/gradle-wrapper.properties",
+        "android/settings.gradle.kts",
+        "pc-headunit/requirements.txt"
+      ],
+      "binary_paths": [
+        "android/gradle/wrapper/gradle-wrapper.jar"
+      ],
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ff7beadae3688327b2846b6eaeabb2ae2be5473b",
+      "tag": "headswap-7-tablet-14",
+      "visibility": "private",
+      "family": "myproject-7",
+      "descriptor_paths": [
+        "android/app/build.gradle.kts",
+        "android/build.gradle.kts",
+        "android/dongle/build.gradle.kts",
+        "android/gradle/wrapper/gradle-wrapper.properties",
+        "android/settings.gradle.kts",
+        "android/tablet/build.gradle.kts",
+        "android/tablet/settings.gradle.kts",
+        "pc-headunit/requirements.txt"
+      ],
+      "binary_paths": [
+        "android/gradle/wrapper/gradle-wrapper.jar"
+      ],
+      "tree_truncated": false
+    }
+  ],
+  "evidence": [
+    {
+      "repository": "YegorkaPomidorka/headswap",
+      "sha": "366fc4b924eca063167136f9d2716e250623bea9",
+      "path": "android/app/build.gradle.kts",
+      "blob_sha": "3a72407202b495d13e93de09d999555d0656703d",
+      "declared": [
+        "androidx.annotation:annotation:1.8.1",
+        "com.flyfishxu:kadb:2.1.5",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0",
+        "androidx.compose:compose-bom:2025.10.01 (platform)",
+        "androidx.compose.ui:ui (BOM)",
+        "androidx.compose.foundation:foundation (BOM)",
+        "androidx.compose.runtime:runtime (BOM)",
+        "androidx.activity:activity-compose:1.11.0",
+        "androidx.car.app:app:1.7.0",
+        "junit:junit:4.13.2",
+        "org.json:json:20240303"
+      ],
+      "notes": "Phone app; compile/target 37, min 29; test libraries listed separately in source."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/app/build.gradle.kts",
+      "blob_sha": "de0b7723342bb033524bf25f9d998dcb7dc45c64",
+      "declared": [
+        "androidx.annotation:annotation:1.8.1",
+        "com.flyfishxu:kadb:2.1.5",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0",
+        "androidx.compose:compose-bom:2025.10.01 (platform)",
+        "androidx.compose.ui:ui (BOM)",
+        "androidx.compose.foundation:foundation (BOM)",
+        "androidx.compose.runtime:runtime (BOM)",
+        "androidx.activity:activity-compose:1.11.0",
+        "androidx.car.app:app:1.7.0",
+        "junit:junit:4.13.2",
+        "org.json:json:20240303"
+      ],
+      "notes": "Phone app; compile/target 37, min 29."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "android/app/build.gradle.kts",
+      "blob_sha": "6f2cbf8209179a48bb0bba381f0a376dbcd26f8c",
+      "declared": [
+        "androidx.core:core:1.7.0",
+        "androidx.annotation:annotation:1.8.1",
+        "dev.rikka.shizuku:api:13.1.5",
+        "dev.rikka.shizuku:provider:13.1.5",
+        "com.flyfishxu:kadb:2.1.5",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0",
+        "junit:junit:4.13.2",
+        "org.json:json:20240303",
+        "project(:desktop-panel-sdk)"
+      ],
+      "notes": "Compile/target 37, min 33."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/app/build.gradle.kts",
+      "blob_sha": "e19932723773cb326ceb4180bb22aa04da401fc0",
+      "declared": [
+        "androidx.core:core:1.7.0",
+        "androidx.annotation:annotation:1.8.1",
+        "dev.rikka.shizuku:api:13.1.5",
+        "dev.rikka.shizuku:provider:13.1.5",
+        "com.flyfishxu:kadb:2.1.5",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0",
+        "junit:junit:4.13.2",
+        "org.json:json:20240303",
+        "project(:aap-transport)",
+        "project(:desktop-panel-sdk)",
+        "org.bouncycastle:bcprov-jdk18on:1.83",
+        "org.bouncycastle:bcpkix-jdk18on:1.83 (test)"
+      ],
+      "notes": "Compile/target 37, min 29, NDK 27.2.12479018, CMake 3.22.1."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/aap-transport/build.gradle.kts",
+      "blob_sha": "1121e8b3bc7c10ab540e89652f3f0f73a49ae54e",
+      "declared": [
+        "project(:aap-transport:wire)",
+        "junit:junit:4.13.2 (test)"
+      ],
+      "notes": "AA transport, excluded."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/aap-transport/wire/build.gradle.kts",
+      "blob_sha": "7a655f85fe22fb5f66c77442a08e0700d790ec85",
+      "declared": [
+        "com.google.protobuf:protobuf-javalite:4.36.2",
+        "com.google.protobuf plugin:0.10.1"
+      ],
+      "notes": "AA-specific wire module; do not adopt wholesale."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/app/src/main/cpp/CMakeLists.txt",
+      "blob_sha": "aa651c1bdc51fd6bff5e4fd0cd4b994de5ef5c5b",
+      "declared": [
+        "hsd_surface (codec_yuv.c)",
+        "CMake 3.22.1"
+      ],
+      "notes": "Native shared library; conditional, not approved."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "sdk/desktop-panel-v1/build.gradle.kts",
+      "blob_sha": "bb73e2a1c71433ba9d9b6272fddeb6aabd6fb346",
+      "declared": [
+        "junit:junit:4.13.2 (test)"
+      ],
+      "notes": "Internal SDK, excluded."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "sdk/desktop-panel-v1/build.gradle.kts",
+      "blob_sha": "5e6e437c5c6bed7854d0178d8661648ebfe840f8",
+      "declared": [
+        "junit:junit:4.13.2 (test)"
+      ],
+      "notes": "Internal SDK, excluded."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "examples/android-desktop-panel/app/build.gradle.kts",
+      "blob_sha": "c5f80aa3cc253637922b47fe98e15a8906672bee",
+      "declared": [
+        "project(:desktop-panel-sdk) OR local sdkAar"
+      ],
+      "notes": "Example only."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "examples/component-activity/app/build.gradle.kts",
+      "blob_sha": "ec4696c6ab740a7377f597117ce678b3f94ac832",
+      "declared": [
+        "com.android.application plugin:9.4.1"
+      ],
+      "notes": "Example only."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/dongle/build.gradle.kts",
+      "blob_sha": "9bc8a51edce9c4bfbb2d6446c92c3038468027d5",
+      "declared": [],
+      "notes": "Dongle excluded; min 16 target 22."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "pc-headunit/requirements.txt",
+      "blob_sha": "7d8f62ede1f2e1b264c712a16939202e07af2a26",
+      "declared": [
+        "protobuf>=5.27.2,<6"
+      ],
+      "notes": "Python host-side harness, not Android runtime; range unresolved."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/build.gradle.kts",
+      "blob_sha": "5152c1a58e554a9b3da8aed1d9f8889f0869d609",
+      "declared": [
+        "AGP:9.4.1",
+        "Kotlin Gradle plugin:2.4.20",
+        "Compose compiler plugin:2.4.20"
+      ],
+      "notes": "Declared versions only, not confirmed usable."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/build.gradle.kts",
+      "blob_sha": "5de4b3343fbb7754bf90ae05609eb4e57b6ec0f6",
+      "declared": [
+        "AGP:9.4.1",
+        "Kotlin Gradle plugin:2.4.20"
+      ],
+      "notes": "Declared versions only."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/gradle/wrapper/gradle-wrapper.properties",
+      "blob_sha": "9b7cb4af38a3bcfd7aea8919056099ac0d11eee9",
+      "declared": [
+        "Gradle:9.8.0"
+      ],
+      "notes": "Build tool, not runtime."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/settings.gradle.kts",
+      "blob_sha": "1bba02d62bf1fd0c9fbbf4b0806d4dd8ee46d675",
+      "declared": [
+        "Google Maven",
+        "Maven Central",
+        "Gradle Plugin Portal",
+        "JitPack"
+      ],
+      "notes": "JitPack restricted to Kadb-related group; omit for V1 baseline."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "CarLife-Android-Vehicle/build.gradle",
+      "blob_sha": "fa2a3c888252373fb9094d045823eade8a926857",
+      "declared": [
+        "AGP:2.2.1",
+        "com.android.support:support-v4:22.2.0",
+        "local libs/*.jar except android-support-v4.jar"
+      ],
+      "notes": "Compile 22; legacy vehicle project."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "CarLife-Vehicle-Lib/LibSource/Makefile",
+      "blob_sha": "be5d93e4685a2742b79ce9f83362359a1db194e4",
+      "declared": [
+        "native protobuf (unversioned)",
+        "pthread",
+        "g++/ld"
+      ],
+      "notes": "Vehicle-side native build; not a phone runtime dependency."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "DuerOS-Launcher/core/build.gradle",
+      "blob_sha": "0d9f3d551fa698138c432abb59f6741ea2e36103",
+      "declared": [
+        "local libs/*.jar",
+        "com.android.support:support-v4:26.0.2",
+        "com.android.support:support-annotations:26.0.2",
+        "com.squareup.okhttp3:okhttp:3.4.1",
+        "com.github.bumptech.glide:glide:4.2.0",
+        "com.github.bumptech.glide:okhttp3-integration:4.2.0"
+      ],
+      "notes": "Vehicle launcher excluded."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "DuerOS-Launcher/map-sdk/build.gradle",
+      "blob_sha": "b2d8be268050c7414fe61ecf1f597eabcbd469c5",
+      "declared": [
+        "local libs/*.jar",
+        "project(:core)"
+      ],
+      "notes": "Baidu map binaries, excluded."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "DuerOS-Launcher/app-headunit-open/build.gradle",
+      "blob_sha": "05d25e4d4c8df8fd7ed8fd4741b73d5ba8290af9",
+      "declared": [
+        "local libs/*.jar",
+        "project(:map-sdk)"
+      ],
+      "notes": "Vehicle UI excluded."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "DuerOS-Launcher/app-headunit-portrait-open/build.gradle",
+      "blob_sha": "fc15b6eb8932d18fc70b3d9e1b69d0324f4059c1",
+      "declared": [
+        "local libs/*.jar",
+        "project(:map-sdk)"
+      ],
+      "notes": "Vehicle UI excluded."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "DuerOS-Launcher/app-mirror-open/build.gradle",
+      "blob_sha": "16e05baba69b5ddc0e9fe118e498cfe5434b239e",
+      "declared": [
+        "local libs/*.jar",
+        "com.android.support:recyclerview-v7:25.0.0",
+        "project(:core)"
+      ],
+      "notes": "Vehicle UI excluded."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "DuerOS-Launcher/build.gradle",
+      "blob_sha": "ce288dabc42a390b18e87f7d602a1737b2763bf6",
+      "declared": [
+        "AGP:2.3.3"
+      ],
+      "notes": "Legacy build."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/build.gradle",
+      "blob_sha": "a2cff3ec1a9751f6735cc228b76c638a5cb0f845",
+      "declared": [
+        "com.android.support:appcompat-v7:26.1.0",
+        "com.google.protobuf:protobuf-lite:3.0.0",
+        "local libs/*.jar",
+        "protoc:3.0.0",
+        "protoc-gen-javalite:3.0.0"
+      ],
+      "notes": "Compile 29; min/target 19; unlicensed reference only."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "plugin/build.gradle",
+      "blob_sha": "0f8ffaf3e6830e01c721527d450eb4a48f0d5afd",
+      "declared": [
+        "com.android.support:appcompat-v7:26.1.0",
+        "local libs/*.jar"
+      ],
+      "notes": "Compile 28; min 15 target 19; excluded."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "build.gradle",
+      "blob_sha": "19fa12a74d921f8b1b3daf0bf370a37e88b8fd10",
+      "declared": [
+        "AGP:3.3.2",
+        "protobuf Gradle plugin:0.8.8"
+      ],
+      "notes": "Legacy build."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "gradle/wrapper/gradle-wrapper.properties",
+      "blob_sha": "ff93f8f00b36a4d442fca616a3f70611f940b6e3",
+      "declared": [
+        "Gradle:4.10.1"
+      ],
+      "notes": "Legacy wrapper."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "path": "app/build.gradle.kts",
+      "blob_sha": "b3a0a3e7e8be244d4a8ed0ffde5e4c5f8cd697a0",
+      "declared": [
+        "androidx.core:core-ktx:1.13.1",
+        "androidx.appcompat:appcompat:1.7.0",
+        "org.bouncycastle:bcprov-jdk18on:1.78.1",
+        "junit:junit:4.13.2 (test)"
+      ],
+      "notes": "Compile/target 34 min 31; CarPlay bridge excluded."
+    },
+    {
+      "repository": "jjuugk/CarPToCarL",
+      "sha": "6c6bd46c85d3fa00577d9e836033d52ce7df44c9",
+      "path": "app/build.gradle.kts",
+      "blob_sha": "42ae6df3c9df66ec7285935b2f92d58b77b992b2",
+      "declared": [
+        "androidx.core:core-ktx:1.13.1",
+        "androidx.appcompat:appcompat:1.7.0",
+        "org.bouncycastle:bcprov-jdk18on:1.78.1",
+        "junit:junit:4.13.2 (test)"
+      ],
+      "notes": "Upstream declared direct lines match fork."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "path": "build.gradle.kts",
+      "blob_sha": "8270d3f2280decfb78d06b5a5f01a868fa079515",
+      "declared": [
+        "AGP:8.7.3",
+        "Kotlin Android plugin:2.0.21",
+        "Spotless:7.2.1"
+      ],
+      "notes": "Build-only."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "path": "gradle/wrapper/gradle-wrapper.properties",
+      "blob_sha": "22268c5d512e41912cc35604b669b31d40994cba",
+      "declared": [
+        "Gradle:8.10.2"
+      ],
+      "notes": "Duplicate distributionUrl declaration; not adopting wrapper."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
+      "path": "android/app/build.gradle.kts",
+      "blob_sha": "336f76ff8ce3c05ae9c0e93cbfa7f4e72b3dc50b",
+      "declared": [
+        "androidx.annotation:annotation:1.8.1",
+        "com.flyfishxu:kadb:2.1.5",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0",
+        "androidx.compose:compose-bom:2025.10.01 (platform)",
+        "androidx.compose.ui:ui (BOM)",
+        "androidx.compose.foundation:foundation (BOM)",
+        "androidx.compose.runtime:runtime (BOM)",
+        "androidx.activity:activity-compose:1.11.0",
+        "androidx.car.app:app:1.7.0",
+        "junit:junit:4.13.2",
+        "org.json:json:20240303"
+      ],
+      "notes": "Main app; same declaration set as Lite."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "77baa0b9e2d0445829cbf060df9bba95e5bcbb88",
+      "path": "android/app/build.gradle.kts",
+      "blob_sha": "336f76ff8ce3c05ae9c0e93cbfa7f4e72b3dc50b",
+      "declared": [
+        "androidx.annotation:annotation:1.8.1",
+        "com.flyfishxu:kadb:2.1.5",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0",
+        "androidx.compose:compose-bom:2025.10.01 (platform)",
+        "androidx.compose.ui:ui (BOM)",
+        "androidx.compose.foundation:foundation (BOM)",
+        "androidx.compose.runtime:runtime (BOM)",
+        "androidx.activity:activity-compose:1.11.0",
+        "androidx.car.app:app:1.7.0",
+        "junit:junit:4.13.2",
+        "org.json:json:20240303"
+      ],
+      "notes": "Lite release source, not APK contents."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ff7beadae3688327b2846b6eaeabb2ae2be5473b",
+      "path": "android/app/build.gradle.kts",
+      "blob_sha": "ff4f63f437382614dfa4235c6e4dad815071525c",
+      "declared": [
+        "androidx.annotation:annotation:1.8.1",
+        "com.flyfishxu:kadb:2.1.5",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0",
+        "androidx.compose:compose-bom:2025.10.01 (platform)",
+        "androidx.compose.ui:ui (BOM)",
+        "androidx.compose.foundation:foundation (BOM)",
+        "androidx.compose.runtime:runtime (BOM)",
+        "androidx.activity:activity-compose:1.11.0",
+        "androidx.car.app:app:1.7.0",
+        "junit:junit:4.13.2",
+        "org.json:json:20240303"
+      ],
+      "notes": "7.0.0 release source, not APK contents."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
+      "path": "android/tablet/build.gradle.kts",
+      "blob_sha": "697b51391ebad2c25ef6f525fae6f10c729ec313",
+      "declared": [
+        "com.flyfishxu:kadb:2.1.5",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0"
+      ],
+      "notes": "Out of scope; no tablet development."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ff7beadae3688327b2846b6eaeabb2ae2be5473b",
+      "path": "android/tablet/build.gradle.kts",
+      "blob_sha": "85c6efae6f436fd63950fb8a040cb9142f066779",
+      "declared": [
+        "com.flyfishxu:kadb:2.1.5",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0"
+      ],
+      "notes": "Out of scope; no tablet development."
+    },
+    {
+      "repository": "YegorkaPomidorka/headswap",
+      "sha": "366fc4b924eca063167136f9d2716e250623bea9",
+      "path": "smartbox/relay/Makefile",
+      "blob_sha": "b7fef840b71d8ad6494d93abb86a87e5bedc339e",
+      "declared": [
+        "pthread",
+        "native toolchain"
+      ],
+      "notes": "Hardware adapter out of scope."
+    }
+  ],
+  "decisions": [
+    {
+      "name": "Kotlin + Coroutines/Flow",
+      "status": "candidate",
+      "reason": "Use structured concurrency if feasibility and benchmark support; pin version later.",
+      "approved": false
+    },
+    {
+      "name": "Android SDK USB, MediaCodec, MediaProjection, AudioTrack/Record",
+      "status": "platform",
+      "reason": "Prefer platform APIs; verify permissions and capture restrictions.",
+      "approved": false
+    },
+    {
+      "name": "Jetpack Compose / Activity Compose",
+      "status": "candidate",
+      "reason": "Plan proposes Compose; compare footprint and frame latency against Views, no version approved.",
+      "approved": false
+    },
+    {
+      "name": "DataStore",
+      "status": "candidate",
+      "reason": "Plan proposes settings persistence; compare with platform storage; not found in inspected phone declaration sets.",
+      "approved": false
+    },
+    {
+      "name": "protobuf runtime",
+      "status": "conditional",
+      "reason": "Compare maintained generated lite codec with bounded minimal protocol implementation; do not adopt old or AA-specific schema.",
+      "approved": false
+    },
+    {
+      "name": "JUnit / instrumentation",
+      "status": "test-only",
+      "reason": "Keep outside release runtime; pin compatible version later.",
+      "approved": false
+    },
+    {
+      "name": "Kadb / Shizuku / scrcpy-server",
+      "status": "exclude",
+      "reason": "Wireless debugging or privileged helper paths not part of baseline; no inherited binary.",
+      "approved": false
+    },
+    {
+      "name": "Android Auto transport / Car App Library host",
+      "status": "exclude",
+      "reason": "No AA dependency; use supported Android app interfaces, revisit only with scope approval.",
+      "approved": false
+    },
+    {
+      "name": "CarPlay / Bouncy Castle for unrelated CarPlay crypto",
+      "status": "exclude",
+      "reason": "Wireless bridge/identity outside scope; separate legitimate crypto needs reviewed individually.",
+      "approved": false
+    },
+    {
+      "name": "Dongle / smartbox / tablet / desktop-panel SDK",
+      "status": "exclude",
+      "reason": "Out-of-scope hardware or companion modules.",
+      "approved": false
+    },
+    {
+      "name": "Legacy support libraries / old protobuf / vehicle JAR/SO and embedded APK",
+      "status": "exclude",
+      "reason": "No unverified binary, old dependency or OEM map SDK imports.",
+      "approved": false
+    },
+    {
+      "name": "Native C/C++ and NDK",
+      "status": "conditional",
+      "reason": "Only after profiling demonstrates measurable need and portability review.",
+      "approved": false
+    },
+    {
+      "name": "Python head-unit harness",
+      "status": "test-only",
+      "reason": "Host-only; no production server; resolve and lock dependencies in test environment.",
+      "approved": false
+    }
+  ]
+}
