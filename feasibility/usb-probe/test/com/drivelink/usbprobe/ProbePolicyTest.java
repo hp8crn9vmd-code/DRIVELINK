@@ -14,6 +14,15 @@ public final class ProbePolicyTest {
         eq(ProbePolicy.clean(null),"(unknown)");
         eq(ProbePolicy.clean("a\nb"),"a?b");
         eq(ProbePolicy.clean("a".repeat(100)).length()+"","80");
+        // Synthetic enumeration/permission/busy combinations, actual app decision function.
+        for (int n : new int[]{-1,0,1,2,8}) {
+            for (boolean granted : new boolean[]{false,true}) {
+                for (boolean busy : new boolean[]{false,true}) {
+                    String expected = n == 1 && granted && !busy ? "true" : "false";
+                    eq(Boolean.toString(ProbePolicy.mayOpen(n,granted,busy)),expected);
+                }
+            }
+        }
         System.out.println("Probe policy assertions passed: " + count);
     }
 }

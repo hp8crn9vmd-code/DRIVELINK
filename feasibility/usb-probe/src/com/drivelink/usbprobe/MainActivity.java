@@ -125,7 +125,7 @@ public final class MainActivity extends Activity {
                 + " model=" + ProbePolicy.clean(a.getModel()) + " version=" + ProbePolicy.clean(a.getVersion()));
         }
         permission.setEnabled(!requesting && !opening && item != null && !granted);
-        open.setEnabled(!requesting && !opening && item != null && granted);
+        open.setEnabled(ProbePolicy.mayOpen(count, granted, requesting || opening));
     }
     private void request() {
         if (requesting || opening) return;
@@ -148,8 +148,10 @@ public final class MainActivity extends Activity {
     }
     private void probe() {
         if (opening || requesting) return;
-        final UsbAccessory selected = single(accessories());
-        if (selected == null || !allowed(selected)) { scan(); return; }
+        UsbAccessory[] items = accessories();
+        final UsbAccessory selected = single(items);
+        if (!ProbePolicy.mayOpen(items == null ? -1 : items.length,
+                selected != null && allowed(selected), requesting || opening)) { scan(); return; }
         opening = true;
         log("OPEN_ATTEMPT manual; no protocol I/O");
         scan();
