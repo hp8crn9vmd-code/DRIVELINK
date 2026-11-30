@@ -1,0 +1,428 @@
+{
+  "schema_version": 1,
+  "scope": "selected-static-settings-path-audit",
+  "records": [
+    {
+      "repository": "YegorkaPomidorka/headswap",
+      "sha": "366fc4b924eca063167136f9d2716e250623bea9",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
+      "visibility": "private",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "SadykovIV/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "visibility": "public",
+      "review": "same-commit-as-desktop"
+    },
+    {
+      "repository": "SadykovIV/HSD",
+      "sha": "e46710b0d20d866e02e07b7432dd6ff60b0d1375",
+      "visibility": "public",
+      "review": "docs-only-excluded"
+    },
+    {
+      "repository": "674809/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "visibility": "public",
+      "review": "same-commit-as-carlife"
+    },
+    {
+      "repository": "aa112901/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "visibility": "public",
+      "review": "same-commit-as-carprojection"
+    },
+    {
+      "repository": "jjuugk/CarPToCarL",
+      "sha": "6c6bd46c85d3fa00577d9e836033d52ce7df44c9",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "77baa0b9e2d0445829cbf060df9bba95e5bcbb88",
+      "tag": "lite-preview-1",
+      "visibility": "private",
+      "review": "release-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ff7beadae3688327b2846b6eaeabb2ae2be5473b",
+      "tag": "headswap-7-tablet-14",
+      "visibility": "private",
+      "review": "release-selected"
+    }
+  ],
+  "evidence": [
+    {
+      "repository": "YegorkaPomidorka/headswap",
+      "sha": "366fc4b924eca063167136f9d2716e250623bea9",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/aa/AaSettings.kt",
+      "blob_sha": "601cb6c9ec691a2606af5ed28d5a1d8eba795abb",
+      "area": "storage",
+      "observation": "Upstream preferences: FPS, DPI and geometry stored; session-bound comments."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/aa/AaSettings.kt",
+      "blob_sha": "f5cb83c2962118698f74ae70f4370d8fa23cc8a1",
+      "area": "storage",
+      "observation": "Custom geometry resolution and last receiver requested dimensions; saved request is not physical size."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/ui/SettingsScreen.kt",
+      "blob_sha": "acc25caf335165a3973812530ad928f10128054e",
+      "area": "ui",
+      "observation": "Video summary derived from preferences and effective geometry calculation, not encoder telemetry."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/BridgeService.kt",
+      "blob_sha": "f2e4ea3d1e23a7f94cf4a8cb6a61d512a311b8c8",
+      "area": "application",
+      "observation": "Lines 994–1095: snapshot preferences, retain existing AA host geometry/DPI until restart; may force transcode."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/CarLifeSession.kt",
+      "blob_sha": "336043062d64d3b6dd80c3e571766791a245cd94",
+      "area": "application",
+      "observation": "Lines 589–671: FPS change ignored in direct mode/fixed/Mobis branches; caps and thermal adjustments; ACK differs from actual encoder target."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/aa/VideoMode.kt",
+      "blob_sha": "eebb0640cb7ccc48079db1b0df18373640c6931b",
+      "area": "capability",
+      "observation": "Unsupported passthrough crop can resolve to R720; density applies to AA interface, not physical DPI."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "docs/SETTINGS-UX-0.6.0.md",
+      "blob_sha": "17153d4871c633f2d0ecc4a69bc2bb852a385d39",
+      "area": "ui",
+      "observation": "Maintainer describes disabled notification shade despite old stored true; permission badges reflect actual grant."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "android/app/src/main/java/com/headswap/desk/dex/DexPrefs.kt",
+      "blob_sha": "321e2e18e9c643514c70495ccb717c5234a6ba7d",
+      "area": "storage",
+      "observation": "Separate desktop preferences; screen timer and mode, audio and access backend."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "android/app/src/main/java/com/headswap/desk/aa/DesktopVideoSelection.kt",
+      "blob_sha": "54c3670762e85c06c7b5b45ccbb641454f26e06c",
+      "area": "capability",
+      "observation": "Landscape-only bounds, even dimensions; AUTO uses valid receiver request or initial fallback; locks first selection."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "android/app/src/main/java/com/headswap/desk/BridgeService.kt",
+      "blob_sha": "49601ae3a0eda1cb3719132f533dd6c54258107d",
+      "area": "application",
+      "observation": "Lines 1012–1034: snapshot desktop selection/bitrate, direct desktop session uses AUTO FPS; legacy uses AA preference."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/app/src/main/java/com/hsd/universal/ProjectionSettingsActivity.kt",
+      "blob_sha": "f268e8e920c1df3665bed155ed27bb3cb3c5f38e",
+      "area": "ui",
+      "observation": "Route-specific configuration and permissions; irrelevant wireless options excluded."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/app/src/main/java/com/hsd/universal/dex/ProjectionAudioSettings.kt",
+      "blob_sha": "f6660bc8f09046db3302b2c5f63f850be456e323",
+      "area": "ui",
+      "observation": "Music/navigation 0–100 sliders save preferences and show requested percentage."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/app/src/main/java/com/hsd/universal/dex/DexPrefs.kt",
+      "blob_sha": "2165ba3fe960aef52bc3883a843e7fcddfcab490",
+      "area": "storage",
+      "observation": "Validated volume and bitrate storage; AUTO desktop defaults vary by transport build."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/app/src/main/java/com/hsd/universal/dex/DesktopAudioCapture.kt",
+      "blob_sha": "b0eb1c3c21ca04ae1357a68cc775539f0e51102f",
+      "area": "application",
+      "observation": "Reads music/navigation volume preferences in capture loop; USB audio enabled only with permission/readiness/delegation."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/logic/FeatureConfigManager.java",
+      "blob_sha": "94807671cbfd2114fd0687615551449f9e0fae2b",
+      "area": "capability",
+      "observation": "Vehicle-side feature configuration message construction; not independent measurement."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/src/main/java/com/projection/car/MainActivity.java",
+      "blob_sha": "32dd33cd3c4dca2ffb02a77e1f76e7cb20f1e5f8",
+      "area": "ui",
+      "observation": "Lines 175–193: numeric parsing without visible range check in save handler, persistence and construction-time values."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/src/main/java/com/projection/car/MsgProcess.java",
+      "blob_sha": "bb63ddaa62f6eb8e68062af717f9b3acc777c7ec",
+      "area": "application",
+      "observation": "Constructor receives bit/frame values; projection uses saved parameters."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/src/main/java/com/projection/car/MediaCodecTool.java",
+      "blob_sha": "68f66d2bbdc7b70bcd371c2e363f1aff1c151c00",
+      "area": "application",
+      "observation": "Lines 68–79, 214–217: mFrame feeds bitrate, mBit feeds frame rate; misleading variable names but defaults align; configure is not measurement."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "path": "app/src/main/java/io/github/shaonialife/carptocar/launcher/settings/DisplayPrefs.kt",
+      "blob_sha": "efa0cbe9f771b725f9ebefa7cab5f2915a314f73",
+      "area": "measurement",
+      "observation": "Docs in code say ineffective scale slider removed; separate negotiated/last stream snapshots and SPS correction method."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "path": "docs/current/videoconfig-canvas-contract.md",
+      "blob_sha": "283aa0663f8c11509c7eaee492fcfccdad18a3ae",
+      "area": "measurement",
+      "observation": "Maintainer-reported mismatch between requested and encoded resolution; document contains later corrections, not a universal protocol rule."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/ui/SettingsScreen.kt",
+      "blob_sha": "63eaac3cb609ecce75673a2ed3868a1627b438be",
+      "area": "ui",
+      "observation": "Lines 1220–1281: preference writes and refresh, direct FPS disabled with explanatory note."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/BridgeService.kt",
+      "blob_sha": "f49db2599aeebe98b62cbc7fb610901a01e7b992",
+      "area": "application",
+      "observation": "Lines 1125–1188: desktop FPS consumed in SessionConfig, desktop geometry derived and host may be reused."
+    },
+    {
+      "repository": "jjuugk/CarPToCarL",
+      "sha": "6c6bd46c85d3fa00577d9e836033d52ce7df44c9",
+      "path": "app/src/main/java/io/github/shaonialife/carptocar/video/StreamFps.kt",
+      "blob_sha": "46192623342913c68ad50874e73be5021abed848",
+      "area": "capability",
+      "observation": "Auto resolution of target FPS; unknown defaults to 60 and low declarations raised to 24; not necessarily safe for unknown receiver."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "77baa0b9e2d0445829cbf060df9bba95e5bcbb88",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/aa/AaSettings.kt",
+      "blob_sha": "f5cb83c2962118698f74ae70f4370d8fa23cc8a1",
+      "area": "storage",
+      "observation": "Lite release source shares owner HeadSwap settings blob; no claim about binary behavior."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ff7beadae3688327b2846b6eaeabb2ae2be5473b",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/aa/AaSettings.kt",
+      "blob_sha": "f5cb83c2962118698f74ae70f4370d8fa23cc8a1",
+      "area": "storage",
+      "observation": "7.0.0 source shares same settings blob; no claim about binary behavior."
+    }
+  ],
+  "cases": [
+    {
+      "id": "S01",
+      "area": "storage",
+      "scenario": "Preference saved while disconnected",
+      "expected": "Requested changes only; current applied/measured unknown.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S02",
+      "area": "capability",
+      "scenario": "Receiver or codec capability missing",
+      "expected": "Unknown, no invented supported range.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S03",
+      "area": "application",
+      "scenario": "Unsupported manual resolution or DPI",
+      "expected": "Reject or explicit supported fallback with reason; never claim requested value applied.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S04",
+      "area": "application",
+      "scenario": "Restart required for geometry",
+      "expected": "Keep old applied value, show pending restart; no forced restart while driving.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S05",
+      "area": "measurement",
+      "scenario": "Encoder output differs from requested size",
+      "expected": "Read actual output format/SPS; display separately from negotiated viewport.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S06",
+      "area": "measurement",
+      "scenario": "FPS target versus actual delivered frames",
+      "expected": "Measure timestamped interval and label location of measurement; no display FPS inference.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S07",
+      "area": "application",
+      "scenario": "Thermal/transport cap alters FPS or bitrate",
+      "expected": "Expose effective target, reason and measured rate separately.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S08",
+      "area": "ui",
+      "scenario": "Unavailable or inactive feature",
+      "expected": "Disable or hide control with reason; stored value not effective.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S09",
+      "area": "capability",
+      "scenario": "Permissions revoked or capture opt-out",
+      "expected": "Feature unavailable; stop relevant flow; no workaround.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S10",
+      "area": "application",
+      "scenario": "Failed live application",
+      "expected": "Retain last verified applied state or mark unknown; record reason.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S11",
+      "area": "measurement",
+      "scenario": "Disconnect or reconnect",
+      "expected": "Invalidate live measurements and old generation; historical snapshot clearly labeled.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S12",
+      "area": "storage",
+      "scenario": "Invalid numeric input, unit mismatch or overflow",
+      "expected": "Reject before persistence; no crash or swapped units.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S13",
+      "area": "ui",
+      "scenario": "Reset and automatic mode",
+      "expected": "Distinguish auto algorithm policy from observed actual results; preserve manual intent when useful.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S14",
+      "area": "application",
+      "scenario": "Concurrent requests and stale completion",
+      "expected": "Only matching generation/revision may update applied values.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S15",
+      "area": "measurement",
+      "scenario": "Protocol acknowledgment only",
+      "expected": "Do not infer actual encoder or receiver behavior from ACK.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S16",
+      "area": "ui",
+      "scenario": "OEM full screen and reserved UI",
+      "expected": "Show supported viewport only; unknown/fullscreen unavailable when not verified.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S17",
+      "area": "capability",
+      "scenario": "USB audio selected but permission/routing missing",
+      "expected": "Show blocked; distinguish slider level from actual sound.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "S18",
+      "area": "measurement",
+      "scenario": "Telemetry unavailable or expired",
+      "expected": "Unknown/stale rather than fabricated zero or success.",
+      "status": "planned-not-executed"
+    }
+  ]
+}

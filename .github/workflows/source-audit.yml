@@ -27,3 +27,5 @@ jobs:
         run: python3 tools/verify_usb_audit.py --remote
       - name: Verify display video audio and input audit
         run: python3 tools/verify_media_audit.py --remote
+      - name: Verify settings audit evidence
+        run: python3 tools/verify_settings_audit.py --remote
