@@ -23,3 +23,5 @@ jobs:
         run: python3 tools/verify_architecture.py --remote
       - name: Verify dependency inventory
         run: python3 tools/verify_dependencies.py --remote
+      - name: Verify USB connection audit
+        run: python3 tools/verify_usb_audit.py --remote
