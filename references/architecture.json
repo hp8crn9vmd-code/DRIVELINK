@@ -1,0 +1,313 @@
+{
+  "schema_version": 1,
+  "scope": "complete-recursive-tree-inventory-and-selected-architecture-evidence",
+  "source_extensions": [
+    "kt",
+    "java",
+    "cpp",
+    "cc",
+    "c",
+    "h",
+    "hpp",
+    "proto",
+    "py",
+    "rs",
+    "go"
+  ],
+  "records": [
+    {
+      "repository": "YegorkaPomidorka/headswap",
+      "sha": "366fc4b924eca063167136f9d2716e250623bea9",
+      "visibility": "public",
+      "family": "headswap",
+      "entries": 873,
+      "files": 756,
+      "source_extension_files": 433,
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "visibility": "public",
+      "family": "headswap",
+      "entries": 793,
+      "files": 682,
+      "source_extension_files": 398,
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "visibility": "public",
+      "family": "desktop",
+      "entries": 916,
+      "files": 753,
+      "source_extension_files": 541,
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "visibility": "public",
+      "family": "hsd",
+      "entries": 1313,
+      "files": 1094,
+      "source_extension_files": 906,
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "visibility": "public",
+      "family": "carlife-vehicle",
+      "entries": 1502,
+      "files": 1312,
+      "source_extension_files": 447,
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "visibility": "public",
+      "family": "carprojection",
+      "entries": 180,
+      "files": 127,
+      "source_extension_files": 62,
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "visibility": "public",
+      "family": "carptocarl",
+      "entries": 591,
+      "files": 526,
+      "source_extension_files": 368,
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
+      "visibility": "private",
+      "family": "myproject",
+      "entries": 841,
+      "files": 718,
+      "source_extension_files": 416,
+      "tree_truncated": false
+    },
+    {
+      "repository": "SadykovIV/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "visibility": "public",
+      "family": "desktop",
+      "entries": 916,
+      "files": 753,
+      "source_extension_files": 541,
+      "tree_truncated": false
+    },
+    {
+      "repository": "SadykovIV/HSD",
+      "sha": "e46710b0d20d866e02e07b7432dd6ff60b0d1375",
+      "visibility": "public",
+      "family": "docs-only",
+      "entries": 34,
+      "files": 31,
+      "source_extension_files": 0,
+      "tree_truncated": false
+    },
+    {
+      "repository": "674809/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "visibility": "public",
+      "family": "carlife-vehicle",
+      "entries": 1502,
+      "files": 1312,
+      "source_extension_files": 447,
+      "tree_truncated": false
+    },
+    {
+      "repository": "aa112901/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "visibility": "public",
+      "family": "carprojection",
+      "entries": 180,
+      "files": 127,
+      "source_extension_files": 62,
+      "tree_truncated": false
+    },
+    {
+      "repository": "jjuugk/CarPToCarL",
+      "sha": "6c6bd46c85d3fa00577d9e836033d52ce7df44c9",
+      "visibility": "public",
+      "family": "carptocarl",
+      "entries": 591,
+      "files": 526,
+      "source_extension_files": 368,
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "77baa0b9e2d0445829cbf060df9bba95e5bcbb88",
+      "tag": "lite-preview-1",
+      "visibility": "private",
+      "family": "myproject",
+      "entries": 813,
+      "files": 699,
+      "source_extension_files": 407,
+      "tree_truncated": false
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ff7beadae3688327b2846b6eaeabb2ae2be5473b",
+      "tag": "headswap-7-tablet-14",
+      "visibility": "private",
+      "family": "myproject",
+      "entries": 850,
+      "files": 727,
+      "source_extension_files": 425,
+      "tree_truncated": false
+    }
+  ],
+  "evidence": [
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "docs/ARCHITECTURE.md",
+      "blob_sha": "62d63e6d790073ebbe95f36ed95ebc991591042d",
+      "observation": "Documented bridge, lifecycle, protocol and test organization"
+    },
+    {
+      "repository": "YegorkaPomidorka/headswap",
+      "sha": "366fc4b924eca063167136f9d2716e250623bea9",
+      "path": "docs/ARCHITECTURE.md",
+      "blob_sha": "61fe2a0a5d857e7358a8a0ac8c6e38733479319a",
+      "observation": "Upstream architecture document; newer optional hardware/wireless paths"
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/settings.gradle.kts",
+      "blob_sha": "1bba02d62bf1fd0c9fbbf4b0806d4dd8ee46d675",
+      "observation": "Actual app and dongle Gradle modules"
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "android/app/src/main/java/com/headswap/desk/dex/OwnedDesktopDisplay.kt",
+      "blob_sha": "7657d9591a21a78c6cd597207df42cc9e618534c",
+      "observation": "Display ownership, resize/release, backend selection"
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "docs/architecture.md",
+      "blob_sha": "f0ac0c87d1a00fcf925db3c6cf624c26fc8509bc",
+      "observation": "Documented desktop-to-projection path"
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/settings.gradle.kts",
+      "blob_sha": "1a3c104f9015ca8e189c7dd9712767ec1dd48d80",
+      "observation": "Actual four Gradle projects"
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/app/src/main/java/com/hsd/universal/ProjectionRoute.kt",
+      "blob_sha": "854673c187a96ccedfc4cb8b19754675a35ba66d",
+      "observation": "Distinct CarLife USB route"
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "CarLife-Vehicle-Lib/LibSource/include/CCarLifeLib.h",
+      "blob_sha": "cd4db920c6465100e791e900be9e05960956deaf",
+      "observation": "Vehicle-side channel module separation"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/src/main/AndroidManifest.xml",
+      "blob_sha": "9d6e948f2787bd7cc514e05dd12624c5a5b6f760",
+      "observation": "USB accessory, accessibility service, landscape and audio permission declarations"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/src/main/java/com/projection/car/MainActivity.java",
+      "blob_sha": "32dd33cd3c4dca2ffb02a77e1f76e7cb20f1e5f8",
+      "observation": "USB permission, accessory opening, attach/detach"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/src/main/java/com/projection/car/ForgroundService.java",
+      "blob_sha": "5b89ef2d58f1e60092677396586d6b8485150435",
+      "observation": "Accessibility foreground service lifecycle"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/src/main/java/com/projection/car/MsgProcess.java",
+      "blob_sha": "bb63ddaa62f6eb8e68062af717f9b3acc777c7ec",
+      "observation": "USB handlers, screen/audio capture orchestration, touch"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/src/main/java/com/projection/car/MediaCodecTool.java",
+      "blob_sha": "68f66d2bbdc7b70bcd371c2e363f1aff1c151c00",
+      "observation": "MediaProjection consent, virtual display and AVC surface encoder"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/build.gradle",
+      "blob_sha": "a2cff3ec1a9751f6735cc228b76c638a5cb0f845",
+      "observation": "Legacy SDK/build configuration"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "plugin/src/main/java/com/projection/car/MainActivity.java",
+      "blob_sha": "b2d295364c6c3a35d565da09a289baa2a4b6feb1",
+      "observation": "Minimal plugin activity"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "path": "docs/current/PROTOCOL-MODULES.md",
+      "blob_sha": "c927125d280cafc791c00bca93f9b6f947c528df",
+      "observation": "Documented capability routing and media contracts"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "path": "app/src/main/java/io/github/shaonialife/carptocar/audio/AudioQueueGovernor.kt",
+      "blob_sha": "f6ddfbfd095b9be5c774005de60e4d5b1a047c36",
+      "observation": "Queue state and underflow cooldown"
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "77baa0b9e2d0445829cbf060df9bba95e5bcbb88",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/launcher/LiteLauncher.kt",
+      "blob_sha": "6cd7626dfa78af3dd8ada7a5281651bfb51df368",
+      "observation": "Orientation-dependent grid, phone catalog and embedded app slot"
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ff7beadae3688327b2846b6eaeabb2ae2be5473b",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/UsbReopenBudget.kt",
+      "blob_sha": "1158dff7a91b34a4d3e5f13ed361ef7b79c4e325",
+      "observation": "Single-use permission-checked reopen budget"
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/TouchCalibration.kt",
+      "blob_sha": "481df8aa02ab86beba85e81fb72457e6f78a896e",
+      "observation": "Five-point touch verification in AA coordinate space"
+    }
+  ]
+}
