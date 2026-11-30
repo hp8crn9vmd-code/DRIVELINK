@@ -12,8 +12,8 @@ internal class UsbController(capacity: Int = 65536) {
     fun scan(sequence: Long, candidates: List<Candidate>, now: Long = sequence): DiscoveryResult {
         val old = snapshot
         if (now < retryClock || now > Long.MAX_VALUE-1000) return DiscoveryResult.INVALID
-        retryClock = now
         val result = discovery.scan(sequence,candidates)
+        if (result != DiscoveryResult.STALE) retryClock = now
         if (result != DiscoveryResult.STALE && result != DiscoveryResult.DUPLICATE) {
             retry.detach(old.generation)
             permission.detach(old.generation)
@@ -40,7 +40,7 @@ internal class UsbController(capacity: Int = 65536) {
     }
     private var retryClock = 0L
     fun transportFault(g: Long,t: Long,now: Long,cause: RetryCause): RetryTicket? {
-        if (!matches(g,t) || snapshot.phase !in listOf(UsbPhase.OPEN,UsbPhase.FAULT) ||
+        if (!matches(g,t) || (snapshot.phase != UsbPhase.OPEN && snapshot.phase != UsbPhase.FAULT) ||
             now < retryClock || now > Long.MAX_VALUE-1000) return null
         retryClock=now
         if (snapshot.phase==UsbPhase.OPEN) {

@@ -20,6 +20,7 @@ internal class UsbDiscovery(private val lifecycle: UsbLifecycle = UsbLifecycle()
             return DiscoveryResult.INVALID
         }
         lastSequence = sequence
+        if (sequence == Long.MAX_VALUE) { clear(); return DiscoveryResult.EXHAUSTED }
         val candidate = candidates.singleOrNull()
         if (candidate != null && candidate == selected) return DiscoveryResult.DUPLICATE
         clear()
