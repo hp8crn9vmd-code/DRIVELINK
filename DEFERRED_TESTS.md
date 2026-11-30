@@ -20,3 +20,6 @@ Approved progress stays 8/160, 1/20 phases, 5%. This is a scheduling exception, 
 
 ## D02-03 — independent CarLife session
 - DEFERRED / NOT EXECUTED. Host-only DLS1 synthetic model is not CarLife wire compatibility. Actual authorized handshake/version/capability exchange requires phone and receiver after earlier gates. See feasibility/session-model/README.md. No synthetic bytes may be sent to hardware.
+
+## D02-04 — actual permitted viewport and touch geometry
+- DEFERRED / NOT EXECUTED. Host geometry model uses synthetic dimensions only, including portrait split example; no verified Honda pixel size or viewport. Need authorized receiver negotiation and stationary displayed region/touch evidence. See feasibility/viewport-model/README.md. Full physical panel is not automatically permitted.

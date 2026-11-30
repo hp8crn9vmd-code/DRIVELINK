@@ -1,0 +1,145 @@
+import random
+import unittest
+from fractions import Fraction
+from viewport_model import Size, Rect, Evidence, plan, touch, LayoutOwner, MAX_DIM
+
+def evidence(canvas, permitted, reserved=(), gen=1, rev=1, panel=None):
+    return Evidence(Size(*canvas),tuple(permitted),tuple(reserved),gen,rev,panel)
+
+class GeometryTests(unittest.TestCase):
+    def test_portrait_split(self):
+        e=evidence((1000,1800),[Rect(0,220,1000,1300)],[Rect(0,0,1000,220),Rect(0,1520,1000,280)])
+        l=plan(e,Size(1000,1300))
+        self.assertEqual(l.content,Rect(0,220,1000,1300))
+        self.assertEqual(l.orientation,"portrait")
+    def test_landscape(self):
+        l=plan(evidence((1280,720),[Rect(0,0,1280,720)]),Size(1280,720))
+        self.assertEqual(l.content,l.viewport)
+        self.assertEqual(l.orientation,"landscape")
+    def test_ultrawide_letterbox(self):
+        l=plan(evidence((1920,540),[Rect(0,0,1920,540)]),Size(1280,720))
+        self.assertEqual(l.content,Rect(480,0,960,540))
+        self.assertEqual(l.scale,Fraction(3,4))
+    def test_square(self):
+        l=plan(evidence((600,600),[Rect(0,0,600,600)]),Size(600,600))
+        self.assertEqual(l.orientation,"square")
+    def test_unknown_permission_no_fallback(self):
+        self.assertIsNone(plan(evidence((1000,1800),[],panel=Size(1000,1800)),Size(1000,1800)))
+    def test_reserved_overlap_rejected(self):
+        self.assertIsNone(plan(evidence((800,600),[Rect(0,0,800,600)],[Rect(0,0,100,100)]),Size(800,600)))
+    def test_alternative_region(self):
+        e=evidence((1000,600),[Rect(0,0,800,600),Rect(800,0,200,600)],[Rect(0,0,20,20)])
+        self.assertEqual(plan(e,Size(200,600)).viewport,Rect(800,0,200,600))
+    def test_max_rendered_area_not_raw_area(self):
+        e=evidence((2000,1000),[Rect(0,0,1500,200),Rect(0,200,600,600)])
+        self.assertEqual(plan(e,Size(600,600)).viewport,Rect(0,200,600,600))
+    def test_deterministic_tie(self):
+        a,b=Rect(500,0,500,500),Rect(0,0,500,500)
+        for regions in [(a,b),(b,a)]:
+            self.assertEqual(plan(evidence((1000,500),regions),Size(500,500)).viewport,b)
+    def test_no_merge(self):
+        e=evidence((1000,500),[Rect(0,0,500,500),Rect(500,0,500,500)])
+        self.assertEqual(plan(e,Size(1000,500)).viewport.w,500)
+    def test_panel_distinct(self):
+        e=evidence((640,480),[Rect(0,0,640,480)],panel=Size(1080,1920))
+        self.assertEqual(plan(e,Size(640,480)).content,Rect(0,0,640,480))
+    def test_out_of_bounds(self):
+        with self.assertRaises(ValueError): evidence((100,100),[Rect(90,90,20,20)])
+    def test_invalid_sizes(self):
+        for bad in [0,-1,MAX_DIM+1,True,1.5]:
+            with self.subTest(bad=bad),self.assertRaises(ValueError): Size(bad,100)
+    def test_overflow_rect(self):
+        with self.assertRaises(ValueError): Rect(MAX_DIM,0,1,1)
+    def test_invalid_rotation(self):
+        with self.assertRaises(ValueError): plan(evidence((10,10),[Rect(0,0,10,10)]),Size(10,10),45)
+    def test_too_many_regions(self):
+        with self.assertRaises(ValueError): evidence((10,10),[Rect(0,0,1,1)]*33)
+    def test_unrepresentable_aspect(self):
+        self.assertIsNone(plan(evidence((1,1),[Rect(0,0,1,1)]),Size(1,MAX_DIM)))
+    def test_random_containment_and_raster_error(self):
+        rng=random.Random(2404)
+        for _ in range(500):
+            w,h=rng.randint(2,2000),rng.randint(2,2000)
+            s=Size(rng.randint(1,2000),rng.randint(1,2000))
+            rot=rng.choice((0,90,180,270))
+            e=evidence((w,h),[Rect(0,0,w,h)])
+            l=plan(e,s,rot)
+            if l is None: continue
+            self.assertTrue(l.viewport.contains(l.content))
+            a,b=(s.h,s.w) if rot in (90,270) else (s.w,s.h)
+            self.assertTrue(0<=a*l.scale-l.content.w<1)
+            self.assertTrue(0<=b*l.scale-l.content.h<1)
+            for x,y in [(l.content.x,l.content.y),(l.content.right-1,l.content.bottom-1)]:
+                u,v=touch(l,x,y,1,1)
+                self.assertTrue(0<=u<s.w and 0<=v<s.h)
+
+class TouchTests(unittest.TestCase):
+    def layout(self,rotation=0):
+        return plan(evidence((100,100),[Rect(10,20,60,60)]),Size(60,60),rotation)
+    def test_corners(self):
+        for rot,expected in [(0,(0,0)),(90,(0,59)),(180,(59,59)),(270,(59,0))]:
+            self.assertEqual(touch(self.layout(rot),10,20,1,1),expected)
+    def test_bottom_right(self):
+        self.assertEqual(touch(self.layout(),69,79,1,1),(59,59))
+    def test_exclusive_edges(self):
+        for x,y in [(70,79),(69,80),(9,20),(10,19)]:
+            self.assertIsNone(touch(self.layout(),x,y,1,1))
+    def test_letterbox(self):
+        l=plan(evidence((100,100),[Rect(0,0,100,100)]),Size(100,50))
+        self.assertIsNone(touch(l,50,10,1,1))
+        self.assertEqual(touch(l,50,25,1,1),(50,0))
+    def test_stale(self):
+        self.assertIsNone(touch(self.layout(),10,20,2,1))
+        self.assertIsNone(touch(self.layout(),10,20,1,2))
+    def test_bad_input(self):
+        self.assertIsNone(touch(self.layout(),True,20,1,1))
+        self.assertIsNone(touch(self.layout(),10.0,20,1,1))
+    def test_non_square_rotation(self):
+        l=plan(evidence((50,100),[Rect(0,0,50,100)]),Size(100,50),90)
+        self.assertEqual(touch(l,0,0,1,1),(0,49))
+        self.assertEqual(touch(l,49,99,1,1),(99,0))
+
+class OwnershipTests(unittest.TestCase):
+    def setUp(self):
+        self.o=LayoutOwner()
+        self.o.attach(1)
+    def update(self,rev=1,gen=1,permitted=True):
+        return self.o.update(evidence((100,100),[Rect(0,0,100,100)] if permitted else [],gen=gen,rev=rev),Size(100,100))
+    def test_resize_invalidates_old(self):
+        self.update()
+        self.update(2)
+        self.assertIsNone(self.o.map_touch(0,0,1,1))
+        self.assertEqual(self.o.map_touch(0,0,1,2),(0,0))
+    def test_stale_update_rejected(self):
+        self.update(2)
+        self.assertFalse(self.update(1))
+        self.assertEqual(self.o.revision,2)
+    def test_unknown_new_region_clears(self):
+        self.update()
+        self.update(2,permitted=False)
+        self.assertIsNone(self.o.layout)
+    def test_detach_clears(self):
+        self.update()
+        self.o.detach(1)
+        self.assertIsNone(self.o.map_touch(0,0,1,1))
+        self.assertFalse(self.update(2))
+    def test_new_session(self):
+        self.update()
+        self.o.attach(2)
+        self.assertFalse(self.o.detach(1))
+        self.assertFalse(self.update(2,gen=1))
+        self.assertTrue(self.update(gen=2))
+        self.assertIsNone(self.o.map_touch(0,0,1,1))
+    def test_duplicate_attach(self):
+        self.update()
+        self.assertFalse(self.o.attach(1))
+        self.assertIsNotNone(self.o.layout)
+    def test_invalid_new_update_clears(self):
+        self.update()
+        with self.assertRaises(ValueError):
+            self.o.update(evidence((100,100),[Rect(0,0,100,100)],rev=2),Size(100,100),45)
+        self.assertIsNone(self.o.layout)
+        self.assertFalse(self.update(1))
+
+if __name__=="__main__":
+    unittest.main()
