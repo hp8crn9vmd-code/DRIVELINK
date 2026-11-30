@@ -5,6 +5,8 @@ Phase 01 approved; 8/160 tasks, 1/20 phases, weighted 5%.
 02.01 USB probe built; physical evidence deferred (PR #9).
 02.02 APK independence static gate and host policy checks passed; actual runtime deferred (PR #10).
 02.03 synthetic session model 29/29 tests passed; actual CarLife handshake deferred (PR #11).
-02.04 synthetic viewport and touch geometry model prepared; CI pending, real receiver viewport deferred. No physical dimensions or compatibility inferred. Stacked draft branch; no dependent acceptance or merge. Phase 02 go/no-go blocked until mandatory physical gates pass. Full Master Plan V3.0 verbatim copy pending. Tablet excluded.
+02.04 synthetic viewport and touch geometry model passed 32 host tests; real receiver viewport deferred. No physical dimensions or compatibility inferred. Stacked draft branch; no dependent acceptance or merge. Phase 02 go/no-go blocked until mandatory physical gates pass. Full Master Plan V3.0 verbatim copy pending. Tablet excluded.
 
-02.05: owner-expanded cooperative display negotiation model prepared; CI pending; actual fullscreen/OEM cooperation deferred. Approved progress unchanged.
+02.05: owner-expanded cooperative display negotiation model passed 21 host tests; actual fullscreen/OEM cooperation deferred. Approved progress unchanged.
+
+02.06: OEM coexistence coordinator prepared; CI pending; hardware deferred. Approved progress unchanged.

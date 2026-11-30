@@ -1,0 +1,25 @@
+name: OEM coexistence feasibility
+on:
+  push:
+    paths:
+      - 'feasibility/oem-coexistence/**'
+      - 'feasibility/display-negotiation/**'
+      - '.github/workflows/oem-coexistence.yml'
+  pull_request:
+    paths:
+      - 'feasibility/oem-coexistence/**'
+      - 'feasibility/display-negotiation/**'
+      - '.github/workflows/oem-coexistence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s feasibility/display-negotiation -p 'test_*.py' -v
+      - run: PYTHONPATH=feasibility/display-negotiation python3 -m unittest discover -s feasibility/oem-coexistence -p 'test_*.py' -v
