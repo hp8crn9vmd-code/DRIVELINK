@@ -1,11 +1,11 @@
 # Engineering progress
 
-Plan V3.0 / target V1.0. Current task: 01.01, identify and pin reference repositories. Status: pending verification (original source identities unresolved; initial CI passed; expanded CI pending).
+Plan V3.0 / target V1.0. Task 01.01: reference repositories selected using owner GitHub forks. HeadSwap Lite and 7.0.0 release identities resolved. Expanded CI pending at authoring.
 
-- Approved tasks: 0/160.
+- Approved tasks: 0/160 pending expanded CI and acceptance.
 - Approved phases: 0/20.
 - Weighted approved progress: 0.000%.
 - Task 01.01 weight: 0.625%.
-- Candidate commit verification: 8/8 via authorized GitHub API; public CI verifies seven, private myproject separately. Screenshot archives and APK not inspected as bytes.
-- No code reuse, app build, hardware test, or performance claim.
-- Do not start 01.02 until task 01.01 is accepted and the owner authorizes continuation.
+- 13 repository pins and 2 release pins. APK binary analysis deferred; tablet excluded.
+- Full Master Plan V3.0 verbatim copy not yet committed.
+- Do not start 01.02 without owner authorization.

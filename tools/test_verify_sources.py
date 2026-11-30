@@ -36,3 +36,13 @@ class ManifestTests(unittest.TestCase):
         self.data["references"][0]["visibility"] = "unknown"
         with self.assertRaises(ValueError):
             validate(self.data)
+
+    def test_unknown_parent_rejected(self):
+        self.data['references'][1]['upstream'] = 'unknown/missing'
+        with self.assertRaises(ValueError):
+            validate(self.data)
+
+    def test_bad_release_digest_rejected(self):
+        self.data['release_references'][0]['sha256'] = 'bad'
+        with self.assertRaises(ValueError):
+            validate(self.data)

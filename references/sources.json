@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "verified_on": "2026-11-30",
-  "selection_status": "pending-owner-confirmation",
+  "selection_status": "confirmed",
   "references": [
     {
       "repository": "YegorkaPomidorka/headswap",
@@ -15,42 +15,48 @@
       "branch": "main",
       "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
       "role": "owner-headswap-reference",
-      "visibility": "public"
+      "visibility": "public",
+      "upstream": "YegorkaPomidorka/headswap"
     },
     {
       "repository": "hp8crn9vmd-code/headswap_desk",
       "branch": "main",
       "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
       "role": "desktop-projection-reference",
-      "visibility": "public"
+      "visibility": "public",
+      "upstream": "SadykovIV/headswap_desk"
     },
     {
       "repository": "hp8crn9vmd-code/HSD",
       "branch": "main",
       "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
       "role": "successor-projection-reference",
-      "visibility": "public"
+      "visibility": "public",
+      "upstream": "SadykovIV/HSD"
     },
     {
       "repository": "hp8crn9vmd-code/carlife",
       "branch": "master",
       "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
       "role": "vehicle-side-protocol-reference",
-      "visibility": "public"
+      "visibility": "public",
+      "upstream": "674809/carlife"
     },
     {
       "repository": "hp8crn9vmd-code/CarProjection",
       "branch": "main",
       "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
       "role": "independent-projection-candidate",
-      "visibility": "public"
+      "visibility": "public",
+      "upstream": "aa112901/CarProjection"
     },
     {
       "repository": "hp8crn9vmd-code/CarPToCarL",
       "branch": "main",
       "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
       "role": "media-channel-reference-only",
-      "visibility": "public"
+      "visibility": "public",
+      "upstream": "jjuugk/CarPToCarL"
     },
     {
       "repository": "hp8crn9vmd-code/myproject",
@@ -58,6 +64,59 @@
       "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
       "role": "prior-honda-diagnostics-reference",
       "visibility": "private"
+    },
+    {
+      "repository": "SadykovIV/headswap_desk",
+      "branch": "main",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "role": "fork-parent-reference",
+      "visibility": "public"
+    },
+    {
+      "repository": "SadykovIV/HSD",
+      "branch": "main",
+      "sha": "e46710b0d20d866e02e07b7432dd6ff60b0d1375",
+      "role": "fork-parent-reference",
+      "visibility": "public"
+    },
+    {
+      "repository": "674809/carlife",
+      "branch": "master",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "role": "fork-parent-reference",
+      "visibility": "public"
+    },
+    {
+      "repository": "aa112901/CarProjection",
+      "branch": "main",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "role": "fork-parent-reference",
+      "visibility": "public"
+    },
+    {
+      "repository": "jjuugk/CarPToCarL",
+      "branch": "main",
+      "sha": "6c6bd46c85d3fa00577d9e836033d52ce7df44c9",
+      "role": "fork-parent-reference",
+      "visibility": "public"
+    }
+  ],
+  "release_references": [
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "tag": "lite-preview-1",
+      "sha": "77baa0b9e2d0445829cbf060df9bba95e5bcbb88",
+      "asset": "HeadSwap-Lite.apk",
+      "sha256": "0b35ccf2ce8f1c0f6775be4489f8c0edad632b0d2d6172c09cb580a203ed0a98",
+      "size": 39177452
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "tag": "headswap-7-tablet-14",
+      "sha": "ff7beadae3688327b2846b6eaeabb2ae2be5473b",
+      "asset": "HeadSwap-7.0.0.apk",
+      "sha256": "ffd5e3e0565ef64e94cd1a7f45c7b310550c0706d90eab8365033c7f4c98ea3f",
+      "size": 39195524
     }
   ]
 }

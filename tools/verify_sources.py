@@ -27,6 +27,17 @@ def validate(data):
             raise ValueError("Commit must be a full lowercase SHA")
         if not ref["branch"] or not ref["role"]:
             raise ValueError("Missing branch or role")
+    for ref in refs:
+        if ref.get('upstream') and ref['upstream'].lower() not in seen:
+            raise ValueError('Unpinned fork parent')
+    releases = data.get('release_references', [])
+    for release in releases:
+        if release['repository'].lower() not in seen or not release['tag']:
+            raise ValueError('Invalid release repository or tag')
+        if not re.fullmatch(r'[0-9a-f]{40}', release['sha']):
+            raise ValueError('Invalid release commit SHA')
+        if not re.fullmatch(r'[0-9a-f]{64}', release['sha256']) or release['size'] <= 0:
+            raise ValueError('Invalid release asset digest or size')
     return refs
 
 def verify_remote(ref):
@@ -52,7 +63,8 @@ def main():
                 continue
             verify_remote(ref)
     print("Selection status:", data["selection_status"])
-    print("A passing check does not approve task 01.01.")
+    print("Release metadata records:", len(data.get("release_references", [])))
+    print("Private release metadata and binary bytes require separate verification; CI does not approve task 01.01.")
 
 if __name__ == "__main__":
     main()

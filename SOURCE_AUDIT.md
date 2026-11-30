@@ -26,3 +26,20 @@ The screenshot lists seven ZIP archives and one APK. Only the names are availabl
 | HeadSwap-7.0.0.apk | No verified binary source | Request original file; record SHA-256, package/version, signing certificate, manifest permissions and compare against known build if available. Static inspection first; no circumvention of protections. |
 
 All four newly added GitHub commit objects matched their pinned SHAs through the authorized connector. The public CI verifier checks seven public repositories; private myproject is checked separately by the authorized connector and intentionally excluded from anonymous CI requests. No additional cross-repository credentials are requested or stored. The exact original archive revisions and HeadSwap Lite identity remain unresolved. All eight pins are candidates pending final source selection; no license or reuse approval.
+
+## Fork lineage and release resolution — 2026-11-30
+
+Owner instructed use of their GitHub forks instead of uploading matching ZIP archives. Current immutable GitHub snapshots are selected as reference baselines; local archive byte identity is not required for this selection. No code reuse approved.
+
+- hp8crn9vmd-code/headswap → YegorkaPomidorka/headswap (GitHub fork metadata).
+- hp8crn9vmd-code/headswap_desk → SadykovIV/headswap_desk (GitHub fork metadata).
+- hp8crn9vmd-code/HSD → SadykovIV/HSD (GitHub fork metadata).
+- hp8crn9vmd-code/carlife → 674809/carlife (GitHub fork metadata).
+- hp8crn9vmd-code/CarProjection → aa112901/CarProjection (GitHub fork metadata).
+- hp8crn9vmd-code/CarPToCarL → jjuugk/CarPToCarL (GitHub fork metadata).
+- myproject is a standalone private repository (not marked as a fork).
+- Parent and fork heads differ for HeadSwap, HSD and CarPToCarL; do not conflate revisions. Other three parent heads match their fork pins.
+- HeadSwap Lite located at [lite-preview-1](https://github.com/hp8crn9vmd-code/myproject/releases/tag/lite-preview-1), commit `77baa0b9e2d0445829cbf060df9bba95e5bcbb88`.
+- HeadSwap 7.0.0 located at [headswap-7-tablet-14](https://github.com/hp8crn9vmd-code/myproject/releases/tag/headswap-7-tablet-14), commit `ff7beadae3688327b2846b6eaeabb2ae2be5473b`. Only phone APK is in scope. Tablet excluded.
+- GitHub release metadata exposes SHA-256 and size for both APKs; recorded in manifest. APK bytes not downloaded or independently hashed; local screenshot file identity unknown. No runtime claims.
+- 13 repository pins (12 public and one private), plus two private release commit pins. Private access verified separately; CI only remotely checks public commits. License review is next task after acceptance.
