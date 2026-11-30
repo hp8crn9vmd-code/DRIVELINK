@@ -1,9 +1,10 @@
 name: Android foundation
 on:
   push:
-    paths: ['android/**', '.github/workflows/android-foundation.yml']
+    paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', '.github/workflows/android-foundation.yml']
+  workflow_dispatch:
   pull_request:
-    paths: ['android/**', '.github/workflows/android-foundation.yml']
+    paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', '.github/workflows/android-foundation.yml']
 permissions:
   contents: read
 jobs:

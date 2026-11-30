@@ -3,11 +3,13 @@ on:
   push:
     paths:
       - 'feasibility/**'
+      - 'tools/**'
       - 'PHASE_02_FEASIBILITY_REPORT.md'
       - '.github/workflows/phase02.yml'
   pull_request:
     paths:
       - 'feasibility/**'
+      - 'tools/**'
       - 'PHASE_02_FEASIBILITY_REPORT.md'
       - '.github/workflows/phase02.yml'
   workflow_dispatch:

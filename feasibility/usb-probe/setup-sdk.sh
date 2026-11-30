@@ -5,7 +5,7 @@ if [[ ! -d "$sdk" || ! -w "$sdk" ]]; then sdk="$RUNNER_TEMP/drivelink-android-sd
 mkdir -p "$sdk"
 export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
 if [[ ! -f "$sdk/platforms/android-35/android.jar" || ! -x "$sdk/build-tools/35.0.0/d8" || ! -x "$sdk/build-tools/35.0.0/aapt2" || ! -x "$sdk/build-tools/35.0.0/apksigner" || ! -x "$sdk/build-tools/35.0.0/zipalign" ]]; then
-  manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+  manager="$sdk/cmdline-tools/drivelink-15859902/bin/sdkmanager"
   if [[ ! -x "$manager" ]]; then
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' EXIT
