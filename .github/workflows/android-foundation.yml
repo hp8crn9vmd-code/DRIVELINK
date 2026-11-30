@@ -14,6 +14,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Select JDK 17
+        run: |
+          test -x "$JAVA_HOME_17_X64/bin/java"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
       - run: bash feasibility/usb-probe/setup-sdk.sh
       - name: Obtain Gradle 8.10.2
         run: |
@@ -23,8 +28,9 @@ jobs:
           echo "$(cat "$RUNNER_TEMP/gradle.sha")  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-8.10.2/bin" >> "$GITHUB_PATH"
-      - run: gradle -p android --no-daemon :app:assembleLabDebug :app:assembleRoadDebug
+      - run: gradle -p android --no-daemon --stacktrace :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
       - run: python3 android/verify_variants.py
+      - run: python3 -m unittest discover -s android/tests -v
       - run: |
           for f in lab road; do
             "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose "android/app/build/outputs/apk/$f/debug/app-$f-debug.apk"

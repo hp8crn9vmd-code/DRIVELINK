@@ -28,3 +28,5 @@ Phase 02 consolidated CI: 8/8 successful at 3c0d66b5945d98c9434d22d09c39bad75d8f
 03.04: all eight workflows successful. 03.05: bounded LAB recovery planner and nine tests prepared; CI pending. Physical gates unchanged.
 
 03.05: all eight workflows successful. 03.06: Android Kotlin foundation and separate debug flavors prepared; CI pending. ROAD disabled, physical gates pending.
+
+03.06 build failed; 03.07 JDK selection and quality gates prepared, CI pending. No APK acceptance yet.
