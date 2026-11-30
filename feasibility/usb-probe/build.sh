@@ -8,7 +8,7 @@ test -f "$platform"
 mkdir -p build/classes build/dex build/dist build/test
 javac -encoding UTF-8 -d build/test src/com/drivelink/usbprobe/ProbePolicy.java test/com/drivelink/usbprobe/ProbePolicyTest.java
 java -cp build/test com.drivelink.usbprobe.ProbePolicyTest
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$platform" -d build/classes src/com/drivelink/usbprobe/*.java
+javac -encoding UTF-8 --release 8 -classpath "$platform" -d build/classes src/com/drivelink/usbprobe/*.java
 jar cf build/classes.jar -C build/classes .
 "$tools/d8" --min-api 29 --lib "$platform" --output build/dex build/classes.jar
 "$tools/aapt2" link -I "$platform" --manifest AndroidManifest.xml -o build/unsigned.apk
