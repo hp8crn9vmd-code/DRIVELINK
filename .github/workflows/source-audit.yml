@@ -31,3 +31,5 @@ jobs:
         run: python3 tools/verify_media_audit.py --remote
       - name: Verify settings audit evidence
         run: python3 tools/verify_settings_audit.py --remote
+      - name: Verify consolidated phase 01 diagnosis
+        run: python3 tools/verify_phase01.py

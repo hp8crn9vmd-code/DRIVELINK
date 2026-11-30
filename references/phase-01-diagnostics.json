@@ -1,0 +1,283 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "bea50de22718946e7c40987fae0ed22dccf9b419",
+  "scope": "phase-01-static-diagnostic-consolidation",
+  "tasks": [
+    {
+      "task": "01.01",
+      "report": "SOURCE_AUDIT.md",
+      "report_blob": "b710307c47d2b64db6ae8440f7fa744bbc8409ac",
+      "manifest": "references/sources.json",
+      "manifest_blob": "af1831a05766bd7dfd8440f245e92d49853f0a3a",
+      "records": 15,
+      "evidence": 0,
+      "planned_cases": 0
+    },
+    {
+      "task": "01.02",
+      "report": "LICENSE_AUDIT.md",
+      "report_blob": "d4efe3f104a5267d31db77ae21878c50ec1a96f5",
+      "manifest": "references/licenses.json",
+      "manifest_blob": "71d9a3c79c3747f63357b970054b83a2bf76f20f",
+      "records": 15,
+      "evidence": 0,
+      "planned_cases": 0
+    },
+    {
+      "task": "01.03",
+      "report": "SOURCE_ARCHITECTURE_AUDIT.md",
+      "report_blob": "e294d0908e1291521a88b3557f2cdb82ff6df77c",
+      "manifest": "references/architecture.json",
+      "manifest_blob": "7a33b015baa2edee9f9c3004748928299737988c",
+      "records": 15,
+      "evidence": 20,
+      "planned_cases": 0
+    },
+    {
+      "task": "01.04",
+      "report": "DEPENDENCY_AUDIT.md",
+      "report_blob": "1350ac82031ec62728d3290b5f22b30a1979d3f7",
+      "manifest": "references/dependencies.json",
+      "manifest_blob": "787356201098286c1791a2797e75169ab4973880",
+      "records": 15,
+      "evidence": 39,
+      "planned_cases": 0
+    },
+    {
+      "task": "01.05",
+      "report": "USB_CONNECTION_AUDIT.md",
+      "report_blob": "8cc1ffcd5d6f2bb3ea760dacce971ec08cd8c6d1",
+      "manifest": "references/usb-audit.json",
+      "manifest_blob": "97799523694ecf6b07fc3e3c05bc21d30c2b65e8",
+      "records": 15,
+      "evidence": 26,
+      "planned_cases": 16
+    },
+    {
+      "task": "01.06",
+      "report": "MEDIA_DISPLAY_AUDIT.md",
+      "report_blob": "90f0f352c86c9e0debcc81b25ed348a9fe988c9c",
+      "manifest": "references/media-audit.json",
+      "manifest_blob": "4546980a3b714f18004b8e20bff4abe50a876d1b",
+      "records": 15,
+      "evidence": 23,
+      "planned_cases": 20
+    },
+    {
+      "task": "01.07",
+      "report": "SETTINGS_AUDIT.md",
+      "report_blob": "e30d6d018d99bb0ae136c50face78eca38c26fce",
+      "manifest": "references/settings-audit.json",
+      "manifest_blob": "34349076c305240d342430c96d3da726c2de57ce",
+      "records": 15,
+      "evidence": 25,
+      "planned_cases": 18
+    }
+  ],
+  "totals": {
+    "snapshots": 15,
+    "evidence_occurrences": 133,
+    "planned_cases": 54,
+    "license_decisions": {
+      "hold-copyleft": 8,
+      "conditional-permissive": 4,
+      "no-copy": 3
+    }
+  },
+  "risks": [
+    {
+      "id": "R01",
+      "severity": "critical",
+      "risk": "USB-only independent CarLife session not proved on Honda",
+      "source_tasks": [
+        "01.05"
+      ],
+      "gate": "Establish authorized accessory discovery, permission, open and supported protocol handshake with Android Auto, root, wireless debugging and extra hardware absent; stationary vehicle.",
+      "stop_rule": "No independent handshake: stop progression to implementation; do not bypass authorization.",
+      "status": "open"
+    },
+    {
+      "id": "R02",
+      "severity": "critical",
+      "risk": "Five app functions cannot be assumed embeddable or controllable through public Android APIs",
+      "source_tasks": [
+        "01.03",
+        "01.06"
+      ],
+      "gate": "Individually demonstrate supported Phone, WhatsApp, Maps, YouTube when parked, and Assistant interaction/routing; respect user consent, app limitations and capture policy.",
+      "stop_rule": "Record each unavailable function; obtain scope decision before treating product as feasible.",
+      "status": "open"
+    },
+    {
+      "id": "R03",
+      "severity": "high",
+      "risk": "Honda physical panel, negotiated canvas and permitted viewport may differ",
+      "source_tasks": [
+        "01.06",
+        "01.07"
+      ],
+      "gate": "Record receiver capability, actual encoded dimensions, visible viewport and touch bounds; preserve OEM menus and safety controls.",
+      "stop_rule": "Do not claim or force physical fullscreen; supported viewport only.",
+      "status": "open"
+    },
+    {
+      "id": "R04",
+      "severity": "critical",
+      "risk": "Driving state or media safety capability unknown",
+      "source_tasks": [
+        "01.06",
+        "01.07"
+      ],
+      "gate": "Verify trustworthy parked-state policy and safe handling of unknown/transition states.",
+      "stop_rule": "Fail closed for video and unsafe interactions; never defeat OEM safety.",
+      "status": "open"
+    },
+    {
+      "id": "R05",
+      "severity": "high",
+      "risk": "Fragmentation, unsafe lengths, queue growth and write stall",
+      "source_tasks": [
+        "01.05"
+      ],
+      "gate": "Test bounded incremental parser, malformed input, resource limits, control priority and transport backpressure.",
+      "stop_rule": "Reject invalid frames and release resources; no unbounded allocation.",
+      "status": "open"
+    },
+    {
+      "id": "R06",
+      "severity": "high",
+      "risk": "Stale service callbacks, permission races and reconnect loops",
+      "source_tasks": [
+        "01.05"
+      ],
+      "gate": "Generation-owned lifecycle, repeated attach/detach, deny/revoke, timeout and recovery tests.",
+      "stop_rule": "Bound retries, cancel obsolete owners; no silent wireless fallback.",
+      "status": "open"
+    },
+    {
+      "id": "R07",
+      "severity": "high",
+      "risk": "Encoder target, actual stream and displayed result can diverge",
+      "source_tasks": [
+        "01.06",
+        "01.07"
+      ],
+      "gate": "Intersect codec/receiver capability, capture output format and rate, measure display separately.",
+      "stop_rule": "Unsupported or unmeasured values explicitly shown; no fake settings.",
+      "status": "open"
+    },
+    {
+      "id": "R08",
+      "severity": "high",
+      "risk": "Audio, calls, assistant and touch may require unavailable privileges",
+      "source_tasks": [
+        "01.03",
+        "01.06",
+        "01.07"
+      ],
+      "gate": "Test public APIs, consent, capture opt-out, audio focus, input boundaries and per-app integration.",
+      "stop_rule": "No privileged workaround; block unavailable feature.",
+      "status": "open"
+    },
+    {
+      "id": "R09",
+      "severity": "high",
+      "risk": "GPL or absent license, unreviewed binary/dependency provenance",
+      "source_tasks": [
+        "01.02",
+        "01.04"
+      ],
+      "gate": "Per-component rights, notices, resolved graph, integrity and security review before reuse.",
+      "stop_rule": "No code or binary import until approved; independent implementation from lawful interface facts.",
+      "status": "open"
+    },
+    {
+      "id": "R10",
+      "severity": "high",
+      "risk": "Performance and broad screen compatibility unmeasured",
+      "source_tasks": [
+        "01.04",
+        "01.05",
+        "01.06"
+      ],
+      "gate": "Benchmark phone and stationary receiver latency, CPU/RAM/thermal, recovery, sustained operation; classify only with evidence.",
+      "stop_rule": "No universal support or speed multiplier claims.",
+      "status": "open"
+    },
+    {
+      "id": "R11",
+      "severity": "medium",
+      "risk": "API rate limit can interrupt CI",
+      "source_tasks": [
+        "01.07"
+      ],
+      "gate": "Use fresh job-local tree cache and verify pinned evidence; retain fail-closed remote errors.",
+      "stop_rule": "Do not suppress errors; investigate failed CI before approval.",
+      "status": "open"
+    },
+    {
+      "id": "R12",
+      "severity": "medium",
+      "risk": "Verbatim master plan and original APK bytes not archived in repo",
+      "source_tasks": [
+        "01.01"
+      ],
+      "gate": "Recover exact approved master plan; independently verify APK hashes/signatures if used for comparative testing.",
+      "stop_rule": "Do not fabricate plan contents or binary verification.",
+      "status": "open"
+    }
+  ],
+  "feasibility_gates": [
+    {
+      "id": "F01",
+      "name": "USB and accessory discovery",
+      "acceptance": "Identify compatible attachment and public permission path; no extra hardware.",
+      "status": "not-executed"
+    },
+    {
+      "id": "F02",
+      "name": "Independent session",
+      "acceptance": "Authorized CarLife handshake and usable channel without AA, Wi-Fi debugging or root.",
+      "status": "not-executed"
+    },
+    {
+      "id": "F03",
+      "name": "Screen geometry",
+      "acceptance": "Record advertised, encoded and visibly rendered geometry; actual Honda permitted viewport.",
+      "status": "not-executed"
+    },
+    {
+      "id": "F04",
+      "name": "OEM coexistence and recovery",
+      "acceptance": "Verify supported resume from OEM UI and bounded detach/reattach without interference.",
+      "status": "not-executed"
+    },
+    {
+      "id": "F05",
+      "name": "Media/input",
+      "acceptance": "Verify encoder output, touch boundaries, audio focus/capture and supported mic paths.",
+      "status": "not-executed"
+    },
+    {
+      "id": "F06",
+      "name": "Five-app integration",
+      "acceptance": "Test each required app separately using supported interfaces; note unavailable features.",
+      "status": "not-executed"
+    },
+    {
+      "id": "F07",
+      "name": "Safety",
+      "acceptance": "Verify stationary-only video and unknown-state denial; preserve OEM safety.",
+      "status": "not-executed"
+    },
+    {
+      "id": "F08",
+      "name": "Evidence and go/no-go",
+      "acceptance": "Record dated test artifacts and device/firmware versions; decide before implementation.",
+      "status": "not-executed"
+    }
+  ],
+  "feasibility_status": "not-proven",
+  "imports_approved": false,
+  "hardware_tests_executed": false
+}
