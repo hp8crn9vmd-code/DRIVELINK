@@ -33,6 +33,8 @@ class Recovery:
         self.now=now
         return True
     def start(self,generation,now):
+        if type(generation) is not int or not self.dispatcher.model.state.generation<generation<=2**63-1:
+            return Error.STALE
         if not self._time(now):
             return Error.INVALID
         result=self.dispatcher.attach(generation)

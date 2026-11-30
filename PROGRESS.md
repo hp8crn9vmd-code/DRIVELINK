@@ -32,3 +32,5 @@ Phase 02 consolidated CI: 8/8 successful at 3c0d66b5945d98c9434d22d09c39bad75d8f
 03.06 build failed; 03.07 JDK selection and quality gates prepared, CI pending. No APK acceptance yet.
 
 03.07 correction: both Android builds reached size gate and failed; both source audits passed. R8 shrink correction pending verification.
+
+03.07 correction verified: four CI runs passed, LAB 18447 bytes, ROAD 18431 bytes. 03.08 provisional report and three regression tests prepared; CI pending. Full acceptance blocked by documented gates.
