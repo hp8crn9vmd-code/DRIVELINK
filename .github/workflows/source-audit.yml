@@ -25,3 +25,5 @@ jobs:
         run: python3 tools/verify_dependencies.py --remote
       - name: Verify USB connection audit
         run: python3 tools/verify_usb_audit.py --remote
+      - name: Verify display video audio and input audit
+        run: python3 tools/verify_media_audit.py --remote

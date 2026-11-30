@@ -1,0 +1,426 @@
+{
+  "schema_version": 1,
+  "scope": "selected-static-media-display-audio-input-audit",
+  "records": [
+    {
+      "repository": "YegorkaPomidorka/headswap",
+      "sha": "366fc4b924eca063167136f9d2716e250623bea9",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
+      "visibility": "private",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "SadykovIV/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "visibility": "public",
+      "review": "same-commit-as-desktop"
+    },
+    {
+      "repository": "SadykovIV/HSD",
+      "sha": "e46710b0d20d866e02e07b7432dd6ff60b0d1375",
+      "visibility": "public",
+      "review": "docs-only-excluded"
+    },
+    {
+      "repository": "674809/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "visibility": "public",
+      "review": "same-commit-as-carlife"
+    },
+    {
+      "repository": "aa112901/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "visibility": "public",
+      "review": "same-commit-as-carprojection"
+    },
+    {
+      "repository": "jjuugk/CarPToCarL",
+      "sha": "6c6bd46c85d3fa00577d9e836033d52ce7df44c9",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "77baa0b9e2d0445829cbf060df9bba95e5bcbb88",
+      "tag": "lite-preview-1",
+      "visibility": "private",
+      "review": "release-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ff7beadae3688327b2846b6eaeabb2ae2be5473b",
+      "tag": "headswap-7-tablet-14",
+      "visibility": "private",
+      "review": "release-selected"
+    }
+  ],
+  "evidence": [
+    {
+      "repository": "YegorkaPomidorka/headswap",
+      "sha": "366fc4b924eca063167136f9d2716e250623bea9",
+      "path": "docs/adr/0004-video-transcode-default.md",
+      "blob_sha": "715d1b9832105c71a7c5f5e85b2e8c97004135f8",
+      "area": "video",
+      "observation": "Historical ADR marked superseded; receiver performance and resume issues reported, not independently reproduced."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/aa/VideoMode.kt",
+      "blob_sha": "eebb0640cb7ccc48079db1b0df18373640c6931b",
+      "area": "display",
+      "observation": "AA input geometry, margins/crop, output dimensions and touch transform; explicit fallback to R720 when crop unsupported in passthrough."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/aa/DesktopEncoderSupport.kt",
+      "blob_sha": "26c136443bd89f2bd5c35f60be07476edd115171",
+      "area": "video",
+      "observation": "Checks surface color format, size/rate and bitrate support before selecting AVC encoder; no explicit hardware-only selection."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/aa/VideoPacing.kt",
+      "blob_sha": "be93b761358be200cc9c1b7db4dc372f402a5441",
+      "area": "video",
+      "observation": "Drain measurement, frame/byte backlog thresholds and IDR request throttling."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "android/app/src/main/java/com/headswap/desk/dex/OwnedDesktopDisplay.kt",
+      "blob_sha": "7657d9591a21a78c6cd597207df42cc9e618534c",
+      "area": "display",
+      "observation": "Owned local/remote virtual displays; group checks, resize and release acknowledgement."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "android/app/src/main/java/com/headswap/desk/dex/DesktopAudioCapture.kt",
+      "blob_sha": "0c09de5fa66f8d63d7a6ccba881b04b0ca552e57",
+      "area": "audio",
+      "observation": "Delegated capture/routing permission checks, USB eligibility, cancellation and monotonic timestamp acquisition."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "android/app/src/main/java/com/headswap/desk/dex/DesktopTouchState.kt",
+      "blob_sha": "0f641621a68623bba5230926e5ffb657ed259d2c",
+      "area": "input",
+      "observation": "Validates one/two contacts, IDs and action indices, clamps coordinates, cancels interrupted gestures."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/app/src/main/java/com/hsd/universal/aa/VideoViewport.kt",
+      "blob_sha": "8cfa543fc751a728ea742a33713c80b3e2abfe4d",
+      "area": "display",
+      "observation": "Validates positive viewport and containment in codec frame with widened arithmetic."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/app/src/main/java/com/hsd/universal/aa/EncoderAccessUnits.kt",
+      "blob_sha": "95958c360b28e8d754868f78b3c8c833b7ac9a7f",
+      "area": "video",
+      "observation": "Normalizes encoded output and collects codec headers; shared encoder output contract."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/app/src/main/java/com/hsd/universal/aa/ProjectionTouchStream.kt",
+      "blob_sha": "0f6f78e0022d70e13bc785767f4fb9136d3121cc",
+      "area": "input",
+      "observation": "Contact lifetime state, duplicate DOWN handling and cancellation; uses AAP action constants."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/app/src/main/java/com/hsd/universal/dex/DesktopAudioInterruption.kt",
+      "blob_sha": "8242dc58c16ca260c94f894688093d5949c05a75",
+      "area": "audio",
+      "observation": "Tracks audio-mode interruption boundaries even between recorder reads."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/util/ScreenUtil.java",
+      "blob_sha": "ca87bf742901d37eb583006f7a741f0150e2362f",
+      "area": "display",
+      "observation": "Vehicle-side screen pixels, window pixels and status bar are separate quantities."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/touch/CarlifeOnTouchListener.java",
+      "blob_sha": "697a54e01bc30ca2d09498bbc1f66cf66fa22535",
+      "area": "input",
+      "observation": "Vehicle-side MotionEvent callback contract; not phone input implementation."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/audioplayer/audiotrackmanager/AudioTrackManagerSingle.java",
+      "blob_sha": "27a1c49b400e84520238b229c180cffe2375c717",
+      "area": "audio",
+      "observation": "Receiver AudioTrack focus, sample/channel format and minimum buffer selection; pause/flush/release."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "CarLife-Vehicle-Lib/LibSource/modules/CVideoChannelModule.cpp",
+      "blob_sha": "9bfd8ae187c0182d2a500ad7af27a8af1d72fbc8",
+      "area": "video",
+      "observation": "Vehicle-side video package processing and heartbeat/data callbacks."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/src/main/java/com/projection/car/MediaCodecTool.java",
+      "blob_sha": "68f66d2bbdc7b70bcd371c2e363f1aff1c151c00",
+      "area": "video",
+      "observation": "MediaProjection virtual display backed by AVC encoder input surface; output callbacks distinguish config/keyframe."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/src/main/java/com/projection/car/MsgProcess.java",
+      "blob_sha": "bb63ddaa62f6eb8e68062af717f9b3acc777c7ec",
+      "area": "input",
+      "observation": "Screen dimensions/defaults and manual overrides, gesture path and orientation scale factors; accessibility path."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "path": "app/src/main/java/io/github/shaonialife/carptocar/audio/AudioQueueGovernor.kt",
+      "blob_sha": "f6ddfbfd095b9be5c774005de60e4d5b1a047c36",
+      "area": "audio",
+      "observation": "Audio queue capacity and underflow cooldown; comment identifies other project provenance."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "path": "app/src/main/java/io/github/shaonialife/carptocar/video/VideoDeliveryGate.kt",
+      "blob_sha": "4e330d493b7f0681ab3d0552c97cc59caeb0aa94",
+      "area": "video",
+      "observation": "Timestamp usability and sustained backlog gate with cooldown for resynchronization; wireless bridge only."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/TouchCalibration.kt",
+      "blob_sha": "481df8aa02ab86beba85e81fb72457e6f78a896e",
+      "area": "input",
+      "observation": "Five-point manual validation against AA coordinates; tolerance of one tenth per axis, not automatic calibration."
+    },
+    {
+      "repository": "jjuugk/CarPToCarL",
+      "sha": "6c6bd46c85d3fa00577d9e836033d52ce7df44c9",
+      "path": "app/src/main/java/io/github/shaonialife/carptocar/input/TouchDomainMapping.kt",
+      "blob_sha": "4c5742eb9082ace3934cccdcc359aae9824f25ab",
+      "area": "input",
+      "observation": "Default-off observed-domain fallback; documentation specifies freeze scale during gesture; observed maxima not physical size."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "77baa0b9e2d0445829cbf060df9bba95e5bcbb88",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/launcher/LiteLauncher.kt",
+      "blob_sha": "6cd7626dfa78af3dd8ada7a5281651bfb51df368",
+      "area": "display",
+      "observation": "2/3 column layout by aspect and embedded slot based on constraints."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ff7beadae3688327b2846b6eaeabb2ae2be5473b",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/aa/VideoMode.kt",
+      "blob_sha": "eebb0640cb7ccc48079db1b0df18373640c6931b",
+      "area": "display",
+      "observation": "Same AA geometry blob as owner HeadSwap; no evidence of OEM fullscreen entitlement."
+    }
+  ],
+  "cases": [
+    {
+      "id": "M01",
+      "area": "display",
+      "scenario": "Portrait/landscape/ultrawide and split OEM viewport",
+      "expected": "Use negotiated usable region, preserve OEM controls; no claim to entire physical panel.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M02",
+      "area": "display",
+      "scenario": "Unknown, zero, excessive or overflow dimensions",
+      "expected": "Reject invalid capability; conservative fallback only when supported.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M03",
+      "area": "display",
+      "scenario": "Orientation or viewport changes",
+      "expected": "Atomically update frame geometry and touch transform; cancel stale gestures.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M04",
+      "area": "display",
+      "scenario": "Independent five-app surface and phone use",
+      "expected": "Demonstrate supported public APIs and permissions; do not assume arbitrary app embedding.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M05",
+      "area": "video",
+      "scenario": "Unsupported size, rate, bitrate or encoder alignment",
+      "expected": "Query both endpoint and codec, select supported configuration; verify actual output.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M06",
+      "area": "video",
+      "scenario": "Codec hardware vs software, surface pipeline",
+      "expected": "Measure actual selected encoder, CPU/RAM/thermal/latency; no unverified hardware claim.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M07",
+      "area": "video",
+      "scenario": "Config headers, keyframes, receiver restart and OEM menu pause",
+      "expected": "Resume only from valid decoding boundary; preserve OEM functions; no forced foreground.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M08",
+      "area": "video",
+      "scenario": "Slow USB drain or thermal pressure",
+      "expected": "Bound queue age/bytes; adapt with hysteresis, preserve decoder dependencies.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M09",
+      "area": "video",
+      "scenario": "Stationary frame, black screen and codec errors",
+      "expected": "Observe supported heartbeat/resume; release and recover safely.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M10",
+      "area": "audio",
+      "scenario": "Receiver format and playback capability",
+      "expected": "Negotiate sample rate/channel format; no unsupported format silently applied.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M11",
+      "area": "audio",
+      "scenario": "Permission denial, protected app audio or capture opt-out",
+      "expected": "Respect policy; show unavailable; no privileged workaround.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M12",
+      "area": "audio",
+      "scenario": "Call/assistant focus interruption, unplug/replug",
+      "expected": "Stop capture/output as required; discard stale audio; restore only with permission.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M13",
+      "area": "audio",
+      "scenario": "Audio underflow/overflow and A/V sync",
+      "expected": "Bound buffering, monotonic clocks, measure jitter and drift; distinguish unavailable timestamps.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M14",
+      "area": "audio",
+      "scenario": "Microphone and voice assistant",
+      "expected": "Separate consent and supported routing; no call recording or arbitrary assistant capture.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M15",
+      "area": "input",
+      "scenario": "Corners, center, crop, letterbox and rotation",
+      "expected": "One validated transform from receiver to owned UI; reject out-of-viewport events.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M16",
+      "area": "input",
+      "scenario": "Invalid, repeated or reordered touch and multitouch reports",
+      "expected": "Validate IDs/ranges/actions, retain valid gesture order, no synthetic orphan DOWN.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M17",
+      "area": "input",
+      "scenario": "Disconnect, resize or app switch midgesture",
+      "expected": "Cancel old gesture; never deliver to wrong session/app.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M18",
+      "area": "input",
+      "scenario": "Third-party app input restrictions and driver safety",
+      "expected": "Use supported app interfaces; no privilege bypass; restrict video/unsafe interactions when not verified parked.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M19",
+      "area": "display",
+      "scenario": "Honda e:NS1 15.1-inch portrait with OEM sections",
+      "expected": "Measure actual negotiated region and resize support on stationary vehicle; no override of reserved UI.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "M20",
+      "area": "video",
+      "scenario": "End-to-end touch-to-photon and sustained frame rate",
+      "expected": "Measure on hardware with defined timing methodology; compare against plan targets.",
+      "status": "planned-not-executed"
+    }
+  ]
+}
