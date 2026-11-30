@@ -5,7 +5,7 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from urllib.request import Request, urlopen
+from audit_http import fetch_json
 
 def _validate(tree):
     if not isinstance(tree, dict) or tree.get("truncated") is not False or not isinstance(tree.get("tree"), list):
@@ -25,9 +25,7 @@ def fetch_public_tree(row):
         path = root / (hashlib.sha256(url.encode()).hexdigest() + ".json")
         if path.is_file():
             return _validate(json.loads(path.read_text(encoding="utf-8")))
-    request = Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "DRIVELINK-source-audit"})
-    with urlopen(request, timeout=20) as response:
-        tree = _validate(json.load(response))
+    tree = _validate(fetch_json(url))
     if path is not None:
         tmp = None
         try:

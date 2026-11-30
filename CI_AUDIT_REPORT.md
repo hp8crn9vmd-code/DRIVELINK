@@ -1,0 +1,5 @@
+# 04.09 CI hardening — 2026-11-30
+Baseline 5e5df7c022178d69b25ac4b6ed57d8daaf23cc24: 179 runs, 166 successful, 13 historical failures. All four final phase04 runs successful.
+Historical failures: 01.07 API limit 46458631360; 02.01 missing SDK 46462719907/46462680425, compiler metafactory 46462905720/46462893520; 02.07 API limit 46472129637; 03.02 import 46474083028/46474065279; 03.06 API limit 46476052284, build 46476052238/46476040503; 03.07 APK budget 46477444897/46477430761. Subsequent successful builds verified. API limit remains recurring risk.
+Shared public API helper: max three attempts, 20s request timeout, bounded delay <=10s, honor numeric Retry-After and primary reset, fail on ordinary 403, invalid JSON, exhausted retries or long reset. Existing fresh job-local tree cache retained, no cross-job cache or credentials. No skipped checks. Six mocked tests. CI pending.
+Reviewed source audit, Android foundation and USB probe workflows; remaining nine workflow reviews, independent Gradle digest pin, dependency verification, full workflow reruns and reproducible build proof remain open. No claim of eliminating rate limits. No ROAD or main changes.
