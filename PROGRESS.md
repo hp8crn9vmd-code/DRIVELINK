@@ -20,3 +20,5 @@ Phase 01 approved and merged in PR #8; 8/160 tasks, 1/20 phases, weighted 5%.
 Phase 02 consolidated CI: 8/8 successful at 3c0d66b5945d98c9434d22d09c39bad75d8f71d8; field gates remain pending. Owner approved provisional Phase 03/LAB scheduling exception. 03.01 proposed architecture graph and validation prepared; CI pending. Approved progress remains 8/160 (5%).
 
 03.01: all four workflows successful. 03.02: provisional contract reference and tests prepared; CI pending. Physical gates and approval unchanged.
+
+03.02 corrective head workflows observed successful (5 runs). 03.03 LAB state reducer prepared; CI pending; no physical acceptance.
