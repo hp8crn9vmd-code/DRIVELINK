@@ -19,3 +19,5 @@ jobs:
         run: python3 tools/verify_sources.py --remote
       - name: Verify license audit policy
         run: python3 tools/verify_licenses.py
+      - name: Verify source architecture inventory
+        run: python3 tools/verify_architecture.py --remote
