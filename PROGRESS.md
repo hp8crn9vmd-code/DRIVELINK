@@ -40,3 +40,5 @@ Phase 02 consolidated CI: 8/8 successful at 3c0d66b5945d98c9434d22d09c39bad75d8f
 04.01: four CI runs passed. 04.02: isolated Kotlin USB discovery snapshot reconciliation and eight tests prepared; CI pending. No actual USB discovery.
 
 04.02: four CI runs passed. 04.03: LAB permission policy and nine tests prepared; CI pending. No real grants or hardware acceptance.
+
+04.03: four CI runs passed. 04.04: LAB bounded byte FIFO and eight tests prepared; CI pending. No actual USB transport or performance measurement.

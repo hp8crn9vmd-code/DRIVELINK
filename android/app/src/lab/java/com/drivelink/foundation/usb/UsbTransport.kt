@@ -1,0 +1,58 @@
+package com.drivelink.foundation.usb
+
+internal enum class TransferStatus { OK, STALE, INVALID, FULL, EMPTY, CLOSED }
+internal data class Transfer(val status: TransferStatus, val count: Int = 0)
+
+// Single-owner, bounded byte FIFO. No USB I/O or protocol framing.
+internal class UsbTransport(capacity: Int = 65536) {
+    init { require(capacity in 1..1048576) }
+    private val buffer = ByteArray(capacity)
+    private var head = 0
+    private var size = 0
+    private var generation = 0L
+    private var active = false
+    val queued get() = size
+    fun start(g: Long): TransferStatus {
+        if (g <= generation) return TransferStatus.STALE
+        if (active) return TransferStatus.INVALID
+        generation = g; active = true
+        return TransferStatus.OK
+    }
+    fun close(g: Long): TransferStatus {
+        if (g != generation || g <= 0) return TransferStatus.STALE
+        if (!active) return TransferStatus.CLOSED
+        buffer.fill(0); head = 0; size = 0; active = false
+        return TransferStatus.OK
+    }
+    private fun validate(g: Long, bytes: ByteArray, offset: Int, length: Int): TransferStatus {
+        if (g != generation || g <= 0) return TransferStatus.STALE
+        if (!active) return TransferStatus.CLOSED
+        if (offset < 0 || length < 0 || offset > bytes.size || length > bytes.size-offset) return TransferStatus.INVALID
+        return TransferStatus.OK
+    }
+    fun offer(g: Long, src: ByteArray, offset: Int, length: Int): Transfer {
+        val status = validate(g,src,offset,length)
+        if (status != TransferStatus.OK) return Transfer(status)
+        if (length > buffer.size-size) return Transfer(TransferStatus.FULL)
+        val tail = (head+size)%buffer.size
+        val first = minOf(length,buffer.size-tail)
+        src.copyInto(buffer,tail,offset,offset+first)
+        src.copyInto(buffer,0,offset+first,offset+length)
+        size += length
+        return Transfer(TransferStatus.OK,length)
+    }
+    fun drain(g: Long, dst: ByteArray, offset: Int, length: Int): Transfer {
+        val status = validate(g,dst,offset,length)
+        if (status != TransferStatus.OK) return Transfer(status)
+        if (length == 0) return Transfer(TransferStatus.OK)
+        if (size == 0) return Transfer(TransferStatus.EMPTY)
+        val count = minOf(length,size)
+        val first = minOf(count,buffer.size-head)
+        buffer.copyInto(dst,offset,head,head+first)
+        buffer.copyInto(dst,offset+first,0,count-first)
+        buffer.fill(0,head,head+first)
+        buffer.fill(0,0,count-first)
+        head = (head+count)%buffer.size; size -= count
+        return Transfer(TransferStatus.OK,count)
+    }
+}
