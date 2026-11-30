@@ -1,0 +1,15 @@
+# Deferred physical verification — Phase 02
+
+Decision date: 2026-11-30. Owner stated that no Android phone is currently available and requested postponing the field report or finding an alternative.
+
+## D02-01 — actual USB descriptor test
+- Status: DEFERRED / NOT EXECUTED. Task 02.01 remains pending hardware acceptance; no credit toward approved progress.
+- Target: Android phone (API 29+) and stationary Honda e:NS1, known data cable and supported vehicle projection port.
+- Completed: isolated diagnostic source, host policy assertions 8/8, signed APK build, signature/zip alignment verification and artifact upload at commit 29a4558b986df50f6ee91e8abaf779c2f389ebac. Source audit and USB builds succeeded on push and PR. Artifact is temporary, expires after 14 days; rebuild pinned source through workflow if needed; debug key changes across builds.
+- Evidence: https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46463051391 ; https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46463063200 ; https://github.com/hp8crn9vmd-code/DRIVELINK/pull/9
+- Missing: actual installation/launch, real accessory discovery, user grant, descriptor acquire/close, detach/repeat and OEM observations. Acceptance steps unchanged in feasibility/usb-probe/README.md.
+- Alternative offline work: static API/permission review, host unit tests, scripted synthetic session/transport fixtures, optional Android emulator app lifecycle tests if a runner supports it. Label simulated and actual observations separately; emulator cannot establish physical AOA or Honda interoperability. No replacement hardware, device identity spoofing or bypass.
+- Dependency policy: permit preparation and testing of independently testable work in Phase 02, as provisional only. Subsequent physical gates may be deferred under this same constraint; record each separately. Do not mark dependent tasks passed solely using mock evidence. No implementation-phase authorization until mandatory physical feasibility gates are reviewed and passed (or owner explicitly approves a revised scope, without inventing evidence).
+- Resumption: when an Android phone is available, return to D02-01 and collect evidence before accepting dependent hardware claims. Final Phase 02 go/no-go is blocked until unresolved mandatory field tests are completed. No guarantee of universal compatibility.
+
+Approved progress stays 8/160, 1/20 phases, 5%. This is a scheduling exception, not a reduction of the quality gate. No change to USB-only product scope or safety policy.
