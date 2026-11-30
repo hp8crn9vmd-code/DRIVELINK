@@ -22,6 +22,8 @@ internal class UsbLifecycle {
     fun opened(generation: Long, acquired: Boolean): UsbResult =
         transition(generation, UsbPhase.AUTHORIZED, if (acquired) UsbPhase.OPEN else UsbPhase.FAULT)
 
+    fun fault(generation: Long): UsbResult = transition(generation, UsbPhase.OPEN, UsbPhase.FAULT)
+
     fun detach(generation: Long): UsbResult {
         if (generation <= 0 || generation != snapshot.generation) return UsbResult.STALE
         if (snapshot.phase == UsbPhase.IDLE) return UsbResult.UNAVAILABLE
