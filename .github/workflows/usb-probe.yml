@@ -20,7 +20,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install pinned Android SDK components
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: bash feasibility/usb-probe/setup-sdk.sh
       - name: Compile, test, sign and verify probe
         run: bash feasibility/usb-probe/build.sh
       - name: Upload temporary test APK
