@@ -5,16 +5,23 @@ internal class UsbController(capacity: Int = 65536) {
     private val lifecycle = UsbLifecycle()
     private val discovery = UsbDiscovery(lifecycle)
     private val permission = UsbPermission()
+    private val retry = UsbRetry()
     private val transport = UsbTransport(capacity)
     val snapshot get() = lifecycle.snapshot
     val queued get() = transport.queued
-    fun scan(sequence: Long, candidates: List<Candidate>): DiscoveryResult {
+    fun scan(sequence: Long, candidates: List<Candidate>, now: Long = sequence): DiscoveryResult {
         val old = snapshot
+        if (now < retryClock || now > Long.MAX_VALUE-1000) return DiscoveryResult.INVALID
+        retryClock = now
         val result = discovery.scan(sequence,candidates)
         if (result != DiscoveryResult.STALE && result != DiscoveryResult.DUPLICATE) {
+            retry.detach(old.generation)
             permission.detach(old.generation)
             if (old.phase == UsbPhase.OPEN) check(transport.close(old.generation)==TransferStatus.OK)
-            discovery.selected?.let { check(permission.bind(snapshot.generation,it.token)) }
+            discovery.selected?.let {
+                check(permission.bind(snapshot.generation,it.token))
+                check(retry.attach(snapshot.generation,now))
+            }
         }
         return result
     }
@@ -31,9 +38,38 @@ internal class UsbController(capacity: Int = 65536) {
         apply(ticket.generation,s)
         return s
     }
+    private var retryClock = 0L
+    fun transportFault(g: Long,t: Long,now: Long,cause: RetryCause): RetryTicket? {
+        if (!matches(g,t) || snapshot.phase !in listOf(UsbPhase.OPEN,UsbPhase.FAULT) ||
+            now < retryClock || now > Long.MAX_VALUE-1000) return null
+        retryClock=now
+        if (snapshot.phase==UsbPhase.OPEN) {
+            check(transport.close(g)==TransferStatus.OK)
+            permission.detach(g)
+            check(lifecycle.fault(g)==UsbResult.ACCEPTED)
+        }
+        return retry.fault(g,now,cause)
+    }
+    fun retryConnection(ticket: RetryTicket,now: Long,observed: Candidate,consent: Boolean,grant: Boolean): UsbResult {
+        val g=snapshot.generation
+        if (ticket.generation!=g || snapshot.phase!=UsbPhase.FAULT ||
+            observed!=discovery.selected || now<retryClock) return UsbResult.STALE
+        if (!consent || !grant) {
+            retry.detach(g)
+            return UsbResult.UNAVAILABLE
+        }
+        val next=retry.consume(ticket,now) ?: return UsbResult.UNAVAILABLE
+        retryClock=now
+        check(discovery.restart(g,next)==UsbResult.ACCEPTED)
+        check(permission.bind(next,observed.token))
+        return UsbResult.ACCEPTED
+    }
     private fun apply(g: Long,s: PermissionStatus) {
         if (s==PermissionStatus.GRANTED) check(lifecycle.permission(g,true)==UsbResult.ACCEPTED)
-        if (s==PermissionStatus.DENIED || s==PermissionStatus.EXPIRED) check(lifecycle.permission(g,false)==UsbResult.ACCEPTED)
+        if (s==PermissionStatus.DENIED || s==PermissionStatus.EXPIRED) {
+            retry.detach(g)
+            check(lifecycle.permission(g,false)==UsbResult.ACCEPTED)
+        }
     }
     private fun matches(g: Long,t: Long) = g==snapshot.generation && discovery.selected?.token==t
     fun open(g: Long,t: Long,consent: Boolean,grant: Boolean,acquired: Boolean): UsbResult {
@@ -41,6 +77,7 @@ internal class UsbController(capacity: Int = 65536) {
         if (snapshot.phase!=UsbPhase.AUTHORIZED) return UsbResult.UNAVAILABLE
         if (!permission.mayOpen(g,t,consent,grant)) {
             check(lifecycle.opened(g,false)==UsbResult.ACCEPTED)
+            retry.detach(g)
             permission.detach(g)
             return UsbResult.UNAVAILABLE
         }
@@ -54,6 +91,7 @@ internal class UsbController(capacity: Int = 65536) {
         if (snapshot.phase!=UsbPhase.OPEN) return TransferStatus.CLOSED
         if (!permission.mayOpen(g,t,consent,grant)) {
             check(transport.close(g)==TransferStatus.OK)
+            retry.detach(g)
             permission.detach(g)
             check(lifecycle.fault(g)==UsbResult.ACCEPTED)
             return TransferStatus.CLOSED

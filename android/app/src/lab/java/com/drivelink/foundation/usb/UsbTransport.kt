@@ -37,7 +37,7 @@ internal class UsbTransport(capacity: Int = 65536) {
         val tail = (head+size)%buffer.size
         val first = minOf(length,buffer.size-tail)
         src.copyInto(buffer,tail,offset,offset+first)
-        src.copyInto(buffer,0,offset+first,offset+length)
+        if (first<length) src.copyInto(buffer,0,offset+first,offset+length)
         size += length
         return Transfer(TransferStatus.OK,length)
     }
@@ -49,9 +49,9 @@ internal class UsbTransport(capacity: Int = 65536) {
         val count = minOf(length,size)
         val first = minOf(count,buffer.size-head)
         buffer.copyInto(dst,offset,head,head+first)
-        buffer.copyInto(dst,offset+first,0,count-first)
+        if (first<count) buffer.copyInto(dst,offset+first,0,count-first)
         buffer.fill(0,head,head+first)
-        buffer.fill(0,0,count-first)
+        if (first<count) buffer.fill(0,0,count-first)
         head = (head+count)%buffer.size; size -= count
         return Transfer(TransferStatus.OK,count)
     }

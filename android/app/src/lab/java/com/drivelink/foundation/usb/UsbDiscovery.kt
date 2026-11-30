@@ -32,6 +32,12 @@ internal class UsbDiscovery(private val lifecycle: UsbLifecycle = UsbLifecycle()
         return DiscoveryResult.SELECTED
     }
 
+    fun restart(old: Long,next: Long): UsbResult {
+        if (selected==null || snapshot.generation!=old || next<=old || snapshot.phase!=UsbPhase.FAULT) return UsbResult.INVALID
+        check(lifecycle.detach(old)==UsbResult.ACCEPTED)
+        return lifecycle.discover(next,1)
+    }
+
     private fun clear() {
         if (selected != null) {
             check(lifecycle.detach(snapshot.generation) == UsbResult.ACCEPTED)
