@@ -1,0 +1,422 @@
+{
+  "schema_version": 1,
+  "scope": "selected-static-usb-connection-path-audit",
+  "records": [
+    {
+      "repository": "YegorkaPomidorka/headswap",
+      "sha": "366fc4b924eca063167136f9d2716e250623bea9",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "visibility": "public",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "visibility": "public",
+      "review": "excluded-wireless-reviewed"
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
+      "visibility": "private",
+      "review": "direct-selected"
+    },
+    {
+      "repository": "SadykovIV/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "visibility": "public",
+      "review": "same-commit-as-desktop"
+    },
+    {
+      "repository": "SadykovIV/HSD",
+      "sha": "e46710b0d20d866e02e07b7432dd6ff60b0d1375",
+      "visibility": "public",
+      "review": "docs-only-excluded"
+    },
+    {
+      "repository": "674809/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "visibility": "public",
+      "review": "same-commit-as-carlife"
+    },
+    {
+      "repository": "aa112901/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "visibility": "public",
+      "review": "same-commit-as-carprojection"
+    },
+    {
+      "repository": "jjuugk/CarPToCarL",
+      "sha": "6c6bd46c85d3fa00577d9e836033d52ce7df44c9",
+      "visibility": "public",
+      "review": "different-upstream-not-deep-reviewed"
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "77baa0b9e2d0445829cbf060df9bba95e5bcbb88",
+      "tag": "lite-preview-1",
+      "visibility": "private",
+      "review": "release-recovery-file-reviewed"
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ff7beadae3688327b2846b6eaeabb2ae2be5473b",
+      "tag": "headswap-7-tablet-14",
+      "visibility": "private",
+      "review": "release-recovery-file-reviewed"
+    }
+  ],
+  "evidence": [
+    {
+      "repository": "YegorkaPomidorka/headswap",
+      "sha": "366fc4b924eca063167136f9d2716e250623bea9",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/link/StreamTransport.kt",
+      "blob_sha": "792663a6ba702a270526ad3dbecf358c046eb384",
+      "area": "transport",
+      "observation": "Single reader/writer; FIFO has no explicit capacity; framing failure switches to raw logging."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/ui/Actions.kt",
+      "blob_sha": "3c557b88858ff17cab9fdc5224f6db742ee44375",
+      "area": "permission",
+      "observation": "Lines 35–60 enumerate accessories but select first entry after logging compatibility; request permission or start foreground service."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/MainActivity.kt",
+      "blob_sha": "1551e699cfa5f01e9791934f92c9535ea9176ad4",
+      "area": "discovery",
+      "observation": "Attach intent and permission callback entry points."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/link/StreamTransport.kt",
+      "blob_sha": "675d580c2bcf2dd112854600653fb6926add83f9",
+      "area": "transport",
+      "observation": "Stream framing, separate reader/writer, close descriptor before interrupts; write policy can vary."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/CarLifeSession.kt",
+      "blob_sha": "336043062d64d3b6dd80c3e571766791a245cd94",
+      "area": "session",
+      "observation": "Command negotiation, scheduled keepalive and session close; model-specific behavior."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "path": "docs/adr/0009-usb-write-chunking-16k.md",
+      "blob_sha": "36532009a00aa45c12e3819c096dc19a98cec7f0",
+      "area": "transport",
+      "observation": "Maintainer-reported receiver-dependent chunking and message-size limits; not independently reproduced."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "android/app/src/main/java/com/headswap/desk/ui/UsbScanGate.kt",
+      "blob_sha": "e5641815a8509892ac61e7671ce2faa62a368def",
+      "area": "permission",
+      "observation": "Token/key gated permission and start; bounded timeout and explicit retry; compatible identity policy."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "android/app/src/main/java/com/headswap/desk/ui/UsbDetachPolicy.kt",
+      "blob_sha": "4a09ba1afa2da2abb83bd33e9fd112667c0d1b21",
+      "area": "recovery",
+      "observation": "Unknown enumeration or IO error is not confirmed detach."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "android/app/src/main/java/com/headswap/desk/ServiceStartOwnership.kt",
+      "blob_sha": "586f42a3d83f252be6a71e000308dd5f9374f9aa",
+      "area": "recovery",
+      "observation": "Release service resources only after latest-start stop succeeds."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "android/app/src/main/java/com/headswap/desk/BridgeService.kt",
+      "blob_sha": "49601ae3a0eda1cb3719132f533dd6c54258107d",
+      "area": "session",
+      "observation": "Accessory permission recheck, descriptor open, CarLife session start and detach observation."
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "path": "docs/USB-RECONNECT-LIFECYCLE.md",
+      "blob_sha": "7adbefa59fe46525932b79ea039323953b34dafa",
+      "area": "recovery",
+      "observation": "Maintainer-reported stale service teardown race and regression results; physical retest pending."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/app/src/main/java/com/hsd/universal/ui/UsbScanGate.kt",
+      "blob_sha": "4e627e29b36e51a6a9939dc569cad1f9814159fb",
+      "area": "discovery",
+      "observation": "Separates wired routes; delayed enumeration and permission claims."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/app/src/main/java/com/hsd/universal/ui/UsbDetachPolicy.kt",
+      "blob_sha": "d2a9012aabe3e898a18d45c2b7b43e56d240899d",
+      "area": "recovery",
+      "observation": "Tri-state connected/configured/accessory observations; USB_STATE action uses literal string."
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "path": "android/app/src/main/java/com/hsd/universal/BridgeService.kt",
+      "blob_sha": "d5a45e468c76d875639eb81543366c21987392d7",
+      "area": "session",
+      "observation": "CarLife USB descriptor open and pending handshake tracking; route-specific service."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/connect/AOAHostSetup.java",
+      "blob_sha": "a4f06a5ffb59f183b5225893894307726993a973",
+      "area": "discovery",
+      "observation": "Vehicle-side UsbDevice host enumeration and endpoint management; not phone accessory API."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/connect/AOAAccessoryReceiver.java",
+      "blob_sha": "07a0daf1fa88df3c40de6997bb26cb09e892f55b",
+      "area": "permission",
+      "observation": "Vehicle-side attach/detach and device permission receiver."
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/connect/AOAConnectManager.java",
+      "blob_sha": "7b2f8602a80e14bf0395ec575c7d59c4f984dd08",
+      "area": "transport",
+      "observation": "Vehicle-side AOA worker and separate channel/socket workers; teardown/reset."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/src/main/java/com/projection/car/MainActivity.java",
+      "blob_sha": "32dd33cd3c4dca2ffb02a77e1f76e7cb20f1e5f8",
+      "area": "permission",
+      "observation": "Lines 238–290: open accessory, streams, wake lock; list null check but no empty-list guard."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/src/main/java/com/projection/car/MsgProcess.java",
+      "blob_sha": "bb63ddaa62f6eb8e68062af717f9b3acc777c7ec",
+      "area": "transport",
+      "observation": "Lines 433–465: assumes full reads, allocates from received lengths before explicit bounds in inspected block."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "path": "app/src/main/res/xml/accessory_filter.xml",
+      "blob_sha": "aba5f65d893afc70d4e0cb64419cef69b0729543",
+      "area": "discovery",
+      "observation": "Accessory filter restricts manufacturer/model/version; not universal detection."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "path": "app/src/main/java/io/github/shaonialife/carptocar/session/ConnectionPreflight.kt",
+      "blob_sha": "c998169ac0451268f06e4e2c91ab00e31478506d",
+      "area": "diagnostics",
+      "observation": "Bluetooth/Wi-Fi preflight is wireless-specific; only general staged diagnostics concept relevant."
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "path": "docs/current/carplay-connection-layers-20261109.md",
+      "blob_sha": "0fc8da9e02ca7abd2263dcbe853117ba1447804b",
+      "area": "diagnostics",
+      "observation": "Documents layered wireless connection and time budgets; excluded transport."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/BridgeService.kt",
+      "blob_sha": "f49db2599aeebe98b62cbc7fb610901a01e7b992",
+      "area": "recovery",
+      "observation": "Lines 400–455 and 1450–1535: recheck permission, open; session identity guard; retry after framing loss only."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/link/StreamTransport.kt",
+      "blob_sha": "8986dc2fb1577820f432b43ddcf085d730bba267",
+      "area": "transport",
+      "observation": "Framing loss separate callback; queue still has no explicit capacity."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "77baa0b9e2d0445829cbf060df9bba95e5bcbb88",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/UsbReopenBudget.kt",
+      "blob_sha": "1158dff7a91b34a4d3e5f13ed361ef7b79c4e325",
+      "area": "recovery",
+      "observation": "Single-use reopen for matching permitted accessory."
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "sha": "ff7beadae3688327b2846b6eaeabb2ae2be5473b",
+      "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/UsbReopenBudget.kt",
+      "blob_sha": "1158dff7a91b34a4d3e5f13ed361ef7b79c4e325",
+      "area": "recovery",
+      "observation": "Same recovery file at pinned 7.0.0 release source."
+    }
+  ],
+  "cases": [
+    {
+      "id": "U01",
+      "area": "discovery",
+      "scenario": "No compatible accessory / charge-only / ordinary PC",
+      "expected": "Wait without opening; distinguish unknown enumeration from empty; no permission spam.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U02",
+      "area": "discovery",
+      "scenario": "Multiple accessory candidates or ambiguous identity",
+      "expected": "Filter known compatible descriptors; prompt if ambiguous; do not open first blindly.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U03",
+      "area": "permission",
+      "scenario": "Repeated attach broadcasts or delayed enumeration",
+      "expected": "One pending permission/start per connection generation; bounded rescan.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U04",
+      "area": "permission",
+      "scenario": "Denied or stale permission result after detach",
+      "expected": "Ignore stale token; recheck current permission; do not retry denial automatically.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U05",
+      "area": "session",
+      "scenario": "openAccessory null/exception or permission revoked",
+      "expected": "Release acquired resources; precise diagnostic; bounded recovery.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U06",
+      "area": "session",
+      "scenario": "USB open but incompatible protocol, auth required or handshake timeout",
+      "expected": "Fail closed; no bypass, no AA or wireless fallback.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U07",
+      "area": "transport",
+      "scenario": "Short/fragmented read or coalesced messages",
+      "expected": "Incremental framing handles arbitrary read boundaries.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U08",
+      "area": "transport",
+      "scenario": "Invalid length/channel or framing loss",
+      "expected": "Validate before allocation; bounded parser; close or safe bounded recovery.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U09",
+      "area": "transport",
+      "scenario": "Writer stalls or video overload",
+      "expected": "Bound bytes and items; protect control/audio; codec-aware drop/backpressure; preserve ordering.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U10",
+      "area": "recovery",
+      "scenario": "EOF/EIO with accessory still present or enumeration unavailable",
+      "expected": "Do not label cable defective; classify link loss separately; verify evidence before physical detach.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U11",
+      "area": "recovery",
+      "scenario": "Rapid detach/reattach and stale close/timeout callbacks",
+      "expected": "Only current generation may change state; cleanup old owner without killing new session.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U12",
+      "area": "recovery",
+      "scenario": "Repeated failures or manual stop",
+      "expected": "Finite retry budget with backoff; cancel pending work; next physical attach starts fresh.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U13",
+      "area": "transport",
+      "scenario": "Receiver write size/format variation",
+      "expected": "Negotiate or validate profile on safe stationary bench; no universal 16 KiB assumption.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U14",
+      "area": "diagnostics",
+      "scenario": "Connect/reconnect performance and resource limits",
+      "expected": "Measure permission wait separately; monotonic timestamps for open, negotiation, first frame; log redacted reasons.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U15",
+      "area": "session",
+      "scenario": "Phone process death or screen restart",
+      "expected": "Re-enumerate, reauthorize if necessary; no stale descriptor; recover only supported state.",
+      "status": "planned-not-executed"
+    },
+    {
+      "id": "U16",
+      "area": "session",
+      "scenario": "No Android Auto, Wi-Fi Debugging, Root or accessory hardware",
+      "expected": "Real-device USB-only proof required in 02 and 04; test with unrelated paths disabled.",
+      "status": "planned-not-executed"
+    }
+  ]
+}
