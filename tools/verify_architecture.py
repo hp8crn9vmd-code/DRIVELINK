@@ -3,7 +3,7 @@ import argparse
 import json
 import re
 from pathlib import Path
-from urllib.request import Request, urlopen
+from audit_tree_fetch import fetch_public_tree
 
 ROOT = Path(__file__).resolve().parents[1]
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -39,10 +39,7 @@ def validate(sources, audit):
     return rows
 
 def fetch_tree(r):
-    url = "https://api.github.com/repos/" + r["repository"] + "/git/trees/" + r["sha"] + "?recursive=1"
-    req = Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "DRIVELINK-architecture-verifier"})
-    with urlopen(req, timeout=20) as response:
-        return json.load(response)
+    return fetch_public_tree(r)
 
 def verify_tree(r, tree, evidence):
     if tree.get("truncated") is not False:

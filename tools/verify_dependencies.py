@@ -3,7 +3,7 @@ import argparse
 import json
 import re
 from pathlib import Path
-from urllib.request import Request, urlopen
+from audit_tree_fetch import fetch_public_tree
 
 ROOT = Path(__file__).resolve().parents[1]
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -76,10 +76,7 @@ def main():
             if r["visibility"] == "private":
                 print("Private snapshot independently inspected:", r["repository"], r["sha"])
                 continue
-            url = "https://api.github.com/repos/" + r["repository"] + "/git/trees/" + r["sha"] + "?recursive=1"
-            req = Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "DRIVELINK-dependency-verifier"})
-            with urlopen(req, timeout=20) as response:
-                tree = json.load(response)
+            tree = fetch_public_tree(r)
             verify_tree(r, tree, a["evidence"])
             print("Public dependency inventory verified:", r["repository"], r["sha"])
     print("Static inventory only; no dependency approved or resolved SBOM claimed.")

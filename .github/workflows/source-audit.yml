@@ -13,6 +13,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Initialize fresh job-local public tree cache
+        run: echo "DRIVELINK_JOB_TREE_CACHE=$(mktemp -d)" >> "$GITHUB_ENV"
       - name: Unit tests
         run: python3 -m unittest discover -s tools -p 'test_*.py' -v
       - name: Verify pinned source commits
@@ -27,3 +29,5 @@ jobs:
         run: python3 tools/verify_usb_audit.py --remote
       - name: Verify display video audio and input audit
         run: python3 tools/verify_media_audit.py --remote
+      - name: Verify settings audit evidence
+        run: python3 tools/verify_settings_audit.py --remote

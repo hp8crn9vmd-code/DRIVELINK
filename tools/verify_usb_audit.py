@@ -3,7 +3,7 @@ import argparse
 import json
 import re
 from pathlib import Path
-from urllib.request import Request, urlopen
+from audit_tree_fetch import fetch_public_tree
 
 ROOT = Path(__file__).resolve().parents[1]
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -86,10 +86,7 @@ def main():
             if r["visibility"] == "private":
                 print("Private USB evidence requires authorized verification:", r["repository"], r["sha"])
                 continue
-            url = "https://api.github.com/repos/" + r["repository"] + "/git/trees/" + r["sha"] + "?recursive=1"
-            req = Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "DRIVELINK-usb-audit"})
-            with urlopen(req, timeout=20) as response:
-                verify_tree(json.load(response), evidence)
+            verify_tree(fetch_public_tree(r), evidence)
             print("Public USB evidence verified:", r["repository"], len(evidence))
     print("Static audit only; USB hardware tests NOT RUN.")
 
