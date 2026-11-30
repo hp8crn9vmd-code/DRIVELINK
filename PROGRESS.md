@@ -1,9 +1,9 @@
 # Engineering progress
 
-Plan V3.0 / target V1.0. Task 01.01: source selection and immutable pin verification passed on commit `a292fbbfc45c8d8dca117ba51ebbed8db5751f6b`.
+Plan V3.0 / target V1.0. Task 01.01 approved and merged in PR #1 (`fe7187de7244f327b2c0370181923eeecc4e94cc`). Main CI run 46450888770 succeeded.
 
-- Technical acceptance evidence: 8/8 unit tests; 12/12 public repository pins in CI; one private repository pin and two private release pins verified separately by authorized GitHub access.
-- [PR CI](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46450297131) and [push CI](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46450282039) succeeded.
-- Technical task criteria met; formal approval and merge pending. Approved progress remains 0/160 tasks, 0/20 phases, 0.000%. Upon approval of task 01.01: 1/160 tasks, 0/20 phases, 0.625% weighted progress.
-- APK byte analysis deferred; local ZIP equivalence not claimed. Tablet excluded. Full Master Plan V3.0 verbatim copy not yet committed.
-- Next task 01.02: licensing and reuse rights; do not start without owner authorization.
+Approved tasks: 1/160. Approved phases: 0/20. Weighted progress: 0.625%. Phase 01: 12.5%.
+
+Task 01.02: license inventory and reuse policy prepared; CI and review pending. No code import approved. Product license undecided. APK byte analysis, per-component licenses and full dependency review deferred to relevant import/release gates. Full Master Plan V3.0 verbatim copy still pending; tablet excluded.
+
+Next task after 01.02 acceptance and owner authorization: 01.03 (source architecture analysis).
