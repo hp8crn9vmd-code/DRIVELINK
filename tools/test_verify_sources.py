@@ -9,7 +9,8 @@ class ManifestTests(unittest.TestCase):
         self.data = json.loads((Path(__file__).resolve().parents[1] / "references/sources.json").read_text(encoding="utf-8"))
 
     def test_valid_manifest(self):
-        self.assertEqual(len(validate(self.data)), 4)
+        self.assertEqual(len(validate(self.data)), len(self.data["references"]))
+        self.assertGreaterEqual(len(validate(self.data)), 8)
 
     def test_short_sha_rejected(self):
         self.data["references"][0]["sha"] = "123abc"
@@ -28,5 +29,10 @@ class ManifestTests(unittest.TestCase):
 
     def test_invalid_status_rejected(self):
         self.data["selection_status"] = "done"
+        with self.assertRaises(ValueError):
+            validate(self.data)
+
+    def test_invalid_visibility_rejected(self):
+        self.data["references"][0]["visibility"] = "unknown"
         with self.assertRaises(ValueError):
             validate(self.data)

@@ -21,6 +21,8 @@ def validate(data):
         if not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", repo) or repo.lower() in seen:
             raise ValueError("Invalid or duplicate repository")
         seen.add(repo.lower())
+        if ref.get("visibility") not in {"public", "private"}:
+            raise ValueError("Invalid repository visibility")
         if not re.fullmatch(r"[0-9a-f]{40}", ref["sha"]):
             raise ValueError("Commit must be a full lowercase SHA")
         if not ref["branch"] or not ref["role"]:
@@ -45,6 +47,9 @@ def main():
     print("Valid candidate pins:", len(refs))
     if args.remote:
         for ref in refs:
+            if ref["visibility"] == "private":
+                print("Private reference: remote CI check skipped; requires authorized independent verification:", ref["repository"])
+                continue
             verify_remote(ref)
     print("Selection status:", data["selection_status"])
     print("A passing check does not approve task 01.01.")

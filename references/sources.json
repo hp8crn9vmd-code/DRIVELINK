@@ -7,25 +7,57 @@
       "repository": "YegorkaPomidorka/headswap",
       "branch": "main",
       "sha": "366fc4b924eca063167136f9d2716e250623bea9",
-      "role": "upstream-car-life-bridge"
+      "role": "upstream-car-life-bridge",
+      "visibility": "public"
     },
     {
       "repository": "hp8crn9vmd-code/headswap",
       "branch": "main",
       "sha": "9d7d052b06b9e431ce1571e42f06eed01367897d",
-      "role": "owner-headswap-reference"
+      "role": "owner-headswap-reference",
+      "visibility": "public"
     },
     {
       "repository": "hp8crn9vmd-code/headswap_desk",
       "branch": "main",
       "sha": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
-      "role": "desktop-projection-reference"
+      "role": "desktop-projection-reference",
+      "visibility": "public"
     },
     {
       "repository": "hp8crn9vmd-code/HSD",
       "branch": "main",
       "sha": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
-      "role": "successor-projection-reference"
+      "role": "successor-projection-reference",
+      "visibility": "public"
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "branch": "master",
+      "sha": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "role": "vehicle-side-protocol-reference",
+      "visibility": "public"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "branch": "main",
+      "sha": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "role": "independent-projection-candidate",
+      "visibility": "public"
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "branch": "main",
+      "sha": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "role": "media-channel-reference-only",
+      "visibility": "public"
+    },
+    {
+      "repository": "hp8crn9vmd-code/myproject",
+      "branch": "main",
+      "sha": "ae15bd3750c7da2bc38c4a65295be2ec2b522a53",
+      "role": "prior-honda-diagnostics-reference",
+      "visibility": "private"
     }
   ]
 }
