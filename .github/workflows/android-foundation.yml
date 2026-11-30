@@ -29,8 +29,8 @@ jobs:
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-8.10.2/bin" >> "$GITHUB_PATH"
       - run: gradle -p android --no-daemon --stacktrace :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
-      - run: python3 android/verify_variants.py
       - run: python3 -m unittest discover -s android/tests -v
+      - run: python3 android/verify_variants.py
       - run: |
           for f in lab road; do
             "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose "android/app/build/outputs/apk/$f/debug/app-$f-debug.apk"

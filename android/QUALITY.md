@@ -1,2 +1,4 @@
 # 03.07 Quality infrastructure
 03.06 build failed with Gradle error 25.0.5.1; likely incompatible runner JDK, select installed JDK 17 explicitly and enable stacktrace. Source audit PR failed HTTP 403 rate limit; no gate bypass. Add Android lint and per-flavor JVM tests, APK size budget 2 MiB (foundation only), SHA-256 reporting and size tests. Existing signature, marker and permission gates retained. JUnit pinned version but dependency graph/checksums not independently verified. Wrapper, dependency verification/locking, branch protection and physical instrumentation remain open. No ROAD release.
+
+Correction: JDK 17 build reached APK verification, both source audits passed; APK budget failed. Enable R8 shrinking for foundation debug builds, retain marker class, print raw size before gate. Keep 2 MiB budget. CI must confirm.

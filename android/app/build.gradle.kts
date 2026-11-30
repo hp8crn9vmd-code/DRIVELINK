@@ -12,6 +12,12 @@ android {
         versionCode = 1
         versionName = "0.0.1"
     }
+    buildTypes {
+        getByName("debug") {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "foundation-rules.pro")
+        }
+    }
     flavorDimensions += "environment"
     productFlavors {
         create("lab") { dimension = "environment"; applicationIdSuffix = ".lab" }
