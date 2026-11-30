@@ -16,3 +16,5 @@ Phase 01 approved and merged in PR #8; 8/160 tasks, 1/20 phases, weighted 5%.
 02.07 extension: owner approved LAB/ROAD separation; offline simulation added, Android packaging isolation and physical gates pending.
 
 02.08: consolidated review and two regression fixes prepared; CI pending. NO-GO for phase acceptance; physical gates remain open.
+
+Phase 02 consolidated CI: 8/8 successful at 3c0d66b5945d98c9434d22d09c39bad75d8f71d8; field gates remain pending. Owner approved provisional Phase 03/LAB scheduling exception. 03.01 proposed architecture graph and validation prepared; CI pending. Approved progress remains 8/160 (5%).
