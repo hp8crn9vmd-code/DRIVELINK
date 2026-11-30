@@ -1,0 +1,32 @@
+name: USB feasibility probe
+on:
+  push:
+    paths:
+      - 'feasibility/usb-probe/**'
+      - '.github/workflows/usb-probe.yml'
+  pull_request:
+    paths:
+      - 'feasibility/usb-probe/**'
+      - '.github/workflows/usb-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Android SDK components
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Compile, test, sign and verify probe
+        run: bash feasibility/usb-probe/build.sh
+      - name: Upload temporary test APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: drivelink-usb-probe
+          path: feasibility/usb-probe/build/dist/
+          if-no-files-found: error
+          retention-days: 14
