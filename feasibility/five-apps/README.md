@@ -6,3 +6,6 @@ D02-07: actual Android device, installed app versions, supported intents, user c
 
 ## Voice confirmation extension
 Proposed Android TextToSpeech and SpeechRecognizer adapter; Google Assistant integration is conditional, not implemented. Synthetic one-shot 15-second confirmation, exact Arabic/English affirmative phrases, ambiguous/negative fail closed, generation/request matching. Caller must cancel on disconnect or OEM interruption and provide trusted current parked evidence. No actual speech, launch or audio-only route implemented. Moving/unknown video remains blocked even on affirmative response. Production continuous revocation and speech confidence/echo handling remain required.
+
+## LAB / ROAD separation (owner approved)
+LAB is a host-only simulation returning a simulated outcome; no actual app launch, USB, media or Android adapter. ROAD policy remains unchanged. LAB must not be packaged into a future ROAD APK; build-time exclusion and artifact inspection are mandatory future gates. No runtime switch to LAB in ROAD. Current Python separation is not proof of Android build isolation.

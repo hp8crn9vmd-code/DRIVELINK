@@ -12,3 +12,5 @@ Phase 01 approved; 8/160 tasks, 1/20 phases, weighted 5%.
 02.06: OEM coexistence coordinator prepared; CI pending; hardware deferred. Approved progress unchanged.
 
 02.07: five-app host eligibility policy prepared; CI pending; actual runtime deferred. Approved progress unchanged.
+
+02.07 extension: owner approved LAB/ROAD separation; offline simulation added, Android packaging isolation and physical gates pending.
