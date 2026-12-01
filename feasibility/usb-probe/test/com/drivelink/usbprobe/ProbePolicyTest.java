@@ -1,0 +1,38 @@
+package com.drivelink.usbprobe;
+public final class ProbePolicyTest {
+    private static int count;
+    private static void eq(String actual, String expected) {
+        count++;
+        if (!expected.equals(actual)) throw new AssertionError(actual + " != " + expected);
+    }
+    public static void main(String[] args) {
+        eq(ProbePolicy.state(-1,false),"ENUMERATION_UNKNOWN");
+        eq(ProbePolicy.state(0,true),"NO_ACCESSORY");
+        eq(ProbePolicy.state(2,true),"AMBIGUOUS");
+        eq(ProbePolicy.state(1,false),"PERMISSION_REQUIRED");
+        eq(ProbePolicy.state(1,true),"PERMISSION_PRESENT");
+        eq(ProbePolicy.clean(null),"(unknown)");
+        eq(ProbePolicy.clean("a\nb"),"a?b");
+        eq(ProbePolicy.clean("a".repeat(100)).length()+"","80");
+        eq(""+ProbePolicy.matchesToken("new","old"),"false");
+        eq(""+ProbePolicy.matchesToken("new","new"),"true");
+        eq(""+ProbePolicy.matchesToken(null,"old"),"false");
+        eq(""+ProbePolicy.matchesToken("new",null),"false");
+        ProbePolicy.OpenLease lease = new ProbePolicy.OpenLease();
+        Object first = new Object(), second = new Object();
+        eq(""+lease.busy(),"false");
+        eq(""+lease.acquire(null),"false");
+        eq(""+lease.acquire(first),"true");
+        eq(""+lease.busy(),"true");
+        eq(""+lease.acquire(first),"false");
+        eq(""+lease.acquire(second),"false");
+        eq(""+lease.release(second),"false");
+        eq(""+lease.busy(),"true");
+        eq(""+lease.release(first),"true");
+        eq(""+lease.acquire(second),"true");
+        eq(""+lease.release(first),"false");
+        eq(""+lease.release(second),"true");
+        eq(""+lease.busy(),"false");
+        System.out.println("Probe policy assertions passed: " + count);
+    }
+}
