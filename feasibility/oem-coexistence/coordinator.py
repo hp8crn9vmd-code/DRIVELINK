@@ -1,5 +1,5 @@
 """Host-only OEM interruption coordinator, using the existing negotiation model."""
-from negotiation import Negotiator, Mode
+from negotiation import Negotiator, Mode, AutomaticFallback
 from dataclasses import dataclass
 
 SCREENS=frozenset(('phone','whatsapp','youtube','maps','assistant'))
@@ -29,6 +29,7 @@ def valid_token(token):
 class Coordinator:
     def __init__(self):
         self.n=Negotiator()
+        self.fallback=AutomaticFallback(self.n)
         self.blockers=set()
         self.overflow=False
         self.last_event=0
@@ -57,6 +58,8 @@ class Coordinator:
         self.checkpoint=None
         self.snapshot=None
         self.connected=True
+        self.fallback=AutomaticFallback(self.n)
+        self.fallback.generation=generation
         return True
 
     def _current(self,generation):
@@ -71,7 +74,7 @@ class Coordinator:
             return False
         if any(b==token or (type(b) is tuple and b[0]==token) for b in self.blockers):
             return False
-        if not self.n.preempt(generation,now):
+        if not self.fallback.preempt(generation,now):
             return False
         if event_id is not None:
             self.last_event=event_id
@@ -99,12 +102,21 @@ class Coordinator:
     def propose(self,now,prefer_full=True):
         if not self.connected or self.blockers or self.overflow:
             return None
-        return self.n.propose(now,prefer_full)
+        request=self.n.propose(now,prefer_full)
+        if request is not None:
+            self.fallback.attempted.add(request[2])
+        return request
+
+    def advance(self,now):
+        """Poll automatic recovery; dispatch returned request once."""
+        if not self.connected or self.blockers or self.overflow:
+            return None
+        return self.fallback.advance(now)
 
     def reply(self,generation,request,mode,revision,now):
         if not self._current(generation) or self.blockers or self.overflow:
             return False
-        return self.n.reply(generation,request,mode,revision,now)
+        return self.fallback.reply(generation,request,mode,revision,now)
 
     def ready(self,grant,now,*,geometry,config,keyframe,touch,audio):
         if not self.connected or self.blockers or self.overflow:
