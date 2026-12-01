@@ -18,6 +18,21 @@ public final class ProbePolicyTest {
         eq(""+ProbePolicy.matchesToken("new","new"),"true");
         eq(""+ProbePolicy.matchesToken(null,"old"),"false");
         eq(""+ProbePolicy.matchesToken("new",null),"false");
+        ProbePolicy.OpenLease lease = new ProbePolicy.OpenLease();
+        Object first = new Object(), second = new Object();
+        eq(""+lease.busy(),"false");
+        eq(""+lease.acquire(null),"false");
+        eq(""+lease.acquire(first),"true");
+        eq(""+lease.busy(),"true");
+        eq(""+lease.acquire(first),"false");
+        eq(""+lease.acquire(second),"false");
+        eq(""+lease.release(second),"false");
+        eq(""+lease.busy(),"true");
+        eq(""+lease.release(first),"true");
+        eq(""+lease.acquire(second),"true");
+        eq(""+lease.release(first),"false");
+        eq(""+lease.release(second),"true");
+        eq(""+lease.busy(),"false");
         System.out.println("Probe policy assertions passed: " + count);
     }
 }
