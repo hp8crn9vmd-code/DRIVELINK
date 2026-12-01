@@ -179,3 +179,48 @@ class PriorityTests(unittest.TestCase):
             self.assertFalse(self.c.allowed(ticket))
             self.assertFalse(self.c.end_touch(ticket))
             self.assertEqual(self.c.cancelled,1)
+
+
+class CheckpointTests(unittest.TestCase):
+    setUp=IntegrationTests.setUp
+    activate=IntegrationTests.activate
+    def test_five_screens(self):
+        self.activate()
+        for screen in ("phone","whatsapp","youtube","maps","assistant"):
+            self.assertTrue(self.c.save(self.c.media,screen))
+            self.assertEqual(self.c.resume_snapshot(self.c.media).screen,screen)
+    def test_position_preserved_only_after_fresh_grant(self):
+        self.activate()
+        old=self.c.media
+        self.assertTrue(self.c.save(old,"youtube",position_ms=12345))
+        self.c.interrupt(1,"menu",4,event_id=1)
+        self.assertIsNone(self.c.resume_snapshot(old))
+        self.c.release(1,"menu",5,event_id=1)
+        self.assertTrue(self.activate(6,2))
+        self.assertEqual(self.c.resume_snapshot(self.c.media).position_ms,12345)
+        self.assertIsNone(self.c.resume_snapshot(old))
+    def test_invalid_save_preserves_snapshot(self):
+        self.activate()
+        self.c.save(self.c.media,"maps")
+        old=self.c.snapshot
+        for screen,pos in (("unknown",None),([],None),("maps",1),("youtube",-1),("youtube",True),("youtube",1.5),("youtube",2**63)):
+            self.assertFalse(self.c.save(self.c.media,screen,position_ms=pos))
+            self.assertIs(self.c.snapshot,old)
+    def test_reconnect_clears_snapshot(self):
+        self.activate()
+        self.c.save(self.c.media,"maps")
+        self.c.attach(2,(Mode.SHARED,),4)
+        self.assertIsNone(self.c.snapshot)
+        self.assertTrue(self.activate(5,1))
+        self.assertIsNone(self.c.resume_snapshot(self.c.media))
+    def test_detach_clears_snapshot(self):
+        self.activate()
+        self.c.save(self.c.media,"phone")
+        self.c.detach(1,4)
+        self.assertIsNone(self.c.snapshot)
+    def test_snapshot_immutable(self):
+        from dataclasses import FrozenInstanceError
+        self.activate()
+        self.c.save(self.c.media,"assistant")
+        with self.assertRaises(FrozenInstanceError):
+            self.c.snapshot.screen="maps"
