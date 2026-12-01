@@ -286,3 +286,54 @@ class Negotiator:
 
     def allows_output(self,grant):
         return self.state==State.ACTIVE and not self.oem and self.active is grant and grant is not None
+
+
+class AutomaticFallback:
+    """Bounded orchestration of the synthetic negotiator; no transport I/O.
+    One FULL and one SHARED attempt per attach or explicit OEM release.
+    Caller polls advance and dispatches returned requests exactly once.
+    """
+    def __init__(self, negotiator):
+        if type(negotiator) is not Negotiator:
+            raise ValueError("negotiator required")
+        self.n=negotiator
+        self.generation=0
+        self.attempted=set()
+        self.suspended=False
+
+    def advance(self,now):
+        n=self.n
+        n.tick(now)
+        if not n.connected:
+            return None
+        if self.generation!=n.generation:
+            self.generation=n.generation
+            self.attempted.clear()
+            self.suspended=False
+        if n.oem:
+            self.suspended=True
+            return None
+        if self.suspended:
+            self.attempted.clear()
+            self.suspended=False
+        if n.state is not State.IDLE:
+            return None
+        for mode in (Mode.FULL,Mode.SHARED):
+            if mode in n.supported and mode not in self.attempted:
+                request=n.propose(now,prefer_full=mode is Mode.FULL)
+                if request is not None:
+                    self.attempted.add(request[2])
+                return request
+        return None
+
+    def reply(self,generation,request,mode,revision,now):
+        accepted=self.n.reply(generation,request,mode,revision,now)
+        if accepted:
+            self.attempted.add(mode)
+        return accepted
+
+    def preempt(self,generation,now):
+        accepted=self.n.preempt(generation,now)
+        if accepted:
+            self.suspended=True
+        return accepted
