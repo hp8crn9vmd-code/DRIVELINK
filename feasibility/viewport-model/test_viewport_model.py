@@ -171,5 +171,36 @@ class OwnershipTests(unittest.TestCase):
         self.assertIsNone(self.o.layout)
         self.assertFalse(self.update(1))
 
+class ReservationTests(unittest.TestCase):
+    def test_unknown_reservations_fail_closed(self):
+        e=Evidence(Size(100,100),(Rect(0,0,100,100),),(),1,1,reservations_known=False)
+        self.assertIsNone(plan(e,Size(100,100)))
+    def test_unknown_revision_revokes_touch(self):
+        o=LayoutOwner(); o.attach(1)
+        o.update(evidence((100,100),[Rect(0,0,100,100)]),Size(100,100))
+        self.assertIsNotNone(o.map_touch(0,0,1,1))
+        e=Evidence(Size(100,100),(Rect(0,0,100,100),),(),1,2,reservations_known=False)
+        self.assertTrue(o.update(e,Size(100,100)))
+        self.assertIsNone(o.layout)
+        self.assertIsNone(o.map_touch(0,0,1,1))
+        self.assertIsNone(o.map_touch(0,0,1,2))
+    def test_adjacent_reserved_edges_allowed(self):
+        e=evidence((100,100),[Rect(0,20,100,60)],[Rect(0,0,100,20),Rect(0,80,100,20)])
+        self.assertEqual(plan(e,Size(100,60)).content,Rect(0,20,100,60))
+    def test_single_pixel_overlap_rejects_entire_candidate(self):
+        e=evidence((100,100),[Rect(0,20,100,60)],[Rect(0,79,100,21)])
+        self.assertIsNone(plan(e,Size(100,60)))
+    def test_invalid_reservation_flag(self):
+        with self.assertRaises(ValueError):
+            Evidence(Size(100,100),(),(),1,1,reservations_known=1)
+    def test_invalid_detach_preserves_layout(self):
+        o=LayoutOwner(); o.attach(1)
+        o.update(evidence((100,100),[Rect(0,0,100,100)]),Size(100,100))
+        for invalid in (True,1.0,0,2):
+            self.assertFalse(o.detach(invalid))
+            self.assertIsNotNone(o.layout)
+        self.assertTrue(o.detach(1))
+        self.assertFalse(o.detach(1))
+
 if __name__=="__main__":
     unittest.main()
