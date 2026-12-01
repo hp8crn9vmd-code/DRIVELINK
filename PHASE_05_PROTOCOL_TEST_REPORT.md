@@ -39,3 +39,15 @@ Expected 127 session methods and 598 distinct host/probe checks after CI. Subcas
 - Review security, license and release evidence before formal approval or merging.
 
 Disposition: offline preparation only; original approved progress 8/160 (5%), no merge or production phase advancement. If CI succeeds, record a final offline checkpoint, then resolve the plan and physical gates before selecting further production tasks.
+
+## Final offline acceptance checkpoint — 2026-12-01
+Tested revision: d90755298b124b1e6d85aaa88049bea70a4346d2 (PR #43).
+All three PR workflows completed successfully: session #84 (46724108526), source audit #533 (46724108475), consolidated #167 (46724108476). Logs confirm 127/127 session tests, 107/107 audit tests, 19 verified source evidence records across three repositories, and both consolidated jobs PASS. Counting each suite once: 56+107+127+53+60+38+65+6 = 512 host test methods; plus 26 probe Python tests and 60 Java policy assertions = 598 distinct checks. Repeated probe builds and workflow executions are not counted twice. Diagnostic artifact 15527711580 (expires 2026-12-15 UTC) is a CI test artifact, not a release or a hardware result.
+
+All eight stacked PRs #36–#43 were inspected: open drafts, mergeable at review, successive base/head SHAs match. GitHub compare from fd3b9776c8eaab5b7c71cd2d4bc26e7a740148c0 to d90755298b124b1e6d85aaa88049bea70a4346d2 reports 22 commits ahead, 0 behind, 20 changed files and no deletions. Changes are documentation, seven acceptance suites, reference data, source verifier and source audit workflow; no production runtime modifications. The 23 checkpoint workflows (20 previous + 3 final) were all successful. Eight offline work packages verified within their limited scope; not eight formally accepted original-plan tasks.
+
+Decision: GO for offline evidence closure, NO-GO for production phase progression, merging, or vehicle projection. Original approved progress remains 8/160 (5%), 1/20 phases. The earlier pending CI statements refer to historical revisions and are superseded by this checkpoint. This documentation revision is subsequent to the tested revision.
+
+## Blocking items and next authorized evidence
+Conversation retrieval corroborates Phase 06 title "التعرف التلقائي على الشاشات" but does not return the full verbatim 160-task plan or exact 06.01–06.08 titles. The alternate nine-phase website is not the original plan. Do not invent missing entries or label any new Phase 06 task complete.
+Phase 02 gate report PHASE_02_FEASIBILITY_REPORT.md retains D02-01 through D02-07 NOT RUN. Resume with D02-01 only on an authorized Android 10+ phone and parked target Honda e:NS1, using the isolated descriptor probe and its instructions (feasibility/usb-probe/README.md). Scan before/after attachment, confirm the intended accessory and permission, open/close once without reading or writing, observe detach and collect sanitized evidence. Stop on unexpected OEM behavior. No DLS1 traffic, firmware changes or protocol injection. Further gates require review of actual evidence. Original plan archive must also be recovered verbatim before formal progression.
