@@ -2,6 +2,19 @@ package com.drivelink.usbprobe;
 
 final class ProbePolicy {
     private ProbePolicy() {}
+    // Bounded, whole-line diagnostic history; no disk or network persistence.
+    static String appendReport(String prior, String line) {
+        final String marker = "[OLDER EVENTS TRUNCATED]\n";
+        String body = prior.startsWith(marker) ? prior.substring(marker.length()) : prior;
+        boolean truncated = prior.startsWith(marker);
+        if (line.length() > 1024) line = line.substring(0, 1024);
+        body += line.replace('\n', ' ').replace('\r', ' ') + "\n";
+        while (body.length() > 12000 - marker.length()) {
+            body = body.substring(body.indexOf('\n') + 1);
+            truncated = true;
+        }
+        return (truncated ? marker : "") + body;
+    }
     static boolean matchesToken(String active, String received) {
         return active != null && active.equals(received);
     }

@@ -42,6 +42,17 @@ public final class ProbePolicyTest {
                 }
             }
         }
+        String history = ProbePolicy.appendReport("", "first");
+        eq(history, "first\n");
+        history = ProbePolicy.appendReport(history, "second\nline\r");
+        eq(history, "first\nsecond line \n");
+        for (int i=0;i<1000;i++) history = ProbePolicy.appendReport(history, "event-" + i + " " + "x".repeat(100));
+        eq("" + (history.length() <= 12000), "true");
+        eq("" + history.startsWith("[OLDER EVENTS TRUNCATED]\n"), "true");
+        eq("" + history.contains("event-999 "), "true");
+        eq("" + history.contains("first\n"), "false");
+        eq("" + history.contains("\nevent-"), "true");
+        eq("" + ProbePolicy.appendReport("", "x".repeat(2000)).length(), "1025");
         System.out.println("Probe policy assertions passed: " + count);
     }
 }

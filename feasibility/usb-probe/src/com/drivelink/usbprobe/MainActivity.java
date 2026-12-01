@@ -60,10 +60,11 @@ public final class MainActivity extends Activity {
         @Override public void run() {
             if (destroyed) return;
             if (OPEN_LEASE.busy()) handler.postDelayed(this, 500);
-            else scan();
+            else { report.setText(history); scan(); }
         }
     };
-    private long start;
+    private static final long START = SystemClock.elapsedRealtime();
+    private static String history = "";
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             if (!permissionAction.equals(intent.getAction()) || !requesting || !ProbePolicy.matchesToken(activeRequestToken, intent.getStringExtra("requestToken"))) return;
@@ -79,7 +80,6 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        start = SystemClock.elapsedRealtime();
         usb = (UsbManager) getSystemService(Context.USB_SERVICE);
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -97,7 +97,7 @@ public final class MainActivity extends Activity {
         open = button(layout, "3 — فتح وإغلاق القناة / Open-close", () -> probe());
         button(layout, "4 — نسخ التقرير / Copy report", () -> {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("DRIVELINK USB probe", report.getText()));
+            if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("DRIVELINK USB probe", history));
         });
         report = new TextView(this);
         report.setTextIsSelectable(true);
@@ -113,7 +113,8 @@ public final class MainActivity extends Activity {
         IntentFilter detachFilter = new IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(detachReceiver, detachFilter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(detachReceiver, detachFilter);
-        log("SCHEMA=1 PROBE=0.1 ANDROID_API=" + Build.VERSION.SDK_INT
+        report.setText(history);
+        log("ACTIVITY_CREATED SCHEMA=1 PROBE=0.1 ANDROID_API=" + Build.VERSION.SDK_INT
             + " PHONE=" + ProbePolicy.clean(Build.MANUFACTURER) + "/" + ProbePolicy.clean(Build.MODEL));
         log("USB_ACCESSORY_FEATURE=" + getPackageManager().hasSystemFeature(PackageManager.FEATURE_USB_ACCESSORY));
         scan();
@@ -128,9 +129,8 @@ public final class MainActivity extends Activity {
         return b;
     }
     private void log(String message) {
-        String prior = report.getText().toString();
-        if (prior.length() > 12000) prior = prior.substring(prior.length() - 10000);
-        report.setText(prior + "[" + (SystemClock.elapsedRealtime()-start) + " ms] " + message + "\n");
+        history = ProbePolicy.appendReport(history, "[" + (SystemClock.elapsedRealtime()-START) + " ms] " + message);
+        if (!destroyed) report.setText(history);
     }
     private UsbAccessory[] accessories() {
         if (usb == null) return null;
@@ -217,11 +217,11 @@ public final class MainActivity extends Activity {
             finally { OPEN_LEASE.release(lease); }
             final String result = outcome + " elapsed_ms=" + (SystemClock.elapsedRealtime()-t);
             runOnUiThread(() -> {
+                log(result);
+                log("PROTOCOL_HANDSHAKE=NOT_TESTED DISPLAY=NOT_TESTED");
                 if (destroyed) return;
                 opening = false;
                 handler.removeCallbacks(openTimeout);
-                log(result);
-                log("PROTOCOL_HANDSHAKE=NOT_TESTED DISPLAY=NOT_TESTED");
                 scan();
             });
         });
