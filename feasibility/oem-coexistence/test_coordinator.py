@@ -224,3 +224,53 @@ class CheckpointTests(unittest.TestCase):
         self.c.save(self.c.media,"assistant")
         with self.assertRaises(FrozenInstanceError):
             self.c.snapshot.screen="maps"
+
+
+class RecoveryTests(unittest.TestCase):
+    setUp=IntegrationTests.setUp
+    def activate_auto(self,t,revision):
+        g,r,m=self.c.advance(t)
+        self.assertTrue(self.c.reply(g,r,m,revision,t+1))
+        self.assertTrue(self.c.ready(self.c.n.grant,t+2,geometry=True,config=True,keyframe=True,touch=True,audio=True))
+        return self.c.media
+    def test_automatic_resume_after_nested_interruptions(self):
+        old=self.activate_auto(1,1)
+        self.c.save(old,"maps")
+        self.c.interrupt(1,"camera",4,event_id=1)
+        self.c.interrupt(1,"menu",5,event_id=2)
+        self.c.release(1,"camera",6,event_id=1)
+        self.assertIsNone(self.c.advance(7))
+        self.c.release(1,"menu",8,event_id=2)
+        new=self.activate_auto(9,2)
+        self.assertFalse(self.c.allowed(old))
+        self.assertEqual(self.c.resume_snapshot(new).screen,"maps")
+    def test_automatic_fallback_bounded(self):
+        g,r,m=self.c.advance(1)
+        self.assertIs(m,Mode.FULL)
+        self.c.n.deny(g,r,2)
+        g,r,m=self.c.advance(3)
+        self.assertIs(m,Mode.SHARED)
+        self.c.n.deny(g,r,4)
+        for t in range(5,1005):
+            self.assertIsNone(self.c.advance(t))
+    def test_counteroffer_no_retry_loop(self):
+        g,r,m=self.c.advance(1)
+        self.c.reply(g,r,Mode.SHARED,1,2)
+        self.c.ready(self.c.n.grant,3,geometry=False,config=True,keyframe=True,touch=True,audio=True)
+        self.assertIsNone(self.c.advance(4))
+    def test_detach_prevents_recovery(self):
+        self.activate_auto(1,1)
+        self.c.detach(1,4)
+        self.assertIsNone(self.c.advance(5))
+    def test_repeated_automatic_recovery(self):
+        for i in range(1000):
+            t=i*10+1
+            old=self.activate_auto(t,i+1)
+            self.c.interrupt(1,"menu",t+3,event_id=i+1)
+            self.assertIsNone(self.c.advance(t+4))
+            self.c.release(1,"menu",t+5,event_id=i+1)
+            self.assertFalse(self.c.allowed(old))
+    def test_manual_request_counts_toward_fallback(self):
+        g,r,m=self.c.propose(1)
+        self.c.n.deny(g,r,2)
+        self.assertIs(self.c.advance(3)[2],Mode.SHARED)
