@@ -28,7 +28,20 @@ jobs:
           echo "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-8.10.2/bin" >> "$GITHUB_PATH"
-      - run: gradle -p android --no-daemon --stacktrace :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
+      - name: Generate candidate dependency verification metadata (review required)
+        run: |
+          set -euo pipefail
+          gradle -p android --no-daemon --stacktrace --write-verification-metadata sha256 :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
+          test -s android/gradle/verification-metadata.xml
+          mkdir -p "$RUNNER_TEMP/dependency-evidence"
+          cp android/gradle/verification-metadata.xml "$RUNNER_TEMP/dependency-evidence/"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-dependency-verification
+          path: ${{ runner.temp }}/dependency-evidence/verification-metadata.xml
+          if-no-files-found: error
+          retention-days: 14
+      - run: gradle -p android --no-daemon --stacktrace --dependency-verification strict :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
       - run: python3 -m unittest discover -s android/tests -v
       - run: python3 android/verify_variants.py
       - run: |

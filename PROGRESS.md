@@ -56,3 +56,5 @@ Phase 02 consolidated CI: 8/8 successful at 3c0d66b5945d98c9434d22d09c39bad75d8f
 04.09 follow-up: fix four mock targets, review all 12 workflows, improve shared path triggers and SDK fallback; CI pending.
 
 04.09: corrective CI 8/8 passed; official Gradle distribution digest pinned; new CI pending.
+
+04.09: Gradle pin CI 6/6 passed; candidate dependency metadata collection added, independent review and permanent strict gate pending.
