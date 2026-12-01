@@ -4,3 +4,5 @@ undefined
 04.04 reconciled from f2a1d38382b43caf8e9c517e3e8764c4478c30a8 on 24a99dea1cbb868e215d0b2b88b6b7e42e160ffc; source audit #469 passed, Android #74 initially pending. Four transport boundary tests added, 12 total. No real I/O or field acceptance; CI pending.
 
 04.03 verified Android #74 (46704609756) and audit #469; 04.04 audit #471 passed, Android #76 initially pending. 04.05 reconciled from 4a2743485512671eb6f2aa88a69efd5be1d639c3; BLOCKED permission faults lifecycle, two integration regressions added. LAB only; CI pending, no field acceptance.
+
+04.04 verified Android #76 (46705006237) and audit #471; 04.05 audit #473 passed, Android #78 initially pending. 04.06 reconciled from 66d7b6eb9cddde4fdce59275e221a706f1aa30ee; terminal faults cancel retry despite invalid timestamp, exact deadline overflow checks, three regressions. LAB only; CI pending.
