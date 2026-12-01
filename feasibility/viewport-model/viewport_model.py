@@ -135,10 +135,19 @@ def touch(layout, x, y, generation, revision):
     r=layout.content
     if not r.contains_point(x,y):
         return None
-    u=Fraction(2*(x-r.x)+1,2*r.w)
-    v=Fraction(2*(y-r.y)+1,2*r.h)
-    a,b={0:(u,v),90:(v,1-u),180:(1-u,1-v),270:(1-v,u)}[layout.rotation]
-    return int(a*layout.logical.w),int(b*layout.logical.h)
+    # Exact pixel-center mapping without per-touch Fraction allocations.
+    u,ud=2*(x-r.x)+1,2*r.w
+    v,vd=2*(y-r.y)+1,2*r.h
+    w,h=layout.logical.w,layout.logical.h
+    if layout.rotation == 0:
+        return u*w//ud,v*h//vd
+    if layout.rotation == 90:
+        return v*w//vd,(ud-u)*h//ud
+    if layout.rotation == 180:
+        return (ud-u)*w//ud,(vd-v)*h//vd
+    if layout.rotation == 270:
+        return (vd-v)*w//vd,u*h//ud
+    return None
 
 class LayoutOwner:
     """Deterministic session/revision guard; not a concurrent Android controller."""
