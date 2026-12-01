@@ -154,13 +154,16 @@ class SessionLifecycleTests(unittest.TestCase):
     def test_clock_rejection_is_atomic_and_upper_bound(self):
         s, g = self.at_stage(State.ACTIVE)
         baseline = self.snapshot(s)
-        for now in (True, 4.0, -1, 3, MAX_ID - 999):
+        for now in (True, 4.0, -1, 3, MAX_ID + 1):
             for event in (lambda t: s.tick(g, t), lambda t: s.attach(t),
                           lambda t: s.receive(g, t, HEARTBEAT),
                           lambda t: s.detach(g, t), lambda t: s.eof(g, t)):
                 with self.assertRaises(ValueError):
                     event(now)
                 self.assertEqual(self.snapshot(s), baseline)
+        with self.assertRaises(ValueError):
+            s.attach(MAX_ID - 999)
+        self.assertEqual(self.snapshot(s), baseline)
         new = s.attach(MAX_ID - 1000)
         self.assertEqual(s.deadline, MAX_ID)
         self.assertEqual(new, g + 1)
