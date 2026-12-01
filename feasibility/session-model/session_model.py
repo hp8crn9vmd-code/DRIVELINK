@@ -30,28 +30,32 @@ class Decoder:
     def __init__(self):
         self.buffer = bytearray()
         self.failed = False
+        self.closed = False
 
     def feed(self, chunk):
-        if self.failed:
+        if self.failed or self.closed:
             raise ProtocolError("decoder closed")
         try:
             if not isinstance(chunk, bytes) or len(chunk) > MAX_CHUNK:
                 raise ProtocolError("chunk limit")
             self.buffer.extend(chunk)
             result = []
-            while len(self.buffer) >= HEADER.size:
-                magic, kind, length = HEADER.unpack_from(self.buffer)
+            offset = 0
+            while len(self.buffer) - offset >= HEADER.size:
+                magic, kind, length = HEADER.unpack_from(self.buffer, offset)
                 if magic != MAGIC or length > MAX_PAYLOAD:
                     raise ProtocolError("header invalid")
                 try:
                     kind = Kind(kind)
                 except ValueError as e:
                     raise ProtocolError("unknown message") from e
-                end = HEADER.size + length
+                end = offset + HEADER.size + length
                 if len(self.buffer) < end:
                     break
-                result.append((kind, bytes(self.buffer[HEADER.size:end])))
-                del self.buffer[:end]
+                result.append((kind, bytes(self.buffer[offset + HEADER.size:end])))
+                offset = end
+            if offset:
+                del self.buffer[:offset]
             return result
         except ProtocolError:
             self.buffer.clear()
@@ -59,6 +63,9 @@ class Decoder:
             raise
 
     def finish(self):
+        if self.failed:
+            raise ProtocolError("decoder failed")
+        self.closed = True
         if self.buffer:
             self.buffer.clear()
             self.failed = True
