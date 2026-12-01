@@ -141,6 +141,7 @@ class Grant:
 
 class Negotiator:
     def __init__(self):
+        self.connected=False
         self.generation=0
         self.request=0
         self.revision=0
@@ -155,7 +156,7 @@ class Negotiator:
         self.oem=False
 
     def _current(self,generation):
-        return type(generation) is int and 0<generation<=MAX_ID and generation==self.generation and bool(self.supported)
+        return type(generation) is int and 0<generation<=MAX_ID and generation==self.generation and self.connected
 
     def _request_current(self,generation,request):
         return self._current(generation) and type(request) is int and 0<request<=MAX_ID and request==self.request
@@ -179,6 +180,7 @@ class Negotiator:
         if not modes<=frozenset(Mode):
             raise ValueError("unknown mode")
         self.generation=generation
+        self.connected=True
         self.supported=modes
         self.capabilities=None
         self.revision=0
@@ -275,6 +277,7 @@ class Negotiator:
     def detach(self,generation,now):
         if not self.revoke(generation,now):
             return False
+        self.connected=False
         self.supported=frozenset()
         self.capabilities=None
         self.oem=True
