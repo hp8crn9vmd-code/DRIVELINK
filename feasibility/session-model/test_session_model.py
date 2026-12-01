@@ -239,5 +239,85 @@ class SessionTests(unittest.TestCase):
         self.s.receive(new,6,capability())
         self.assertEqual(self.s.state,State.BLOCKED)
 
+
+class StressTests(unittest.TestCase):
+    def test_transition_matrix(self):
+        payloads = {
+            Kind.VERSION: b"\x01\x00",
+            Kind.CAPABILITY: struct.pack(">HHH",720,1280,30),
+            Kind.READY: b"",
+            Kind.HEARTBEAT: b"",
+            Kind.STOP: b"",
+        }
+        transitions = {
+            (State.VERSION,Kind.VERSION): State.AUTHORIZATION_PENDING,
+            (State.CAPABILITY,Kind.CAPABILITY): State.READY,
+            (State.READY,Kind.READY): State.ACTIVE,
+            (State.ACTIVE,Kind.HEARTBEAT): State.ACTIVE,
+        }
+        states = (State.VERSION,State.AUTHORIZATION_PENDING,State.CAPABILITY,State.READY,State.ACTIVE)
+        for state in states:
+            for kind,payload in payloads.items():
+                with self.subTest(state=state,kind=kind):
+                    s=Session(); g=s.attach(0)
+                    if state != State.VERSION: s.receive(g,1,version())
+                    if state in (State.CAPABILITY,State.READY,State.ACTIVE):
+                        s.authorization_outcome(g,2,granted=True)
+                    if state in (State.READY,State.ACTIVE): s.receive(g,3,capability())
+                    if state == State.ACTIVE: s.receive(g,4,frame(Kind.READY))
+                    self.assertEqual(s.state,state)
+                    s.receive(g,5,frame(kind,payload))
+                    expected=State.CLOSED if kind==Kind.STOP else transitions.get((state,kind),State.BLOCKED)
+                    self.assertEqual(s.state,expected)
+                    if expected in (State.CLOSED,State.BLOCKED):
+                        self.assertIsNone(s.geometry)
+                        self.assertIsNone(s.deadline)
+                        self.assertTrue(s.decoder.closed)
+    def test_seeded_random_valid_frames(self):
+        rng=random.Random(230305)
+        for case in range(100):
+            expected=[(rng.choice(list(Kind)),rng.randbytes(rng.randrange(MAX_PAYLOAD+1))) for _ in range(50)]
+            raw=b"".join(frame(k,p) for k,p in expected)
+            d=Decoder(); actual=[]; offset=0
+            while offset<len(raw):
+                size=rng.randint(1,MAX_CHUNK)
+                actual.extend(d.feed(raw[offset:offset+size]))
+                self.assertLess(len(d.buffer),HEADER.size+MAX_PAYLOAD)
+                offset+=size
+            d.finish()
+            self.assertEqual(actual,expected)
+    def test_seeded_corrupt_headers(self):
+        rng=random.Random(230306)
+        for case in range(1000):
+            d=Decoder()
+            bad=HEADER.pack(b"BAD!",rng.randrange(256),rng.randrange(2**32))
+            split=rng.randrange(len(bad))
+            self.assertEqual(d.feed(bad[:split]),[])
+            with self.assertRaises(ProtocolError): d.feed(bad[split:])
+            self.assertTrue(d.failed)
+            self.assertFalse(d.buffer)
+    def test_every_truncated_frame(self):
+        raw=frame(Kind.CAPABILITY,b"x"*MAX_PAYLOAD)
+        for cut in range(1,len(raw)):
+            d=Decoder()
+            self.assertEqual(d.feed(raw[:cut]),[])
+            with self.assertRaises(ProtocolError): d.finish()
+            self.assertFalse(d.buffer)
+            self.assertTrue(d.closed)
+    def test_deadline_boundaries(self):
+        for stage in (State.VERSION,State.AUTHORIZATION_PENDING,State.CAPABILITY,State.READY,State.ACTIVE):
+            for delta in (-1,0,1):
+                with self.subTest(stage=stage,delta=delta):
+                    s=Session(); g=s.attach(0)
+                    if stage != State.VERSION: s.receive(g,1,version())
+                    if stage in (State.CAPABILITY,State.READY,State.ACTIVE):
+                        s.authorization_outcome(g,2,granted=True)
+                    if stage in (State.READY,State.ACTIVE): s.receive(g,3,capability())
+                    if stage == State.ACTIVE: s.receive(g,4,frame(Kind.READY))
+                    deadline=s.deadline
+                    s.tick(g,deadline+delta)
+                    self.assertEqual(s.state,stage if delta<0 else State.BLOCKED)
+                    if delta>=0: self.assertEqual(s.reason,"timeout")
+
 if __name__=="__main__":
     unittest.main()
