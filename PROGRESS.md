@@ -58,3 +58,5 @@ Phase 02 consolidated CI: 8/8 successful at 3c0d66b5945d98c9434d22d09c39bad75d8f
 04.09: corrective CI 8/8 passed; official Gradle distribution digest pinned; new CI pending.
 
 04.09: Gradle pin CI 6/6 passed; candidate dependency metadata collection added, independent review and permanent strict gate pending.
+
+04.09 security follow-up: committed SHA-256 metadata and strict verification plus negative tamper acceptance test observed at 48963067d7467e483c889eb9ef405c3b9b3cec0d. Five PR workflows completed successfully (Android foundation 46605677581; Dependency Security Verification 46605677567; Source audit 46605677642; USB feasibility probe 46605677654; Phase 02 consolidated feasibility 46605677661). Independent upstream provenance review remains pending; checksum verification is not signature verification. Physical gates remain open; approved progress unchanged at 8/160 (5%).
