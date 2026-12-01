@@ -45,6 +45,39 @@ class DecoderTests(unittest.TestCase):
     def test_encode_rejects(self):
         with self.assertRaises(ProtocolError): frame(Kind.VERSION,b"x"*(MAX_PAYLOAD+1))
 
+    def test_max_coalesced_chunk(self):
+        raw = frame(Kind.HEARTBEAT)
+        count = MAX_CHUNK // len(raw)
+        d = Decoder()
+        self.assertEqual(d.feed(raw * count), [(Kind.HEARTBEAT,b"")] * count)
+        self.assertFalse(d.buffer)
+    def test_retained_partial_bound(self):
+        d = Decoder()
+        raw = frame(Kind.VERSION,b"x"*MAX_PAYLOAD)
+        for byte in raw[:-1]:
+            self.assertEqual(d.feed(bytes([byte])), [])
+            self.assertLess(len(d.buffer), HEADER.size + MAX_PAYLOAD)
+        self.assertEqual(d.feed(raw[-1:]), [(Kind.VERSION,b"x"*MAX_PAYLOAD)])
+        self.assertFalse(d.buffer)
+    def test_clean_eof_terminal(self):
+        d = Decoder(); d.finish(); d.finish()
+        with self.assertRaises(ProtocolError): d.feed(version())
+    def test_failed_eof_terminal(self):
+        d = Decoder()
+        with self.assertRaises(ProtocolError): d.feed(b"x"*HEADER.size)
+        with self.assertRaises(ProtocolError): d.finish()
+    def test_valid_then_invalid_atomic_failure(self):
+        d = Decoder()
+        with self.assertRaises(ProtocolError):
+            d.feed(version()+HEADER.pack(b"BAD!",1,0))
+        self.assertFalse(d.buffer)
+        self.assertTrue(d.failed)
+    def test_coalesced_with_partial_tail(self):
+        d = Decoder(); raw = version()
+        self.assertEqual(d.feed(raw*100+raw[:-1]), [(Kind.VERSION,b"\x01\x00")]*100)
+        self.assertEqual(bytes(d.buffer),raw[:-1])
+        self.assertEqual(d.feed(raw[-1:]),[(Kind.VERSION,b"\x01\x00")])
+
 class SessionTests(unittest.TestCase):
     def setUp(self):
         self.s=Session(); self.g=self.s.attach(0)
