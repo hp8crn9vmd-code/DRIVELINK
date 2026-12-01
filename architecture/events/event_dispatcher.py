@@ -27,6 +27,11 @@ class Dispatcher:
             if result is None or self.model.state.phase==Phase.FAULT:
                 self.pending.clear()
             return result
+        if s.phase in (Phase.SUSPENDED,Phase.FAULT):
+            return Error.UNAVAILABLE
+        if s.sequence>=2**63-1:
+            self.pending.clear()
+            return self.model.fail_on_sequence_exhaustion()
         if len(self.pending)>=self.capacity:
             return Error.OVERFLOW
         self.pending.append((generation,revision,signal))
@@ -34,7 +39,7 @@ class Dispatcher:
         s=self.model.state
         if s.sequence>=2**63-1:
             self.pending.clear()
-            return Error.OVERFLOW
+            return self.model.fail_on_sequence_exhaustion()
         return self.model.dispatch(Stamp(s.generation,s.revision,s.sequence+1),signal)
     def step(self):
         if not self.pending:

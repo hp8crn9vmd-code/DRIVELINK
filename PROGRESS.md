@@ -1,38 +1,4 @@
-# Engineering progress
+undefined
+03.07 verified at 263657cf26892ec21251dc38186307f05b90c2cf (Android foundation #66, 46694562092; Source audit #461, 46694561790). LAB/ROAD builds, lint, JVM tasks, 10 Python quality/archive tests and signatures pass. 03.08 provisional gate reconciled from 74fe7652e9c9dda6b807f0afa629e3bd1956b70c; five final-gate tests including 1000 synthetic cycles, combined CI pending. Preserved newer contracts and recovery fixes. Field and production acceptance remain blocked.
 
-Phase 01 approved and merged in PR #8; 8/160 tasks, 1/20 phases, weighted 5%.
-
-02.01 USB probe built; physical evidence deferred (PR #9).
-02.02 APK independence static gate and host policy checks passed; actual runtime deferred (PR #10).
-02.03 synthetic session model 29/29 tests passed; actual CarLife handshake deferred (PR #11).
-02.04 synthetic viewport and touch geometry model passed 32 host tests; real receiver viewport deferred. No physical dimensions or compatibility inferred. Stacked draft branch; no dependent acceptance or merge. Phase 02 go/no-go blocked until mandatory physical gates pass. Full Master Plan V3.0 verbatim copy pending. Tablet excluded.
-
-02.05: owner-expanded cooperative display negotiation model passed 21 host tests; actual fullscreen/OEM cooperation deferred. Approved progress unchanged.
-
-02.06: OEM coexistence coordinator passed 12 host tests and all four workflows; hardware deferred. Approved progress unchanged.
-
-02.07: five-app host eligibility policy and LAB extension passed baseline five-app push and PR workflows; actual runtime deferred. Approved progress unchanged.
-
-02.07 extension: owner approved LAB/ROAD separation; offline simulation added, Android packaging isolation and physical gates pending.
-
-02.08: consolidated review and two regression fixes prepared; CI pending. NO-GO for phase acceptance; physical gates remain open.
-
-Phase 02 consolidated CI: 8/8 successful at 3c0d66b5945d98c9434d22d09c39bad75d8f71d8; field gates remain pending. Owner approved provisional Phase 03/LAB scheduling exception. 03.01 proposed architecture graph and validation prepared; CI pending. Approved progress remains 8/160 (5%).
-
-03.01: all four workflows successful. 03.02: provisional contract reference and tests prepared; CI pending. Physical gates and approval unchanged.
-
-03.02 corrective head workflows observed successful (5 runs). 03.03 LAB state reducer prepared; CI pending; no physical acceptance.
-
-03.03: all eight workflows successful. 03.04: LAB event dispatcher and nine tests prepared; CI pending. No field acceptance.
-
-03.04: all eight workflows successful. 03.05: bounded LAB recovery planner and nine tests prepared; CI pending. Physical gates unchanged.
-
-03.05: all eight workflows successful. 03.06: Android Kotlin foundation and separate debug flavors prepared; CI pending. ROAD disabled, physical gates pending.
-
-03.06 build failed; 03.07 JDK selection and quality gates prepared, CI pending. No APK acceptance yet.
-
-03.07 correction: both Android builds reached size gate and failed; both source audits passed. R8 shrink correction pending verification.
-
-03.07 correction verified: four CI runs passed, LAB 18447 bytes, ROAD 18431 bytes. 03.08 provisional report and three regression tests prepared; CI pending. Full acceptance blocked by documented gates.
-
-03.08: all eight workflows passed. Owner authorized isolated Phase 04 preparation. 04.01: pure Kotlin LAB USB lifecycle reference and seven tests prepared; CI pending. No hardware acceptance.
+03.08 consolidated verified at 3c270f78248953bc2f82ba4a2c481cca916ba14d (run 46695782354 #129): 447 Python tests + 60 Java assertions; seven workflows successful, Android #68 initially pending. 04.01 provisional LAB USB lifecycle reconciled from a3aef823f9c8623d7fcab97e59611cd490b7eeea; four additional boundary regressions prepared (11 lifecycle JVM tests total). No actual USB API, hardware acceptance or merge authorization. Android CI pending.
