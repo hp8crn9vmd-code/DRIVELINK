@@ -12,6 +12,7 @@ on:
       - 'tools/**'
       - 'references/**'
       - 'PHASE_02_FEASIBILITY_REPORT.md'
+      - 'PHASE_03_ARCHITECTURE_REPORT.md'
       - '.github/workflows/phase02.yml'
   pull_request:
     paths:
@@ -25,6 +26,7 @@ on:
       - 'tools/**'
       - 'references/**'
       - 'PHASE_02_FEASIBILITY_REPORT.md'
+      - 'PHASE_03_ARCHITECTURE_REPORT.md'
       - '.github/workflows/phase02.yml'
   workflow_dispatch:
 permissions:

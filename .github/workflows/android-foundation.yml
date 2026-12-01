@@ -1,9 +1,9 @@
 name: Android foundation
 on:
   push:
-    paths: ['android/**', '.github/workflows/android-foundation.yml']
+    paths: ['android/**', 'PHASE_03_ARCHITECTURE_REPORT.md', '.github/workflows/android-foundation.yml']
   pull_request:
-    paths: ['android/**', '.github/workflows/android-foundation.yml']
+    paths: ['android/**', 'PHASE_03_ARCHITECTURE_REPORT.md', '.github/workflows/android-foundation.yml']
 permissions:
   contents: read
 jobs:
