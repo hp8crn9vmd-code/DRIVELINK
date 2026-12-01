@@ -16,3 +16,28 @@ Official reference: https://developer.android.com/develop/connectivity/usb/acces
 - Hardware: baseline no accessory, car attachment recognized, user permission confirmed via hasPermission, descriptor acquired and closed, disconnect observed; record repeat and exceptions. Unconfirmed permission or null/exception is not success. Descriptor open does NOT prove protocol compatibility or independent CarLife session; these belong to subsequent tests. No claim that USB accessory is the only possible phone mode.
 - If car never exposes an accessory to the phone, record evidence and investigate supported OEM/car/phone modes. No spoofing or bypass. Task remains pending until physical evidence is reviewed. No acceptance of 02.01 on CI alone. Owner-authorized deferral permits preparation of independent offline work for later tasks, but not execution claims, dependent integration acceptance or phase 02 approval. See ../../DEFERRED_TESTS.md.
 - Full master plan copy remains pending. Final Android build system selection remains later. No reused reference code, firmware, credentials or external server.
+
+## Lifecycle hardening (2026-12-01)
+Permission wait expires after 30 seconds; detach cancels pending request; unique callback tokens reject stale responses. Open delay is reported after 10 seconds, not a guaranteed cancellation of a blocked Android call. No retry while worker is active. Added four host token assertions; all 12 host assertions passed in run 46659544816. Device acceptance must additionally exercise timeout, detach during permission, late callback, repeated requests, rotation/destruction, and stalled open. Host assertions do not validate Android lifecycle or broadcast delivery. Runner pinned to Ubuntu 24.04. Physical acceptance remains deferred.
+
+## Verified build evidence
+2026-12-01: PR run 46659544816, tested merge a578aba10f774e7e782326561bd97f20d018cea4 (head 5acc1c3b021702fb12d401ea03461976dd0aeced). Ubuntu 24.04.5, Java 17.0.21.1; 12 host assertions passed; APK compiled, signed (v3), alignment checked, SHA256SUMS generated; artifact 15494561487 uploaded. Source audit run 46659544892 passed. Node 20 action deprecation warnings remain; update only after upstream SHA and runtime review. No Android lifecycle or hardware acceptance claimed.
+
+## Node 24 migration evidence
+USB probe run 46659984544 passed all 12 host assertions, APK signature verification and artifact upload (15493098622), using checkout 3d3c42e5aac5ba805825da76410c181273ba90b1 and upload-artifact cf430e030ddbb5b0abf93d22962f4752f3646cd9. No Node 20 deprecation warning observed in that job. Source audit checkout migration committed separately at 7b6e6f0a821dc0da24b3351af833e46e2c62a9a3; validation pending. Other workflows not exhaustively inventoried.
+
+## Lifecycle verification gate (2026-12-01)
+CI run 46660555144 tested commit 49ae077f78a3aaed54ea48dfc94199c8ef08067c in synthetic merge e1e3656: 25 host assertions passed, APK signature verified, artifact 15493244079 uploaded. Source audit run 46660555374 succeeded. The host tests cover exclusive lease ownership, stale release and token matching; they do not execute Android callbacks.
+
+| ID | On-device scenario | Required observation | Status |
+| --- | --- | --- | --- |
+| LC-01 | Ignore permission prompt for 30 seconds | PERMISSION_TIMEOUT; controls recover; late callback cannot consume a new token | NOT RUN |
+| LC-02 | Detach while permission is pending | Cancellation and fresh enumeration; stale callback ignored | NOT RUN |
+| LC-03 | Deny then request again | No descriptor open without current permission | NOT RUN |
+| LC-04 | Recreate Activity during open | No overlapping descriptor opens; new UI refreshes after lease release | NOT RUN |
+| LC-05 | Open call exceeds 10 seconds | Timeout logged; no retry until worker actually returns | NOT RUN |
+| LC-06 | Detach during open | Descriptor closed if acquired; error or abort reported; fresh enumeration | NOT RUN |
+| LC-07 | Destroy Activity during open | No destroyed UI update; lease released only after worker completes | NOT RUN |
+| LC-08 | Reconnect after completion | Manual rescan and permission recheck; no automatic protocol traffic | NOT RUN |
+
+Record Android version, device, receiver, exact APK SHA256 and sanitized timestamped report for each case. Test only while stationary. If an open remains blocked, do not force another open; stop testing and record the failure. No protocol/display compatibility or phase acceptance inferred from CI.

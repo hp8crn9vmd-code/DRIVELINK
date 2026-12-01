@@ -1,16 +1,11 @@
 # Engineering progress
 
-Phase 01 approved; 8/160 tasks, 1/20 phases, weighted 5%.
+Plan V3.0 / target V1.0. Tasks 01.01–01.08 approved (owner acceptance 2026-12-01). PR #8 merged at `0ee980b82fb80b744ae1d3bcf4731f4458dd03ef`; PR Source audit run 46459788494 succeeded.
 
-02.01 USB probe built; physical evidence deferred (PR #9).
-02.02 APK independence static gate and host policy checks passed; actual runtime deferred (PR #10).
-02.03 synthetic session model 29/29 tests passed; actual CarLife handshake deferred (PR #11).
-02.04 synthetic viewport and touch geometry model passed 32 host tests; real receiver viewport deferred. No physical dimensions or compatibility inferred. Stacked draft branch; no dependent acceptance or merge. Phase 02 go/no-go blocked until mandatory physical gates pass. Full Master Plan V3.0 verbatim copy pending. Tablet excluded.
+Approved tasks: 8/160. Approved phases: 1/20. Weighted progress: 5%. Phase 01: 100% (static audit scope only).
 
-02.05: owner-expanded cooperative display negotiation model passed 21 host tests; actual fullscreen/OEM cooperation deferred. Approved progress unchanged.
+Phase 02 feasibility NOT PROVEN; no device tests or code imports approved. Full verbatim Master Plan and APK byte review pending. Tablet excluded. PRs #9–#33 remain open and require sequential review; their existence is not acceptance.
 
-02.06: OEM coexistence coordinator prepared; CI pending; hardware deferred. Approved progress unchanged.
+Next: task 02.01, review PR #9 and USB feasibility evidence. Physical receiver compatibility remains unverified.
 
-02.07: five-app host eligibility policy prepared; CI pending; actual runtime deferred. Approved progress unchanged.
-
-02.07 extension: owner approved LAB/ROAD separation; offline simulation added, Android packaging isolation and physical gates pending.
+Project Control V1.4.9: separate tooling milestone 02.04 complete, PR #34 merged; not counted in Android task progress.
