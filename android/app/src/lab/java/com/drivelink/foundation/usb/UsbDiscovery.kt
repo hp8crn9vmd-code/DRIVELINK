@@ -13,6 +13,12 @@ internal class UsbDiscovery(private val lifecycle: UsbLifecycle = UsbLifecycle()
     // Full enumeration snapshots from one ordered owner, not raw broadcast deltas.
     fun scan(sequence: Long, candidates: List<Candidate>): DiscoveryResult {
         if (sequence <= lastSequence) return DiscoveryResult.STALE
+        // No later ordered snapshot is representable in this epoch.
+        if (sequence == Long.MAX_VALUE) {
+            lastSequence = sequence
+            clear()
+            return DiscoveryResult.EXHAUSTED
+        }
         if (candidates.size > 64 || candidates.any { it.token <= 0 } ||
             candidates.map { it.token }.toSet().size != candidates.size) {
             lastSequence = sequence

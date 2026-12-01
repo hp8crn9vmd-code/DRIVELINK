@@ -38,6 +38,12 @@ class LabState:
         if type(generation) is not int or not self.state.generation<generation<=2**63-1:
             return Error.STALE
         self._state=Snapshot(generation,1,0,Phase.NEGOTIATING)
+    def fail_on_sequence_exhaustion(self):
+        s=self.state
+        if s.phase==Phase.DISCONNECTED or s.sequence!=2**63-1:
+            return Error.UNAVAILABLE
+        self._state=replace(s,phase=Phase.FAULT,protocol=False)
+        return Error.OVERFLOW
     def dispatch(self,stamp,signal):
         s=self.state
         if not isinstance(stamp,Stamp) or not isinstance(signal,Signal):
@@ -53,6 +59,9 @@ class LabState:
             self._state=replace(s,phase=Phase.FAULT,protocol=False,sequence=stamp.sequence)
             return
         if signal==Signal.OEM_INTERRUPT:
+            if s.oem:
+                self._state=replace(s,phase=Phase.FAULT,protocol=False,sequence=stamp.sequence)
+                return Error.UNAVAILABLE
             self._state=replace(s,phase=Phase.SUSPENDED,oem=True,sequence=stamp.sequence)
             return
         if signal==Signal.OEM_RELEASE and s.oem:
