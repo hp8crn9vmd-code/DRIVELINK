@@ -2,6 +2,9 @@ package com.drivelink.usbprobe;
 
 final class ProbePolicy {
     private ProbePolicy() {}
+    static boolean matchesToken(String active, String received) {
+        return active != null && active.equals(received);
+    }
     static String state(int count, boolean permission) {
         if (count < 0) return "ENUMERATION_UNKNOWN";
         if (count == 0) return "NO_ACCESSORY";
