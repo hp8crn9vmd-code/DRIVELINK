@@ -25,6 +25,7 @@ import java.util.concurrent.Executors;
 
 /** Temporary, manual, stationary USB descriptor probe; no protocol I/O. */
 public final class MainActivity extends Activity {
+    private static final ProbePolicy.OpenLease OPEN_LEASE = new ProbePolicy.OpenLease();
     private UsbManager usb;
     private TextView report;
     private Button permission, open;
@@ -63,7 +64,7 @@ public final class MainActivity extends Activity {
             handler.removeCallbacks(permissionTimeout);
             if (permissionIntent != null) permissionIntent.cancel();
             permissionIntent = null;
-        activeRequestToken = null;
+            activeRequestToken = null;
             log("PERMISSION_CALLBACK recheck current enumeration");
             scan();
         }
@@ -152,11 +153,11 @@ public final class MainActivity extends Activity {
             log("ACCESSORY[" + i + "] manufacturer=" + ProbePolicy.clean(a.getManufacturer())
                 + " model=" + ProbePolicy.clean(a.getModel()) + " version=" + ProbePolicy.clean(a.getVersion()));
         }
-        permission.setEnabled(!requesting && !opening && item != null && !granted);
-        open.setEnabled(!requesting && !opening && item != null && granted);
+        permission.setEnabled(!requesting && !opening && !OPEN_LEASE.busy() && item != null && !granted);
+        open.setEnabled(!requesting && !opening && !OPEN_LEASE.busy() && item != null && granted);
     }
     private void request() {
-        if (requesting || opening) return;
+        if (requesting || opening || OPEN_LEASE.busy()) return;
         UsbAccessory item = single(accessories());
         if (item == null || allowed(item)) { scan(); return; }
         try {
@@ -181,6 +182,8 @@ public final class MainActivity extends Activity {
         if (opening || requesting) return;
         final UsbAccessory selected = single(accessories());
         if (selected == null || !allowed(selected)) { scan(); return; }
+        final Object lease = new Object();
+        if (!OPEN_LEASE.acquire(lease)) { scan(); return; }
         opening = true;
         handler.postDelayed(openTimeout, 10000);
         log("OPEN_ATTEMPT manual; no protocol I/O");
@@ -201,6 +204,7 @@ public final class MainActivity extends Activity {
             } catch (Exception e) {
                 outcome = "OPEN_OR_CLOSE_ERROR=" + e.getClass().getSimpleName();
             }
+            finally { OPEN_LEASE.release(lease); }
             final String result = outcome + " elapsed_ms=" + (SystemClock.elapsedRealtime()-t);
             runOnUiThread(() -> {
                 if (destroyed) return;
@@ -217,7 +221,8 @@ public final class MainActivity extends Activity {
         if (permissionIntent != null) permissionIntent.cancel();
         handler.removeCallbacksAndMessages(null);
         if (registered) { unregisterReceiver(receiver); unregisterReceiver(detachReceiver); }
-        worker.shutdownNow();
+        // Do not discard a queued open: its finally block owns lease release.
+        worker.shutdown();
         super.onDestroy();
     }
 }
