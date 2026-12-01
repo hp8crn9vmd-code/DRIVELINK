@@ -31,6 +31,8 @@ public final class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final String permissionAction = "com.drivelink.usbprobe.PERMISSION." + UUID.randomUUID();
     private PendingIntent permissionIntent;
+    private int requestSequence;
+    private String activeRequestToken;
     private boolean requesting, opening, registered, destroyed;
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable permissionTimeout = () -> cancelRequest("PERMISSION_TIMEOUT");
@@ -49,17 +51,19 @@ public final class MainActivity extends Activity {
         handler.removeCallbacks(permissionTimeout);
         if (permissionIntent != null) permissionIntent.cancel();
         permissionIntent = null;
+        activeRequestToken = null;
         log(reason);
         scan();
     }
     private long start;
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            if (!permissionAction.equals(intent.getAction()) || !requesting) return;
+            if (!permissionAction.equals(intent.getAction()) || !requesting || !ProbePolicy.matchesToken(activeRequestToken, intent.getStringExtra("requestToken"))) return;
             requesting = false;
             handler.removeCallbacks(permissionTimeout);
             if (permissionIntent != null) permissionIntent.cancel();
             permissionIntent = null;
+        activeRequestToken = null;
             log("PERMISSION_CALLBACK recheck current enumeration");
             scan();
         }
@@ -157,8 +161,9 @@ public final class MainActivity extends Activity {
         if (item == null || allowed(item)) { scan(); return; }
         try {
             requesting = true;
-            Intent intent = new Intent(permissionAction).setPackage(getPackageName());
-            permissionIntent = PendingIntent.getBroadcast(this, 0, intent,
+            activeRequestToken = UUID.randomUUID().toString();
+            Intent intent = new Intent(permissionAction).setPackage(getPackageName()).putExtra("requestToken", activeRequestToken);
+            permissionIntent = PendingIntent.getBroadcast(this, ++requestSequence, intent,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_ONE_SHOT);
             log("PERMISSION_REQUEST");
             usb.requestPermission(item, permissionIntent);
@@ -167,6 +172,7 @@ public final class MainActivity extends Activity {
             requesting = false;
             if (permissionIntent != null) permissionIntent.cancel();
             permissionIntent = null;
+        activeRequestToken = null;
             log("PERMISSION_REQUEST_ERROR=" + e.getClass().getSimpleName());
         }
         scan();
