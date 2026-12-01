@@ -15,14 +15,20 @@ class VoiceConfirmation:
         self.pending=None
         self.serial=0
     def begin(self,generation,now):
+        if type(generation) is not int or not 0<generation<=2**63-1 or type(now) is not int or not 0<=now<=2**63-1-15000:
+            raise ValueError('invalid confirmation identity or clock')
+        if self.serial>=2**63-1:
+            raise ValueError('confirmation serial exhausted')
         self.serial+=1
         self.pending=(generation,self.serial,now+15000)
         return self.serial
     def cancel(self):
         self.pending=None
     def answer(self,generation,serial,now,transcript,*,motion,parked_fresh,installed,resolved,display_granted,capture_allowed):
-        if self.pending is None or self.pending[:2]!=(generation,serial):
+        if type(generation) is not int or type(serial) is not int or self.pending is None or self.pending[:2]!=(generation,serial):
             return "stale"
+        if type(now) is not int or not 0<=now<=2**63-1:
+            return 'invalid_clock'
         expiry=self.pending[2]
         self.cancel()
         if now>=expiry or now<expiry-15000:

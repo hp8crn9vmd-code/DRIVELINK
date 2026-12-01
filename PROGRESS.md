@@ -1,50 +1,10 @@
-# Engineering progress
+undefined
+04.02 verified at 4e3e4a04d799a55ecc5ae1f446068b432dc4d99b (Android #72 46697735792, source audit #467 46697733768): both successful. 04.03 reconciled from 2e2240b6b2fec51e97272754abeb8014101d6bc4; consent withdrawal cancels pending ticket, deadline overflow blocks binding, three regression tests added. CI pending; LAB only, no field acceptance.
 
-Phase 01 approved and merged in PR #8; 8/160 tasks, 1/20 phases, weighted 5%.
+04.04 reconciled from f2a1d38382b43caf8e9c517e3e8764c4478c30a8 on 24a99dea1cbb868e215d0b2b88b6b7e42e160ffc; source audit #469 passed, Android #74 initially pending. Four transport boundary tests added, 12 total. No real I/O or field acceptance; CI pending.
 
-02.01 USB probe built; physical evidence deferred (PR #9).
-02.02 APK independence static gate and host policy checks passed; actual runtime deferred (PR #10).
-02.03 synthetic session model 29/29 tests passed; actual CarLife handshake deferred (PR #11).
-02.04 synthetic viewport and touch geometry model passed 32 host tests; real receiver viewport deferred. No physical dimensions or compatibility inferred. Stacked draft branch; no dependent acceptance or merge. Phase 02 go/no-go blocked until mandatory physical gates pass. Full Master Plan V3.0 verbatim copy pending. Tablet excluded.
+04.03 verified Android #74 (46704609756) and audit #469; 04.04 audit #471 passed, Android #76 initially pending. 04.05 reconciled from 4a2743485512671eb6f2aa88a69efd5be1d639c3; BLOCKED permission faults lifecycle, two integration regressions added. LAB only; CI pending, no field acceptance.
 
-02.05: owner-expanded cooperative display negotiation model passed 21 host tests; actual fullscreen/OEM cooperation deferred. Approved progress unchanged.
+04.04 verified Android #76 (46705006237) and audit #471; 04.05 audit #473 passed, Android #78 initially pending. 04.06 reconciled from 66d7b6eb9cddde4fdce59275e221a706f1aa30ee; terminal faults cancel retry despite invalid timestamp, exact deadline overflow checks, three regressions. LAB only; CI pending.
 
-02.06: OEM coexistence coordinator passed 12 host tests and all four workflows; hardware deferred. Approved progress unchanged.
-
-02.07: five-app host eligibility policy and LAB extension passed baseline five-app push and PR workflows; actual runtime deferred. Approved progress unchanged.
-
-02.07 extension: owner approved LAB/ROAD separation; offline simulation added, Android packaging isolation and physical gates pending.
-
-02.08: consolidated review and two regression fixes prepared; CI pending. NO-GO for phase acceptance; physical gates remain open.
-
-Phase 02 consolidated CI: 8/8 successful at 3c0d66b5945d98c9434d22d09c39bad75d8f71d8; field gates remain pending. Owner approved provisional Phase 03/LAB scheduling exception. 03.01 proposed architecture graph and validation prepared; CI pending. Approved progress remains 8/160 (5%).
-
-03.01: all four workflows successful. 03.02: provisional contract reference and tests prepared; CI pending. Physical gates and approval unchanged.
-
-03.02 corrective head workflows observed successful (5 runs). 03.03 LAB state reducer prepared; CI pending; no physical acceptance.
-
-03.03: all eight workflows successful. 03.04: LAB event dispatcher and nine tests prepared; CI pending. No field acceptance.
-
-03.04: all eight workflows successful. 03.05: bounded LAB recovery planner and nine tests prepared; CI pending. Physical gates unchanged.
-
-03.05: all eight workflows successful. 03.06: Android Kotlin foundation and separate debug flavors prepared; CI pending. ROAD disabled, physical gates pending.
-
-03.06 build failed; 03.07 JDK selection and quality gates prepared, CI pending. No APK acceptance yet.
-
-03.07 correction: both Android builds reached size gate and failed; both source audits passed. R8 shrink correction pending verification.
-
-03.07 correction verified: four CI runs passed, LAB 18447 bytes, ROAD 18431 bytes. 03.08 provisional report and three regression tests prepared; CI pending. Full acceptance blocked by documented gates.
-
-03.08: all eight workflows passed. Owner authorized isolated Phase 04 preparation. 04.01: pure Kotlin LAB USB lifecycle reference and seven tests prepared; CI pending. No hardware acceptance.
-
-04.01: four CI runs passed. 04.02: isolated Kotlin USB discovery snapshot reconciliation and eight tests prepared; CI pending. No actual USB discovery.
-
-04.02: four CI runs passed. 04.03: LAB permission policy and nine tests prepared; CI pending. No real grants or hardware acceptance.
-
-04.03: four CI runs passed. 04.04: LAB bounded byte FIFO and eight tests prepared; CI pending. No actual USB transport or performance measurement.
-
-04.04: all four CI runs passed. 04.05: integrated LAB controller and eight tests prepared; CI pending.
-
-04.05: all four CI runs passed. 04.06: isolated retry policy and six tests prepared; CI pending; controller integration remains open.
-
-04.06: all four CI runs passed. 04.07: retry integration, empty-copy optimization and four tests prepared; CI pending.
+04.05 verified Android #78 (46705330445) and audit #473; 04.06 audit #475 passed, Android #80 initially pending. 04.07 reconciled from edade574c793c1cd1a61686cef8ad0088c864def; retry integrated, FIFO empty-copy optimization, stale scan clock fix and terminal revocation priority, eight optimization tests. CI pending; LAB only.
