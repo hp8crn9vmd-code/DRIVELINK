@@ -25,20 +25,53 @@ import java.util.concurrent.Executors;
 
 /** Temporary, manual, stationary USB descriptor probe; no protocol I/O. */
 public final class MainActivity extends Activity {
+    private static final ProbePolicy.OpenLease OPEN_LEASE = new ProbePolicy.OpenLease();
     private UsbManager usb;
     private TextView report;
     private Button permission, open;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final String permissionAction = "com.drivelink.usbprobe.PERMISSION." + UUID.randomUUID();
     private PendingIntent permissionIntent;
+    private int requestSequence;
+    private String activeRequestToken;
     private boolean requesting, opening, registered, destroyed;
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable permissionTimeout = () -> cancelRequest("PERMISSION_TIMEOUT");
+    private final Runnable openTimeout = () -> { if (opening && !destroyed) log("OPEN_TIMEOUT pending worker; retry blocked until completion"); };
+    private final BroadcastReceiver detachReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (UsbManager.ACTION_USB_ACCESSORY_DETACHED.equals(intent.getAction())) {
+                if (requesting) cancelRequest("PERMISSION_CANCELLED detach");
+                else scan();
+            }
+        }
+    };
+    private void cancelRequest(String reason) {
+        if (!requesting || destroyed) return;
+        requesting = false;
+        handler.removeCallbacks(permissionTimeout);
+        if (permissionIntent != null) permissionIntent.cancel();
+        permissionIntent = null;
+        activeRequestToken = null;
+        log(reason);
+        scan();
+    }
+    private final Runnable refreshLease = new Runnable() {
+        @Override public void run() {
+            if (destroyed) return;
+            if (OPEN_LEASE.busy()) handler.postDelayed(this, 500);
+            else scan();
+        }
+    };
     private long start;
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            if (!permissionAction.equals(intent.getAction()) || !requesting) return;
+            if (!permissionAction.equals(intent.getAction()) || !requesting || !ProbePolicy.matchesToken(activeRequestToken, intent.getStringExtra("requestToken"))) return;
             requesting = false;
+            handler.removeCallbacks(permissionTimeout);
             if (permissionIntent != null) permissionIntent.cancel();
             permissionIntent = null;
+            activeRequestToken = null;
             log("PERMISSION_CALLBACK recheck current enumeration");
             scan();
         }
@@ -77,6 +110,9 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(receiver, filter);
         registered = true;
+        IntentFilter detachFilter = new IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(detachReceiver, detachFilter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(detachReceiver, detachFilter);
         log("SCHEMA=1 PROBE=0.1 ANDROID_API=" + Build.VERSION.SDK_INT
             + " PHONE=" + ProbePolicy.clean(Build.MANUFACTURER) + "/" + ProbePolicy.clean(Build.MODEL));
         log("USB_ACCESSORY_FEATURE=" + getPackageManager().hasSystemFeature(PackageManager.FEATURE_USB_ACCESSORY));
@@ -124,24 +160,29 @@ public final class MainActivity extends Activity {
             log("ACCESSORY[" + i + "] manufacturer=" + ProbePolicy.clean(a.getManufacturer())
                 + " model=" + ProbePolicy.clean(a.getModel()) + " version=" + ProbePolicy.clean(a.getVersion()));
         }
-        permission.setEnabled(!requesting && !opening && item != null && !granted);
-        open.setEnabled(ProbePolicy.mayOpen(count, granted, requesting || opening));
+        handler.removeCallbacks(refreshLease);
+        if (OPEN_LEASE.busy() && !opening) handler.postDelayed(refreshLease, 500);
+        permission.setEnabled(!requesting && !opening && !OPEN_LEASE.busy() && item != null && !granted);
+        open.setEnabled(ProbePolicy.mayOpen(count, granted, requesting || opening || OPEN_LEASE.busy()));
     }
     private void request() {
-        if (requesting || opening) return;
+        if (requesting || opening || OPEN_LEASE.busy()) return;
         UsbAccessory item = single(accessories());
         if (item == null || allowed(item)) { scan(); return; }
         try {
             requesting = true;
-            Intent intent = new Intent(permissionAction).setPackage(getPackageName());
-            permissionIntent = PendingIntent.getBroadcast(this, 0, intent,
+            activeRequestToken = UUID.randomUUID().toString();
+            Intent intent = new Intent(permissionAction).setPackage(getPackageName()).putExtra("requestToken", activeRequestToken);
+            permissionIntent = PendingIntent.getBroadcast(this, ++requestSequence, intent,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_ONE_SHOT);
             log("PERMISSION_REQUEST");
             usb.requestPermission(item, permissionIntent);
+            handler.postDelayed(permissionTimeout, 30000);
         } catch (RuntimeException e) {
             requesting = false;
             if (permissionIntent != null) permissionIntent.cancel();
             permissionIntent = null;
+        activeRequestToken = null;
             log("PERMISSION_REQUEST_ERROR=" + e.getClass().getSimpleName());
         }
         scan();
@@ -150,9 +191,11 @@ public final class MainActivity extends Activity {
         if (opening || requesting) return;
         UsbAccessory[] items = accessories();
         final UsbAccessory selected = single(items);
-        if (!ProbePolicy.mayOpen(items == null ? -1 : items.length,
-                selected != null && allowed(selected), requesting || opening)) { scan(); return; }
+        if (!ProbePolicy.mayOpen(items == null ? -1 : items.length, selected != null && allowed(selected), requesting || opening || OPEN_LEASE.busy())) { scan(); return; }
+        final Object lease = new Object();
+        if (!OPEN_LEASE.acquire(lease)) { scan(); return; }
         opening = true;
+        handler.postDelayed(openTimeout, 10000);
         log("OPEN_ATTEMPT manual; no protocol I/O");
         scan();
         worker.execute(() -> {
@@ -171,10 +214,12 @@ public final class MainActivity extends Activity {
             } catch (Exception e) {
                 outcome = "OPEN_OR_CLOSE_ERROR=" + e.getClass().getSimpleName();
             }
+            finally { OPEN_LEASE.release(lease); }
             final String result = outcome + " elapsed_ms=" + (SystemClock.elapsedRealtime()-t);
             runOnUiThread(() -> {
                 if (destroyed) return;
                 opening = false;
+                handler.removeCallbacks(openTimeout);
                 log(result);
                 log("PROTOCOL_HANDSHAKE=NOT_TESTED DISPLAY=NOT_TESTED");
                 scan();
@@ -184,8 +229,10 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() {
         destroyed = true;
         if (permissionIntent != null) permissionIntent.cancel();
-        if (registered) unregisterReceiver(receiver);
-        worker.shutdownNow();
+        handler.removeCallbacksAndMessages(null);
+        if (registered) { unregisterReceiver(receiver); unregisterReceiver(detachReceiver); }
+        // Do not discard a queued open: its finally block owns lease release.
+        worker.shutdown();
         super.onDestroy();
     }
 }
