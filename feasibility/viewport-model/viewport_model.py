@@ -59,7 +59,10 @@ class Evidence:
     generation: int
     revision: int
     physical_panel: Size | None = None
+    reservations_known: bool = False
     def __post_init__(self):
+        if type(self.reservations_known) is not bool:
+            raise ValueError("invalid reservation evidence")
         if not isinstance(self.canvas, Size):
             raise ValueError("unknown canvas")
         if self.physical_panel is not None and not isinstance(self.physical_panel, Size):
@@ -98,20 +101,28 @@ def plan(evidence, logical, rotation=0):
         raise ValueError("explicit evidence and logical size required")
     if type(rotation) is not int or rotation not in ROTATIONS:
         raise ValueError("unknown rotation")
+    if not evidence.reservations_known:
+        return None
     w,h = (logical.h,logical.w) if rotation in (90,270) else (logical.w,logical.h)
-    candidates = []
+    best = None
     for r in evidence.permitted:
         if any(r.overlaps(oem) for oem in evidence.reserved):
             continue
-        scale = min(Fraction(r.w,w), Fraction(r.h,h))
-        cw,ch = int(w*scale),int(h*scale)
+        # Compare ratios with integer cross-products; round only the fitted raster.
+        if r.w*h <= r.h*w:
+            cw,ch = r.w,(r.w*h)//w
+            scale = Fraction(r.w,w)
+        else:
+            cw,ch = (r.h*w)//h,r.h
+            scale = Fraction(r.h,h)
         if cw < 1 or ch < 1:
             continue
         content = Rect(r.x+(r.w-cw)//2,r.y+(r.h-ch)//2,cw,ch)
         # Integer raster floor introduces less than one pixel per axis.
         key=(content.area,r.area,-r.y,-r.x,-r.w,-r.h)
-        candidates.append((key,Layout(evidence.generation,evidence.revision,r,content,logical,rotation,scale)))
-    return max(candidates,key=lambda x:x[0])[1] if candidates else None
+        if best is None or key > best[0]:
+            best = (key,Layout(evidence.generation,evidence.revision,r,content,logical,rotation,scale))
+    return best[1] if best else None
 
 def touch(layout, x, y, generation, revision):
     """Map receiver pixel centers to owned logical pixel indices; reject stale/outside."""
@@ -124,10 +135,19 @@ def touch(layout, x, y, generation, revision):
     r=layout.content
     if not r.contains_point(x,y):
         return None
-    u=Fraction(2*(x-r.x)+1,2*r.w)
-    v=Fraction(2*(y-r.y)+1,2*r.h)
-    a,b={0:(u,v),90:(v,1-u),180:(1-u,1-v),270:(1-v,u)}[layout.rotation]
-    return int(a*layout.logical.w),int(b*layout.logical.h)
+    # Exact pixel-center mapping without per-touch Fraction allocations.
+    u,ud=2*(x-r.x)+1,2*r.w
+    v,vd=2*(y-r.y)+1,2*r.h
+    w,h=layout.logical.w,layout.logical.h
+    if layout.rotation == 0:
+        return u*w//ud,v*h//vd
+    if layout.rotation == 90:
+        return v*w//vd,(ud-u)*h//ud
+    if layout.rotation == 180:
+        return (ud-u)*w//ud,(vd-v)*h//vd
+    if layout.rotation == 270:
+        return (vd-v)*w//vd,u*h//ud
+    return None
 
 class LayoutOwner:
     """Deterministic session/revision guard; not a concurrent Android controller."""
@@ -143,6 +163,8 @@ class LayoutOwner:
         self.generation,self.revision,self.layout,self.connected=generation,0,None,True
         return True
     def update(self, evidence, logical, rotation=0):
+        if not isinstance(evidence, Evidence):
+            raise ValueError("explicit evidence required")
         if (not self.connected or evidence.generation != self.generation
                 or evidence.revision <= self.revision):
             return False
@@ -152,7 +174,7 @@ class LayoutOwner:
         self.layout=plan(evidence,logical,rotation)
         return True
     def detach(self,generation):
-        if generation != self.generation:
+        if type(generation) is not int or not self.connected or generation != self.generation:
             return False
         self.layout=None
         self.connected=False
