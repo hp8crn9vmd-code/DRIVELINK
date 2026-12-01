@@ -179,5 +179,65 @@ class SessionTests(unittest.TestCase):
         self.s.detach(self.g,1000)
         self.assertEqual((self.s.state,self.s.reason),(State.BLOCKED,"timeout"))
 
+    def test_detach_retires_partial_decoder(self):
+        old=self.s.decoder
+        self.s.receive(self.g,1,version()[:-1])
+        self.s.detach(self.g,2)
+        self.assertTrue(old.closed)
+        self.assertFalse(old.buffer)
+        with self.assertRaises(ProtocolError): old.feed(version())
+    def test_attach_retires_previous_decoder(self):
+        old=self.s.decoder
+        self.s.receive(self.g,1,version()[:-1])
+        new=self.s.attach(2)
+        self.assertGreater(new,self.g)
+        self.assertTrue(old.closed)
+        self.assertFalse(old.buffer)
+        self.assertIsNot(old,self.s.decoder)
+        self.s.receive(new,3,version())
+        self.assertEqual(self.s.state,State.AUTHORIZATION_PENDING)
+    def test_all_terminal_events_retire_decoder(self):
+        for event in ("stop","timeout","eof","invalid","detach"):
+            with self.subTest(event=event):
+                s=Session(); g=s.attach(0); old=s.decoder
+                if event=="stop": s.receive(g,1,frame(Kind.STOP))
+                elif event=="timeout": s.tick(g,1000)
+                elif event=="eof": s.eof(g,1)
+                elif event=="invalid": s.receive(g,1,frame(Kind.READY))
+                else: s.detach(g,1)
+                self.assertTrue(old.closed)
+                self.assertFalse(old.buffer)
+                self.assertIsNone(s.geometry)
+                self.assertIsNone(s.deadline)
+    def test_repeated_reconnects_reject_stale_events(self):
+        s=Session(); previous=0
+        for i in range(500):
+            t=i*10
+            g=s.attach(t)
+            self.assertGreater(g,previous)
+            s.receive(previous,t+99999,version())
+            s.tick(previous,t+99999)
+            s.detach(previous,t+99999)
+            s.eof(previous,t+99999)
+            s.authorization_outcome(previous,t+99999,granted=True)
+            self.assertEqual((s.state,s.now),(State.VERSION,t))
+            s.receive(g,t+1,version())
+            s.authorization_outcome(g,t+2,granted=True)
+            s.receive(g,t+3,capability()+frame(Kind.READY))
+            self.assertEqual(s.state,State.ACTIVE)
+            s.detach(g,t+4)
+            self.assertEqual(s.state,State.CLOSED)
+            self.assertIsNone(s.geometry)
+            self.assertTrue(s.decoder.closed)
+            previous=g
+    def test_reconnect_requires_fresh_authorization(self):
+        self.active()
+        old=self.g; new=self.s.attach(4)
+        self.s.receive(new,5,version())
+        self.s.authorization_outcome(old,6,granted=True)
+        self.assertEqual(self.s.state,State.AUTHORIZATION_PENDING)
+        self.s.receive(new,6,capability())
+        self.assertEqual(self.s.state,State.BLOCKED)
+
 if __name__=="__main__":
     unittest.main()
