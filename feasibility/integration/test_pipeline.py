@@ -14,7 +14,7 @@ class PipelineTests(unittest.TestCase):
         owner=LayoutOwner()
         oem=Coordinator()
         bridge=RecoveryBridge(oem)
-        for i in range(100):
+        for i in range(1000):
             t=i*30
             g=session.attach(t)
             session.receive(g,t+1,frame(Kind.VERSION,b'\x01\x00'))
@@ -81,3 +81,38 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(bridge.complete(ticket,launched=True,consent=True),'stale')
         self.assertIsNone(oem.snapshot)
         self.assertIsNone(bridge.pending)
+
+    def test_oem_nested_interruptions_and_stale_release(self):
+        oem=Coordinator()
+        oem.attach(1,[Mode.SHARED],0)
+        g,r,m=oem.advance(1)
+        oem.reply(g,r,m,1,2)
+        oem.ready(oem.n.grant,3,geometry=True,config=True,keyframe=True,touch=True,audio=True)
+        old=oem.media
+        self.assertTrue(oem.begin_touch(old))
+        self.assertTrue(oem.interrupt(1,'menu',4,event_id=1))
+        self.assertTrue(oem.interrupt(1,'camera',5,event_id=2))
+        self.assertFalse(oem.allowed(old))
+        self.assertFalse(oem.gesture)
+        self.assertFalse(oem.release(1,'menu',6,event_id=2))
+        self.assertTrue(oem.release(1,'menu',7,event_id=1))
+        self.assertIsNone(oem.advance(8))
+        self.assertTrue(oem.release(1,'camera',9,event_id=2))
+        self.assertIsNotNone(oem.advance(10))
+        self.assertFalse(oem.allowed(old))
+    def test_denied_session_never_enters_display_pipeline(self):
+        session=Session()
+        owner=LayoutOwner()
+        oem=Coordinator()
+        g=session.attach(0)
+        session.receive(g,1,frame(Kind.VERSION,b'\x01\x00'))
+        session.authorization_outcome(g,2,granted=False)
+        session.receive(g,3,frame(Kind.CAPABILITY,struct.pack('>HHH',800,600,30)))
+        session.receive(g,4,frame(Kind.READY))
+        if session.state is State.ACTIVE:
+            owner.attach(g)
+            oem.attach(g,[Mode.SHARED],4)
+        self.assertIsNot(session.state,State.ACTIVE)
+        self.assertIsNone(owner.layout)
+        self.assertIsNone(oem.advance(5))
+        self.assertIsNone(oem.media)
