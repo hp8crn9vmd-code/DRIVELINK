@@ -26,9 +26,8 @@ jobs:
           curl -fsSL --retry 3 "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x$fingerprint" -o "$work/key.asc"
           gpg --batch --import "$work/key.asc"
           test "$(gpg --batch --with-colons --fingerprint --list-keys | awk -F: '$1=="pub"{p=1;next} p && $1=="fpr"{print $10;p=0}')" = "$fingerprint"
-          curl -fsSL --retry 3 'https://api.adoptium.net/v3/assets/version/17.0.21.1%2B2?architecture=x64&image_type=jdk&os=linux&vendor=eclipse&heap_size=normal&jvm_impl=hotspot' -o "$work/release.json"
-          url=$(jq -er '.[0].binaries[0].package.link' "$work/release.json")
-          sig=$(jq -er '.[0].binary.package.signature_link' "$work/release.json")
+          url='https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz'
+          sig="$url.sig"
           [[ "$url" == https://github.com/adoptium/temurin17-binaries/releases/download/* ]]
           [[ "$sig" == "$url.sig" ]]
           curl -fsSL --retry 3 "$url" -o "$work/jdk.tar.gz"
@@ -37,7 +36,7 @@ jobs:
           grep -q '^\[GNUPG:\] VALIDSIG ' "$work/signature.log"
           # Negative control: the same signature must reject modified archive bytes.
           cp "$work/jdk.tar.gz" "$work/tampered.tar.gz"
-          printf '\\000' >> "$work/tampered.tar.gz"
+          printf '\000' >> "$work/tampered.tar.gz"
           if gpg --batch --status-fd 1 --verify "$work/jdk.sig" "$work/tampered.tar.gz" > "$work/negative.log" 2>&1; then
             echo "ERROR: modified JDK archive accepted"
             exit 1
@@ -51,7 +50,8 @@ jobs:
           echo "JAVA_HOME=$work/jdk" >> "$GITHUB_ENV"
           echo "$work/jdk/bin" >> "$GITHUB_PATH"
           "$work/jdk/bin/java" -version
-          "$work/jdk/bin/java" -XshowSettings:properties -version 2>&1 | grep -E '^[[:space:]]*java.runtime.version = 17\.0\.21\.1\+2
+          runtime=$("$work/jdk/bin/java" -XshowSettings:properties -version 2>&1 | awk -F ' = ' '/^[[:space:]]*java[.]runtime[.]version = / {print $2}')
+          test "$runtime" = "17.0.21.1+2"
       - name: Obtain checksum-pinned Gradle 8.10.2
         run: |
           set -euo pipefail
@@ -67,29 +67,7 @@ jobs:
         run: |
           echo '23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f  android/gradle/verification-metadata.xml' | sha256sum -c -
       - name: Upload evidence
-        if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: independent-dependency-verification
-          path: android/gradle/verification-metadata.xml
-          if-no-files-found: error
-
-      - name: Obtain checksum-pinned Gradle 8.10.2
-        run: |
-          set -euo pipefail
-          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.10.2-bin.zip -o "$RUNNER_TEMP/gradle.zip"
-          echo "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/gradle-8.10.2/bin" >> "$GITHUB_PATH"
-      - name: Generate fresh evidence
-        run: |
-          rm -f android/gradle/verification-metadata.xml
-          gradle -p android --no-daemon --refresh-dependencies --write-verification-metadata sha256 :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
-      - name: Compare baseline
-        run: |
-          echo '23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f  android/gradle/verification-metadata.xml' | sha256sum -c -
-      - name: Upload evidence
-        if: always()
+        if: success()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: independent-dependency-verification
