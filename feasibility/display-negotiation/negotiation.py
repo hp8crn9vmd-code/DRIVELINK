@@ -79,6 +79,52 @@ class CapabilityReport:
     def supported_modes(self):
         return frozenset(m.mode for m in self.modes if m.status is Support.SUPPORTED)
 
+@dataclass(frozen=True)
+class SelectionLimits:
+    """Explicit local constraints; viewport dimensions are supplied, not inferred."""
+    viewport_width: int
+    viewport_height: int
+    max_fps: int
+    max_pixels_per_second: int
+    def __post_init__(self):
+        bounded_int(self.viewport_width,1,MAX_DIM)
+        bounded_int(self.viewport_height,1,MAX_DIM)
+        bounded_int(self.max_fps,1,MAX_FPS)
+        bounded_int(self.max_pixels_per_second,1,MAX_DIM**2*MAX_FPS)
+
+def select_profile(report, mode, encoder_profiles, limits):
+    """Rank exact receiver/encoder intersection; never invent a stream mode.
+
+    Prioritize content coverage, responsiveness, then useful source pixels.
+    Limits are provisional policy inputs, not measured device performance.
+    Return a proposal only; a receiver grant and readiness remain mandatory.
+    """
+    if type(report) is not CapabilityReport or type(mode) is not Mode or type(limits) is not SelectionLimits:
+        raise ValueError("explicit selection evidence required")
+    if type(encoder_profiles) is not tuple or len(encoder_profiles)>MAX_PROFILES:
+        raise ValueError("invalid encoder profiles")
+    if any(type(p) is not VideoProfile for p in encoder_profiles):
+        raise ValueError("invalid encoder profile")
+    local=frozenset(encoder_profiles)
+    vw,vh=limits.viewport_width,limits.viewport_height
+    best=None
+    for p in report.profiles(mode):
+        cost=p.width*p.height*p.fps
+        if p not in local or p.fps>limits.max_fps or cost>limits.max_pixels_per_second:
+            continue
+        w,h=(p.height,p.width) if p.rotation in (90,270) else (p.width,p.height)
+        if vw*h<=vh*w:
+            cw,ch=vw,vw*h//w
+        else:
+            cw,ch=vh*w//h,vh
+        if not cw or not ch:
+            continue
+        useful=min(w,cw)*min(h,ch)
+        key=(cw*ch,p.fps,useful,-cost,-p.rotation,-p.width,-p.height)
+        if best is None or key>best[0]:
+            best=(key,p)
+    return best[1] if best else None
+
 class State(Enum):
     IDLE = auto()
     WAITING = auto()
