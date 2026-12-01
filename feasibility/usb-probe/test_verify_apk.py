@@ -34,3 +34,13 @@ class ApkIndependenceTests(unittest.TestCase):
         with self.assertRaises(ValueError): inspect_manifest(self.permissions,self.xml+"\nE: service")
     def test_invalid_dex_rejected(self):
         with self.assertRaises(ValueError): inspect_dex(b"not dex")
+    def test_unneeded_android_namespace_rejected(self):
+        with self.assertRaises(ValueError): inspect_types(self.types+["Landroid/media/MediaPlayer;"],self.defs,self.methods)
+    def test_dynamic_loading_rejected(self):
+        with self.assertRaises(ValueError): inspect_types(self.types+["Ljava/lang/Class;"],self.defs,self.methods+[("Ljava/lang/Class;","forName")])
+    def test_native_loading_rejected(self):
+        with self.assertRaises(ValueError): inspect_types(self.types+["Ljava/lang/System;"],self.defs,self.methods+[("Ljava/lang/System;","loadLibrary")])
+    def test_file_access_rejected(self):
+        with self.assertRaises(ValueError): inspect_types(self.types+["Ljava/io/File;"],self.defs,self.methods)
+    def test_download_manager_rejected(self):
+        with self.assertRaises(ValueError): inspect_types(self.types+["Landroid/app/DownloadManager;"],self.defs,self.methods)
