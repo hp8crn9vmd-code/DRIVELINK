@@ -41,3 +41,6 @@ CI run 46660555144 tested commit 49ae077f78a3aaed54ea48dfc94199c8ef08067c in syn
 | LC-08 | Reconnect after completion | Manual rescan and permission recheck; no automatic protocol traffic | NOT RUN |
 
 Record Android version, device, receiver, exact APK SHA256 and sanitized timestamped report for each case. Test only while stationary. If an open remains blocked, do not force another open; stop testing and record the failure. No protocol/display compatibility or phase acceptance inferred from CI.
+
+## Diagnostic history validation (2026-12-01)
+Verified source 4acc40236740c5626b349a1705e90767523c7ab9: all eight workflows succeeded; consolidated #102 (46685797305) and USB #121 (46685798199) logs confirm 53 Java assertions and 26 Python APK tests, double build, static independence gate and checksum checks. 444 distinct phase-02 host checks. Consolidated artifact 15506107945; standalone artifact 15510100067. Process-local history is bounded to 12000 characters, whole-line truncation is marked, clipboard uses central history. Activity recreation and actual callback/report refresh remain physical tests, not proven by host checks. History does not survive process death. No physical acceptance. This documentation commit is subsequent to the verified source.
