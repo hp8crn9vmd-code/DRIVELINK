@@ -16,17 +16,31 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - name: Isolate JDK tool cache
+      - name: Download and verify Temurin JDK
         run: |
           set -euo pipefail
-          cache=$(mktemp -d "$RUNNER_TEMP/drivelink-jdk.XXXXXXXX")
-          echo "RUNNER_TOOL_CACHE=$cache" >> "$GITHUB_ENV"
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: temurin
-          java-version: '17'
-          verify-signature: true
-          overwrite-settings: false
+          work=$(mktemp -d "$RUNNER_TEMP/drivelink-jdk.XXXXXXXX")
+          export GNUPGHOME="$work/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          fingerprint=3B04D753C9050D9A5D343F39843C48A565F8F04B
+          curl -fsSL --retry 3 "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x$fingerprint" -o "$work/key.asc"
+          gpg --batch --import "$work/key.asc"
+          test "$(gpg --batch --with-colons --fingerprint --list-keys | awk -F: '$1=="pub"{p=1;next} p && $1=="fpr"{print $10;p=0}')" = "$fingerprint"
+          curl -fsSL --retry 3 'https://api.adoptium.net/v3/assets/latest/17/hotspot?architecture=x64&image_type=jdk&os=linux&vendor=eclipse' -o "$work/release.json"
+          url=$(jq -er '.[0].binary.package.link' "$work/release.json")
+          sig=$(jq -er '.[0].binary.package.signature_link' "$work/release.json")
+          [[ "$url" == https://github.com/adoptium/temurin17-binaries/releases/download/* ]]
+          [[ "$sig" == "$url.sig" ]]
+          curl -fsSL --retry 3 "$url" -o "$work/jdk.tar.gz"
+          curl -fsSL --retry 3 "$sig" -o "$work/jdk.sig"
+          gpg --batch --status-fd 1 --verify "$work/jdk.sig" "$work/jdk.tar.gz" | tee "$work/signature.log"
+          grep -q '^\[GNUPG:\] VALIDSIG ' "$work/signature.log"
+          mkdir "$work/jdk"
+          tar -xzf "$work/jdk.tar.gz" -C "$work/jdk" --strip-components=1
+          test -x "$work/jdk/bin/java"
+          echo "JAVA_HOME=$work/jdk" >> "$GITHUB_ENV"
+          echo "$work/jdk/bin" >> "$GITHUB_PATH"
+          "$work/jdk/bin/java" -version
       - name: Obtain checksum-pinned Gradle 8.10.2
         run: |
           set -euo pipefail
