@@ -34,6 +34,7 @@ jobs:
           done
           PYTHONPATH=feasibility/display-negotiation python3 -W error -m unittest discover -s feasibility/oem-coexistence -p 'test_*.py' -v
           PYTHONPATH=feasibility/oem-coexistence:feasibility/display-negotiation python3 -W error -m unittest discover -s feasibility/five-apps -p 'test_*.py' -v
+          PYTHONPATH=feasibility/session-model:feasibility/viewport-model:feasibility/display-negotiation:feasibility/oem-coexistence:feasibility/five-apps python3 -W error -m unittest discover -s feasibility/integration -p 'test_*.py' -v
   probe:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
