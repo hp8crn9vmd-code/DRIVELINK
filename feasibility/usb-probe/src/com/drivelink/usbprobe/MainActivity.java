@@ -32,11 +32,32 @@ public final class MainActivity extends Activity {
     private final String permissionAction = "com.drivelink.usbprobe.PERMISSION." + UUID.randomUUID();
     private PendingIntent permissionIntent;
     private boolean requesting, opening, registered, destroyed;
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable permissionTimeout = () -> cancelRequest("PERMISSION_TIMEOUT");
+    private final Runnable openTimeout = () -> { if (opening && !destroyed) log("OPEN_TIMEOUT pending worker; retry blocked until completion"); };
+    private final BroadcastReceiver detachReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (UsbManager.ACTION_USB_ACCESSORY_DETACHED.equals(intent.getAction())) {
+                if (requesting) cancelRequest("PERMISSION_CANCELLED detach");
+                else scan();
+            }
+        }
+    };
+    private void cancelRequest(String reason) {
+        if (!requesting || destroyed) return;
+        requesting = false;
+        handler.removeCallbacks(permissionTimeout);
+        if (permissionIntent != null) permissionIntent.cancel();
+        permissionIntent = null;
+        log(reason);
+        scan();
+    }
     private long start;
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             if (!permissionAction.equals(intent.getAction()) || !requesting) return;
             requesting = false;
+            handler.removeCallbacks(permissionTimeout);
             if (permissionIntent != null) permissionIntent.cancel();
             permissionIntent = null;
             log("PERMISSION_CALLBACK recheck current enumeration");
@@ -77,6 +98,9 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(receiver, filter);
         registered = true;
+        IntentFilter detachFilter = new IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(detachReceiver, detachFilter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(detachReceiver, detachFilter);
         log("SCHEMA=1 PROBE=0.1 ANDROID_API=" + Build.VERSION.SDK_INT
             + " PHONE=" + ProbePolicy.clean(Build.MANUFACTURER) + "/" + ProbePolicy.clean(Build.MODEL));
         log("USB_ACCESSORY_FEATURE=" + getPackageManager().hasSystemFeature(PackageManager.FEATURE_USB_ACCESSORY));
@@ -138,6 +162,7 @@ public final class MainActivity extends Activity {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_ONE_SHOT);
             log("PERMISSION_REQUEST");
             usb.requestPermission(item, permissionIntent);
+            handler.postDelayed(permissionTimeout, 30000);
         } catch (RuntimeException e) {
             requesting = false;
             if (permissionIntent != null) permissionIntent.cancel();
@@ -151,6 +176,7 @@ public final class MainActivity extends Activity {
         final UsbAccessory selected = single(accessories());
         if (selected == null || !allowed(selected)) { scan(); return; }
         opening = true;
+        handler.postDelayed(openTimeout, 10000);
         log("OPEN_ATTEMPT manual; no protocol I/O");
         scan();
         worker.execute(() -> {
@@ -173,6 +199,7 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (destroyed) return;
                 opening = false;
+                handler.removeCallbacks(openTimeout);
                 log(result);
                 log("PROTOCOL_HANDSHAKE=NOT_TESTED DISPLAY=NOT_TESTED");
                 scan();
@@ -182,7 +209,8 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() {
         destroyed = true;
         if (permissionIntent != null) permissionIntent.cancel();
-        if (registered) unregisterReceiver(receiver);
+        handler.removeCallbacksAndMessages(null);
+        if (registered) { unregisterReceiver(receiver); unregisterReceiver(detachReceiver); }
         worker.shutdownNow();
         super.onDestroy();
     }
