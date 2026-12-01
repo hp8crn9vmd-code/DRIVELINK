@@ -154,6 +154,12 @@ class Negotiator:
         self.now=0
         self.oem=False
 
+    def _current(self,generation):
+        return type(generation) is int and 0<generation<=MAX_ID and generation==self.generation and bool(self.supported)
+
+    def _request_current(self,generation,request):
+        return self._current(generation) and type(request) is int and 0<request<=MAX_ID and request==self.request
+
     def _clear(self,state):
         self.pending=self.grant=self.active=self.deadline=None
         self.state=state
@@ -166,9 +172,9 @@ class Negotiator:
             self._clear(State.IDLE)
 
     def attach(self,generation,supported,now):
-        self.tick(now)
-        if type(generation) is not int or generation<=self.generation:
+        if type(generation) is not int or not self.generation<generation<=MAX_ID:
             return False
+        self.tick(now)
         modes=frozenset(supported)
         if not modes<=frozenset(Mode):
             raise ValueError("unknown mode")
@@ -195,6 +201,8 @@ class Negotiator:
         mode=Mode.FULL if prefer_full and Mode.FULL in self.supported else Mode.SHARED
         if mode not in self.supported:
             return None
+        if self.request>=MAX_ID:
+            return None
         self.request+=1
         self.pending=mode
         self.state=State.WAITING
@@ -202,13 +210,14 @@ class Negotiator:
         return (self.generation,self.request,mode)
 
     def reply(self,generation,request,mode,revision,now):
+        if not self._request_current(generation,request):
+            return False
         self.tick(now)
-        if (self.state!=State.WAITING or self.oem or
-            (generation,request)!=(self.generation,self.request)):
+        if (self.state!=State.WAITING or self.oem):
             return False
         if (mode not in self.supported or
             (mode!=self.pending and mode!=Mode.SHARED) or
-            type(revision) is not int or revision<=self.revision):
+            type(revision) is not int or not self.revision<revision<=MAX_ID):
             self._clear(State.IDLE)
             return False
         self.revision=revision
@@ -218,15 +227,19 @@ class Negotiator:
         return True
 
     def deny(self,generation,request,now):
+        if not self._request_current(generation,request):
+            return False
         self.tick(now)
-        if self.state==State.WAITING and (generation,request)==(self.generation,self.request):
+        if self.state==State.WAITING:
             self._clear(State.IDLE)
             return True
         return False
 
     def ready(self,grant,now,*,geometry_ok,decoder_ok,touch_ok):
+        if grant is not self.grant or grant is None:
+            return False
         self.tick(now)
-        if self.state!=State.PREPARING or self.oem or grant!=self.grant:
+        if self.state!=State.PREPARING or self.oem or grant is not self.grant:
             return False
         if not all(x is True for x in (geometry_ok,decoder_ok,touch_ok)):
             self._clear(State.IDLE)
@@ -237,25 +250,25 @@ class Negotiator:
         return True
 
     def preempt(self,generation,now):
-        self.tick(now)
-        if generation!=self.generation:
+        if not self._current(generation):
             return False
+        self.tick(now)
         self.oem=True
         self._clear(State.SUSPENDED)
         return True
 
     def release(self,generation,now):
-        self.tick(now)
-        if generation!=self.generation or not self.oem:
+        if not self._current(generation) or not self.oem:
             return False
+        self.tick(now)
         self.oem=False
         self._clear(State.IDLE)
         return True
 
     def revoke(self,generation,now):
-        self.tick(now)
-        if generation!=self.generation:
+        if not self._current(generation):
             return False
+        self.tick(now)
         self._clear(State.SUSPENDED if self.oem else State.IDLE)
         return True
 
@@ -269,4 +282,4 @@ class Negotiator:
         return True
 
     def allows_output(self,grant):
-        return self.state==State.ACTIVE and not self.oem and self.active==grant and grant is not None
+        return self.state==State.ACTIVE and not self.oem and self.active is grant and grant is not None
