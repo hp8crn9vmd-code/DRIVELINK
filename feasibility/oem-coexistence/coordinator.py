@@ -85,7 +85,7 @@ class Coordinator:
 
     def allowed(self,ticket):
         return (self.connected and not self.blockers and not self.overflow and ticket is not None
-                and ticket==self.media and self.n.allows_output(ticket[0]))
+                and ticket is self.media and self.n.allows_output(ticket[0]))
 
     def save(self,ticket,screen):
         if not self.allowed(ticket) or screen not in ("phone","whatsapp","youtube","maps","assistant"):
@@ -119,5 +119,6 @@ class Coordinator:
         self.stop()
         self.connected=False
         self.blockers.clear()
+        self.overflow=False
         self.checkpoint=None
         return True
