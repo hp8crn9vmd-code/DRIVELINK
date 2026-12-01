@@ -59,7 +59,10 @@ class Evidence:
     generation: int
     revision: int
     physical_panel: Size | None = None
+    reservations_known: bool = True
     def __post_init__(self):
+        if type(self.reservations_known) is not bool:
+            raise ValueError("invalid reservation evidence")
         if not isinstance(self.canvas, Size):
             raise ValueError("unknown canvas")
         if self.physical_panel is not None and not isinstance(self.physical_panel, Size):
@@ -98,6 +101,8 @@ def plan(evidence, logical, rotation=0):
         raise ValueError("explicit evidence and logical size required")
     if type(rotation) is not int or rotation not in ROTATIONS:
         raise ValueError("unknown rotation")
+    if not evidence.reservations_known:
+        return None
     w,h = (logical.h,logical.w) if rotation in (90,270) else (logical.w,logical.h)
     best = None
     for r in evidence.permitted:
@@ -149,6 +154,8 @@ class LayoutOwner:
         self.generation,self.revision,self.layout,self.connected=generation,0,None,True
         return True
     def update(self, evidence, logical, rotation=0):
+        if not isinstance(evidence, Evidence):
+            raise ValueError("explicit evidence required")
         if (not self.connected or evidence.generation != self.generation
                 or evidence.revision <= self.revision):
             return False
@@ -158,7 +165,7 @@ class LayoutOwner:
         self.layout=plan(evidence,logical,rotation)
         return True
     def detach(self,generation):
-        if generation != self.generation:
+        if type(generation) is not int or not self.connected or generation != self.generation:
             return False
         self.layout=None
         self.connected=False
