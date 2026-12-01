@@ -33,6 +33,15 @@ public final class ProbePolicyTest {
         eq(""+lease.release(first),"false");
         eq(""+lease.release(second),"true");
         eq(""+lease.busy(),"false");
+        // Synthetic enumeration/permission/busy combinations, actual app decision function.
+        for (int n : new int[]{-1,0,1,2,8}) {
+            for (boolean granted : new boolean[]{false,true}) {
+                for (boolean busy : new boolean[]{false,true}) {
+                    String expected = n == 1 && granted && !busy ? "true" : "false";
+                    eq(Boolean.toString(ProbePolicy.mayOpen(n,granted,busy)),expected);
+                }
+            }
+        }
         System.out.println("Probe policy assertions passed: " + count);
     }
 }

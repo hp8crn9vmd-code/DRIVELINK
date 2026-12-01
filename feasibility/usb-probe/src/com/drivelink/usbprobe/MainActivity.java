@@ -163,7 +163,7 @@ public final class MainActivity extends Activity {
         handler.removeCallbacks(refreshLease);
         if (OPEN_LEASE.busy() && !opening) handler.postDelayed(refreshLease, 500);
         permission.setEnabled(!requesting && !opening && !OPEN_LEASE.busy() && item != null && !granted);
-        open.setEnabled(!requesting && !opening && !OPEN_LEASE.busy() && item != null && granted);
+        open.setEnabled(ProbePolicy.mayOpen(count, granted, requesting || opening || OPEN_LEASE.busy()));
     }
     private void request() {
         if (requesting || opening || OPEN_LEASE.busy()) return;
@@ -189,8 +189,9 @@ public final class MainActivity extends Activity {
     }
     private void probe() {
         if (opening || requesting) return;
-        final UsbAccessory selected = single(accessories());
-        if (selected == null || !allowed(selected)) { scan(); return; }
+        UsbAccessory[] items = accessories();
+        final UsbAccessory selected = single(items);
+        if (!ProbePolicy.mayOpen(items == null ? -1 : items.length, selected != null && allowed(selected), requesting || opening || OPEN_LEASE.busy())) { scan(); return; }
         final Object lease = new Object();
         if (!OPEN_LEASE.acquire(lease)) { scan(); return; }
         opening = true;

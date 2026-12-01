@@ -5,6 +5,7 @@ sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK required}}"
 platform="$sdk/platforms/android-35/android.jar"
 tools="$sdk/build-tools/35.0.0"
 test -f "$platform"
+python3 -m unittest discover -s . -p 'test_verify_apk.py' -v
 mkdir -p build/classes build/dex build/dist build/test
 javac -encoding UTF-8 -d build/test src/com/drivelink/usbprobe/ProbePolicy.java test/com/drivelink/usbprobe/ProbePolicyTest.java
 java -cp build/test com.drivelink.usbprobe.ProbePolicyTest
@@ -19,4 +20,5 @@ keytool -genkeypair -keystore build/debug.jks -storepass android -keypass androi
 "$tools/apksigner" verify --verbose --print-certs build/dist/DRIVELINK-USB-Probe-0.1.apk
 "$tools/zipalign" -c 4 build/dist/DRIVELINK-USB-Probe-0.1.apk
 (cd build/dist && sha256sum DRIVELINK-USB-Probe-0.1.apk > SHA256SUMS.txt)
+python3 verify_apk.py build/dist/DRIVELINK-USB-Probe-0.1.apk --aapt2 "$tools/aapt2"
 ls -lh build/dist

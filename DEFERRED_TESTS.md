@@ -13,3 +13,7 @@ Decision date: 2026-11-30. Owner stated that no Android phone is currently avail
 - Resumption: when an Android phone is available, return to D02-01 and collect evidence before accepting dependent hardware claims. Final Phase 02 go/no-go is blocked until unresolved mandatory field tests are completed. No guarantee of universal compatibility.
 
 Approved progress stays 8/160, 1/20 phases, 5%. This is a scheduling exception, not a reduction of the quality gate. No change to USB-only product scope or safety policy.
+
+## D02-02 — independent runtime verification
+- Status: DEFERRED / NOT EXECUTED. Offline static APK inspection and synthetic policy checks are preparation only.
+- Actual installation/launch and independent operation without Android Auto or wireless debugging require phone/receiver evidence. Subsequent authorized CarLife session test is separate from descriptor open. No physical result inferred from host tests. See feasibility/usb-probe/INDEPENDENCE.md.
