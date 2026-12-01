@@ -29,11 +29,6 @@ jobs:
       - name: Compare baseline
         run: |
           echo '23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f  android/gradle/verification-metadata.xml' | sha256sum -c -
-      - name: Export reviewed baseline for repository installation
-        run: |
-          echo DRIVELINK_METADATA_BEGIN
-          base64 -w 76 android/gradle/verification-metadata.xml
-          echo DRIVELINK_METADATA_END
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v6
