@@ -4,6 +4,7 @@ import pathlib
 import re
 import subprocess
 import zipfile
+from quality import inspect_size
 
 def verify_archive(apk, own, other):
     with zipfile.ZipFile(apk) as z:
@@ -36,6 +37,9 @@ def main():
     aapt=pathlib.Path(sdk)/"build-tools/35.0.0/aapt2"
     for flavor,own,other in (("lab",b"DL_LAB_FIXTURE_ONLY",b"DL_ROAD_DISABLED"),("road",b"DL_ROAD_DISABLED",b"DL_LAB_FIXTURE_ONLY")):
         apk=root/f"app/build/outputs/apk/{flavor}/debug/app-{flavor}-debug.apk"
+        print(flavor, 'raw APK bytes:', apk.stat().st_size, flush=True)
+        size,digest=inspect_size(apk)
+        print(f'{flavor}: {size} bytes SHA256={digest}')
         verify_archive(apk,own,other)
         verify_permissions(subprocess.check_output([str(aapt),"dump","permissions",str(apk)],text=True),flavor)
         print(f"{flavor}: marker and permission gate PASS")
