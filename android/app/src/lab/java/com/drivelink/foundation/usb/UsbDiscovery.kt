@@ -13,7 +13,6 @@ internal class UsbDiscovery(private val lifecycle: UsbLifecycle = UsbLifecycle()
     // Full enumeration snapshots from one ordered owner, not raw broadcast deltas.
     fun scan(sequence: Long, candidates: List<Candidate>): DiscoveryResult {
         if (sequence <= lastSequence) return DiscoveryResult.STALE
-        // No later ordered snapshot is representable in this epoch.
         if (sequence == Long.MAX_VALUE) {
             lastSequence = sequence
             clear()
@@ -36,6 +35,12 @@ internal class UsbDiscovery(private val lifecycle: UsbLifecycle = UsbLifecycle()
         check(lifecycle.discover(snapshot.generation + 1, 1) == UsbResult.ACCEPTED)
         selected = candidate
         return DiscoveryResult.SELECTED
+    }
+
+    fun restart(old: Long,next: Long): UsbResult {
+        if (selected==null || snapshot.generation!=old || next<=old || snapshot.phase!=UsbPhase.FAULT) return UsbResult.INVALID
+        check(lifecycle.detach(old)==UsbResult.ACCEPTED)
+        return lifecycle.discover(next,1)
     }
 
     private fun clear() {
