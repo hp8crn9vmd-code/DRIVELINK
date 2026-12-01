@@ -26,3 +26,6 @@ Approved progress stays 8/160, 1/20 phases, 5%. This is a scheduling exception, 
 
 ## D02-05 — cooperative display negotiation
 DEFERRED / NOT EXECUTED. Synthetic policy only; actual OEM supported mode negotiation, grant, preemption and resume require hardware evidence. See feasibility/display-negotiation/README.md.
+
+## D02-06 — OEM coexistence
+DEFERRED / NOT EXECUTED. Host coordinator only; real OEM events, media and touch interruption, resume and latency require stationary hardware evidence. See feasibility/oem-coexistence/README.md.
