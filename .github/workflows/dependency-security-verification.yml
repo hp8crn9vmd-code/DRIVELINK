@@ -35,6 +35,16 @@ jobs:
           curl -fsSL --retry 3 "$sig" -o "$work/jdk.sig"
           gpg --batch --status-fd 1 --verify "$work/jdk.sig" "$work/jdk.tar.gz" | tee "$work/signature.log"
           grep -q '^\[GNUPG:\] VALIDSIG ' "$work/signature.log"
+          # Negative control: the same signature must reject modified archive bytes.
+          cp "$work/jdk.tar.gz" "$work/tampered.tar.gz"
+          printf '\\000' >> "$work/tampered.tar.gz"
+          if gpg --batch --status-fd 1 --verify "$work/jdk.sig" "$work/tampered.tar.gz" > "$work/negative.log" 2>&1; then
+            echo "ERROR: modified JDK archive accepted"
+            exit 1
+          fi
+          grep -q '^\[GNUPG:\] BADSIG ' "$work/negative.log"
+          rm "$work/tampered.tar.gz"
+          echo "Negative control passed: modified JDK archive rejected"
           mkdir "$work/jdk"
           tar -xzf "$work/jdk.tar.gz" -C "$work/jdk" --strip-components=1
           test -x "$work/jdk/bin/java"
