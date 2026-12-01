@@ -9,3 +9,11 @@ Phase 02 feasibility NOT PROVEN; no device tests or code imports approved. Full 
 Phase 02 offline preparation and 02.08 report complete on draft PR #16; historical baseline 4a8005c1f3fd01df4cf0e43765cb7641e8100d74 (436 checks); latest verified diagnostic baseline c650f4eeb48b0e1d020820147a45cdefdca3a187, consolidated run 46686927096 (#110), 451 distinct host checks and eight successful workflows. Mandatory D02-01 through D02-07 NOT RUN. Decision NO-GO for production implementation. Next: D02-01 actual USB descriptor test when hardware is available; review evidence sequentially. No merge or phase progression authorized. See PHASE_02_FEASIBILITY_REPORT.md, DEFERRED_TESTS.md and FIELD_TEST_PROTOCOL.md. PR17 and isolated PR35 currently report conflicts; no synchronization authorized.
 
 Project Control V1.4.9: separate tooling milestone 02.04 complete, PR #34 merged; not counted in Android task progress.
+
+## Historical isolated preview evidence
+Historical provisional 03.01 architecture draft (PR #17): isolated reconciliation preview only. No phase acceptance, implementation authorization or merge of original branches. CI pending.
+
+Isolated reconciliation verification (2026-12-01): At the earlier snapshot PR #35 reported mergeable, open, draft and unmerged. Verified head 8e3a5d02ec09b56d85c789b0eabf8feae95b013c; consolidated run 46677063937 (#96), architecture run 46677063926 (#17), source audit run 46677063997 (#422) all successful. Actual logs: 396 Python tests + 45 Java assertions = 441 distinct checks, including 5 architecture graph tests. Repeated diagnostic build and APK static gate passed. No physical validation, no acceptance or merge authorization; original PR17 and downstream branches unchanged. Documentation update is not covered by the earlier CI evidence.
+
+## Current preview reconciliation
+Combined latest Phase 02 reference ef44d92f01a96420ece4fa3d31117bb7fb17f559 with previous isolated preview 9129bc3bf0c7a216efee6ff644220dab7770df55. Preserve all diagnostic source, field records, and artifact upload; add architecture CI triggers and five graph checks. New combined CI pending. Preview-only; no synchronization of PR17–33, no production progression, no merge authorization.

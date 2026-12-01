@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "status": "proposed",
+  "modules": [
+    {
+      "id": "usb",
+      "depends": []
+    },
+    {
+      "id": "protocol",
+      "depends": [
+        "usb"
+      ]
+    },
+    {
+      "id": "connection",
+      "depends": [
+        "protocol"
+      ]
+    },
+    {
+      "id": "screen_discovery",
+      "depends": [
+        "protocol"
+      ]
+    },
+    {
+      "id": "capability",
+      "depends": [
+        "screen_discovery"
+      ]
+    },
+    {
+      "id": "profiles",
+      "depends": []
+    },
+    {
+      "id": "auto_config",
+      "depends": [
+        "capability",
+        "profiles"
+      ]
+    },
+    {
+      "id": "adaptive_display",
+      "depends": [
+        "auto_config"
+      ]
+    },
+    {
+      "id": "video",
+      "depends": [
+        "adaptive_display"
+      ]
+    },
+    {
+      "id": "input",
+      "depends": [
+        "adaptive_display"
+      ]
+    },
+    {
+      "id": "audio",
+      "depends": [
+        "protocol"
+      ]
+    },
+    {
+      "id": "apps",
+      "depends": []
+    },
+    {
+      "id": "voice",
+      "depends": [
+        "apps"
+      ]
+    },
+    {
+      "id": "recovery",
+      "depends": [
+        "connection"
+      ]
+    },
+    {
+      "id": "optimization",
+      "depends": [
+        "video",
+        "audio"
+      ]
+    },
+    {
+      "id": "settings",
+      "depends": [
+        "auto_config"
+      ]
+    },
+    {
+      "id": "compatibility",
+      "depends": [
+        "capability"
+      ]
+    },
+    {
+      "id": "fallback",
+      "depends": [
+        "compatibility"
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "depends": []
+    },
+    {
+      "id": "security",
+      "depends": []
+    },
+    {
+      "id": "platform",
+      "depends": []
+    },
+    {
+      "id": "controller",
+      "depends": [
+        "connection",
+        "video",
+        "input",
+        "audio",
+        "voice",
+        "recovery",
+        "optimization",
+        "settings",
+        "fallback",
+        "diagnostics",
+        "security",
+        "platform"
+      ]
+    },
+    {
+      "id": "phone_ui",
+      "depends": [
+        "controller"
+      ]
+    },
+    {
+      "id": "car_ui",
+      "depends": [
+        "controller"
+      ]
+    }
+  ],
+  "profiles": {
+    "lab": {
+      "vehicle_io": false,
+      "actual_launch": false
+    },
+    "road": {
+      "release_authorized": false
+    }
+  },
+  "physical_gates": "pending"
+}
