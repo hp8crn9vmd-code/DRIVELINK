@@ -1,5 +1,25 @@
 """Host-only OEM interruption coordinator, using the existing negotiation model."""
 from negotiation import Negotiator, Mode
+from dataclasses import dataclass
+
+SCREENS=frozenset(('phone','whatsapp','youtube','maps','assistant'))
+
+@dataclass(frozen=True)
+class Checkpoint:
+    generation:int
+    screen:str
+    saved_at:int
+    position_ms:int|None=None
+
+    def __post_init__(self):
+        if type(self.generation) is not int or not 0<self.generation<=2**63-1:
+            raise ValueError('invalid generation')
+        if type(self.screen) is not str or self.screen not in SCREENS:
+            raise ValueError('invalid screen')
+        if type(self.saved_at) is not int or not 0<=self.saved_at<=2**63-1:
+            raise ValueError('invalid timestamp')
+        if self.position_ms is not None and (self.screen!='youtube' or type(self.position_ms) is not int or not 0<=self.position_ms<=2**63-1):
+            raise ValueError('invalid playback position')
 
 MAX_BLOCKERS=32
 
@@ -14,6 +34,7 @@ class Coordinator:
         self.last_event=0
         self.connected=False
         self.checkpoint=None
+        self.snapshot=None
         self.gesture=False
         self.cancelled=0
         self.epoch=0
@@ -34,6 +55,7 @@ class Coordinator:
         self.overflow=False
         self.last_event=0
         self.checkpoint=None
+        self.snapshot=None
         self.connected=True
         return True
 
@@ -98,11 +120,23 @@ class Coordinator:
         return (self.connected and not self.blockers and not self.overflow and ticket is not None
                 and ticket is self.media and self.n.allows_output(ticket[0]))
 
-    def save(self,ticket,screen):
-        if not self.allowed(ticket) or screen not in ("phone","whatsapp","youtube","maps","assistant"):
+    def save(self,ticket,screen,*,position_ms=None):
+        if not self.allowed(ticket):
             return False
-        self.checkpoint=screen
+        try:
+            snapshot=Checkpoint(self.n.generation,screen,self.n.now,position_ms)
+        except ValueError:
+            return False
+        self.snapshot=snapshot
+        self.checkpoint=snapshot.screen
         return True
+
+    def resume_snapshot(self,ticket):
+        if not self.allowed(ticket) or self.snapshot is None:
+            return None
+        if self.snapshot.generation!=self.n.generation:
+            return None
+        return self.snapshot
 
     def begin_touch(self,ticket):
         if not self.allowed(ticket) or self.gesture:
@@ -132,4 +166,5 @@ class Coordinator:
         self.blockers.clear()
         self.overflow=False
         self.checkpoint=None
+        self.snapshot=None
         return True
