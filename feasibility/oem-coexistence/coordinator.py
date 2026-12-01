@@ -102,6 +102,14 @@ class Coordinator:
     def propose(self,now,prefer_full=True):
         if not self.connected or self.blockers or self.overflow:
             return None
+        if type(prefer_full) is not bool:
+            raise ValueError('invalid mode preference')
+        if self.fallback.suspended and not self.n.oem:
+            self.fallback.attempted.clear()
+            self.fallback.suspended=False
+        mode=Mode.FULL if prefer_full and Mode.FULL in self.n.supported else Mode.SHARED
+        if mode in self.fallback.attempted:
+            return None
         request=self.n.propose(now,prefer_full)
         if request is not None:
             self.fallback.attempted.add(request[2])
