@@ -78,3 +78,11 @@ class ApkIndependenceTests(unittest.TestCase):
     def test_spaced_wrong_activity_rejected(self):
         xml = self.xml.replace('android:name=".MainActivity"', 'android:name (0x01010003) = ".Wrong" (Raw: ".Wrong")')
         with self.assertRaises(ValueError): inspect_manifest(self.permissions, xml)
+    def test_observed_aapt2_namespace_uri(self):
+        xml = self.xml.replace("A: android:", "A: http://schemas.android.com/apk/res/android:")
+        xml = xml.replace("(type 0x10)0x1d","29").replace("(type 0x10)0x23","35").replace("(type 0x12)0xffffffff","true").replace("(type 0x12)0x0","false")
+        inspect_manifest(self.permissions, xml)
+        with self.assertRaises(ValueError):
+            inspect_manifest(self.permissions, xml.replace(".MainActivity", ".Wrong"))
+        with self.assertRaises(ValueError):
+            inspect_manifest(self.permissions, xml.replace("http://schemas.android.com/apk/res/android:", "http://example.invalid:"))
