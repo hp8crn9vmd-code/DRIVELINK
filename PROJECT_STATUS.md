@@ -9,3 +9,6 @@ Revision 9b68a4035a2fae50f064d8fa4776b13bf6fb3503: 3/5 workflows passed, 512 dis
 
 ## Corrective checkpoint
 4/5 workflows passed at 9b68a40. Independent regeneration mismatch remains unresolved. Corrective iteration forces clean offline rerun and reports exact mismatch without adopting new checksums. CI pending; no final security gate, no merge or phase progression.
+
+## Plan recovery checkpoint
+A prior assistant conversation summary supplied all eight Phase 05 task titles, recorded in PHASE_05_PLAN_EXTRACT.md with source limitations. 05.01 candidate: توثيق الرسائل والحقول المدعومة. The abbreviated control website uses conflicting numbering; original full user text not retrieved. No MASTER_PLAN.md invented. At 2c8f16c, source audit #485, probe #152 and consolidated #141 passed (512 distinct checks); Android #88 and dependency security #64 still in progress. No phase progression.
