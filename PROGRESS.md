@@ -17,3 +17,5 @@ Isolated reconciliation verification (2026-12-01): At the earlier snapshot PR #3
 
 ## Current preview reconciliation
 Combined latest Phase 02 reference ef44d92f01a96420ece4fa3d31117bb7fb17f559 with previous isolated preview 9129bc3bf0c7a216efee6ff644220dab7770df55. Preserve all diagnostic source, field records, and artifact upload; add architecture CI triggers and five graph checks. New combined CI pending. Preview-only; no synchronization of PR17–33, no production progression, no merge authorization.
+
+03.02 provisional contract reference synchronized from fa69c47a000a0353e35055bc873fbbe40ebb836c; combined 03.01 baseline 0f7c1eef1f0b124397289ae769f664ae926467fe passed 456 distinct checks (run 46689479148). Contract CI and combined CI pending. Strict detach generation type validation added; no production or physical acceptance.
