@@ -17,3 +17,6 @@ Isolated reconciliation verification (2026-12-01): At the earlier snapshot PR #3
 
 ## Current preview reconciliation
 Combined latest Phase 02 reference ef44d92f01a96420ece4fa3d31117bb7fb17f559 with previous isolated preview 9129bc3bf0c7a216efee6ff644220dab7770df55. Preserve all diagnostic source, field records, and artifact upload; add architecture CI triggers and five graph checks. New combined CI pending. Preview-only; no synchronization of PR17–33, no production progression, no merge authorization.
+
+## Combined preview verification
+Verified 0f7c1eef1f0b124397289ae769f664ae926467fe: consolidated #114 (46689479148), architecture #19 (46689478975), audit #445 (46689478970) succeeded. Logs confirm 396 Python tests + 60 Java assertions = 456 distinct checks; repeated APK build and static gate passed, artifact 15510014017. PR35 remains draft and unmerged. PR17 original remains unchanged. No physical evidence, no production progression; documentation update follows tested source. Before any original branch synchronization obtain explicit approval and check all downstream branch dependencies.
