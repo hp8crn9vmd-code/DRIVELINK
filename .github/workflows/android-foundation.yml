@@ -33,6 +33,7 @@ jobs:
           set -euo pipefail
           gradle -p android --no-daemon --stacktrace --write-verification-metadata sha256 :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
           test -s android/gradle/verification-metadata.xml
+          echo '23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f  android/gradle/verification-metadata.xml' | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/dependency-evidence"
           cp android/gradle/verification-metadata.xml "$RUNNER_TEMP/dependency-evidence/"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
