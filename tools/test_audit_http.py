@@ -16,3 +16,31 @@ class AuditHTTPTests(unittest.TestCase):
                 public_request(url)
     def test_redirect_denied(self):
         self.assertIsNone(NoRedirect().redirect_request(None,None,302,"",{},"https://example.org"))
+
+
+from urllib.error import HTTPError
+from audit_http import open_pinned
+
+class RetryTests(unittest.TestCase):
+    def test_transient_retry(self):
+        with patch("audit_http.build_opener") as factory, patch("audit_http.time.sleep") as sleep:
+            opener=factory.return_value
+            opener.open.side_effect=[HTTPError("url",500,"error",{},None),"ok"]
+            self.assertEqual(open_pinned(public_request(AuditHTTPTests.url)),"ok")
+            self.assertEqual(opener.open.call_count,2)
+            sleep.assert_called_once_with(1)
+    def test_retry_limit(self):
+        with patch("audit_http.build_opener") as factory, patch("audit_http.time.sleep"):
+            opener=factory.return_value
+            opener.open.side_effect=HTTPError("url",503,"error",{},None)
+            with self.assertRaises(HTTPError):
+                open_pinned(public_request(AuditHTTPTests.url))
+            self.assertEqual(opener.open.call_count,3)
+    def test_no_retry_for_forbidden(self):
+        with patch("audit_http.build_opener") as factory, patch("audit_http.time.sleep") as sleep:
+            opener=factory.return_value
+            opener.open.side_effect=HTTPError("url",403,"error",{},None)
+            with self.assertRaises(HTTPError):
+                open_pinned(public_request(AuditHTTPTests.url))
+            self.assertEqual(opener.open.call_count,1)
+            sleep.assert_not_called()
