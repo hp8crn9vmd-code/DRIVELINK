@@ -1,0 +1,274 @@
+{
+  "schema_version": 1,
+  "scope": "reference-only",
+  "repository": "hp8crn9vmd-code/carlife",
+  "commit": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+  "device_verified": false,
+  "channels": [
+    {
+      "id": 1,
+      "name": "command"
+    },
+    {
+      "id": 2,
+      "name": "video"
+    },
+    {
+      "id": 3,
+      "name": "media_audio"
+    },
+    {
+      "id": 4,
+      "name": "tts"
+    },
+    {
+      "id": 5,
+      "name": "vr"
+    },
+    {
+      "id": 6,
+      "name": "touch_control"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E01",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/CommonParams.java",
+      "blob": "409b9cd1866062909d065652833902577328c0a5",
+      "lines": "68–105, 450–455",
+      "observation": "Header sizes, version and status constants, service and channel identifiers."
+    },
+    {
+      "id": "E02",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/connect/AOAConnectManager.java",
+      "blob": "7b2f8602a80e14bf0395ec575c7d59c4f984dd08",
+      "lines": "40–45, 266–314, 352–363",
+      "observation": "8-byte outer envelope, channel dispatch and length checks."
+    },
+    {
+      "id": "E03",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/util/ByteConvert.java",
+      "blob": "3f17dafc99817624854d30f95d2b35cc8111f470",
+      "lines": "88–127, 208–218",
+      "observation": "Big-endian integer and signed short conversions."
+    },
+    {
+      "id": "E04",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/connect/CarlifeCmdMessage.java",
+      "blob": "650a77a5099cad1c26bf62e7b11bfbf71319371c",
+      "lines": "47–96",
+      "observation": "8-byte inner command header; length and reserved decoded as signed short."
+    },
+    {
+      "id": "E05",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/connect/AOAHostSetup.java",
+      "blob": "a4f06a5ffb59f183b5225893894307726993a973",
+      "lines": "316–363",
+      "observation": "Exact-length check and repeated zero-length read risk."
+    },
+    {
+      "id": "E06",
+      "path": "CarLife-Vehicle-Lib/LibSource/protobuf/proto/CarlifeProtocolVersionProto.proto",
+      "blob": "90f591fb98707d8b256d1a41266b1664381bc214",
+      "lines": "1–6",
+      "observation": "Required int32 majorVersion #1 and minorVersion #2."
+    },
+    {
+      "id": "E07",
+      "path": "CarLife-Vehicle-Lib/LibSource/protobuf/proto/CarlifeProtocolVersionMatchStatusProto.proto",
+      "blob": "cb613ae43f6e242c172a3476c31ff69975acb1f7",
+      "lines": "1–5",
+      "observation": "Required int32 matchStatus #1."
+    },
+    {
+      "id": "E08",
+      "path": "CarLife-Vehicle-Lib/LibSource/protobuf/proto/CarlifeVideoEncoderInfoProto.proto",
+      "blob": "74bb6dd0129d97252388fd9ce3a660811b0574d5",
+      "lines": "1–7",
+      "observation": "Required int32 width #1, height #2, frameRate #3; exact binding to service ID not established."
+    },
+    {
+      "id": "E09",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/logic/CarlifeProtocolVersionInfoManager.java",
+      "blob": "69ad20c54a5f68d08a132fdee028f0317c7109dd",
+      "lines": "51–87",
+      "observation": "HU version sent, MD version/status stored separately."
+    },
+    {
+      "id": "E10",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/connect/ConnectHeartBeat.java",
+      "blob": "d5653d24c752679ac7361b5ef25da0389760730d",
+      "lines": "44–76",
+      "observation": "Video-channel heartbeat observed; not authorization."
+    },
+    {
+      "id": "E11",
+      "path": "CarLife-Vehicle-Lib/LibSource/include/CCarLifeLib.h",
+      "blob": "cd4db920c6465100e791e900be9e05960956deaf",
+      "lines": "includes",
+      "observation": "Six channel module families."
+    },
+    {
+      "id": "E12",
+      "path": "CarLife-Vehicle-Lib/LibSource/include/CCmdChannelModule.h",
+      "blob": "c7e59de61ea54439b4126d3b6ff4c8817b149875",
+      "lines": "public declarations",
+      "observation": "Separate version, encoder, authorization and feature-control interfaces."
+    },
+    {
+      "id": "E13",
+      "path": "CarLife-Vehicle-Lib/LibSource/modules/CVideoChannelModule.cpp",
+      "blob": "9bfd8ae187c0182d2a500ad7af27a8af1d72fbc8",
+      "lines": "receive methods",
+      "observation": "Video header/data and heartbeat handling separated."
+    },
+    {
+      "id": "E14",
+      "path": "CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/touch/CarlifeOnTouchListener.java",
+      "blob": "697a54e01bc30ca2d09498bbc1f66cf66fa22535",
+      "lines": "23–28",
+      "observation": "Touch callback interface; no coordinate wire schema proof."
+    }
+  ],
+  "messages": [
+    {
+      "id": "0x00018001",
+      "name": "hu_protocol_version",
+      "status": "SOURCE",
+      "fields": [
+        {
+          "number": 1,
+          "name": "majorVersion",
+          "type": "int32",
+          "required": true
+        },
+        {
+          "number": 2,
+          "name": "minorVersion",
+          "type": "int32",
+          "required": true
+        }
+      ],
+      "evidence": [
+        "E01",
+        "E06",
+        "E09"
+      ]
+    },
+    {
+      "id": "0x00010002",
+      "name": "protocol_version_match",
+      "status": "SOURCE",
+      "fields": [
+        {
+          "number": 1,
+          "name": "matchStatus",
+          "type": "int32",
+          "required": true
+        }
+      ],
+      "evidence": [
+        "E01",
+        "E07",
+        "E09"
+      ]
+    },
+    {
+      "id": "0x00018007",
+      "name": "video_encoder_init",
+      "status": "PARTIAL",
+      "fields": null,
+      "evidence": [
+        "E01",
+        "E12"
+      ]
+    },
+    {
+      "id": "0x00010008",
+      "name": "video_encoder_init_done",
+      "status": "PARTIAL",
+      "fields": null,
+      "evidence": [
+        "E01",
+        "E12"
+      ]
+    },
+    {
+      "id": "0x00018009",
+      "name": "video_encoder_start",
+      "status": "PARTIAL",
+      "fields": null,
+      "evidence": [
+        "E01",
+        "E12"
+      ]
+    },
+    {
+      "id": "0x0001800A",
+      "name": "video_encoder_pause",
+      "status": "PARTIAL",
+      "fields": null,
+      "evidence": [
+        "E01",
+        "E12"
+      ]
+    },
+    {
+      "id": "0x0001800B",
+      "name": "video_encoder_reset",
+      "status": "PARTIAL",
+      "fields": null,
+      "evidence": [
+        "E01",
+        "E12"
+      ]
+    },
+    {
+      "id": "0x0001800C",
+      "name": "video_encoder_frame_rate_change",
+      "status": "PARTIAL",
+      "fields": null,
+      "evidence": [
+        "E01",
+        "E12"
+      ]
+    },
+    {
+      "id": "0x0001000D",
+      "name": "video_encoder_frame_rate_change_done",
+      "status": "PARTIAL",
+      "fields": null,
+      "evidence": [
+        "E01",
+        "E12"
+      ]
+    }
+  ],
+  "unbound_schema": {
+    "name": "CarlifeVideoEncoderInfo",
+    "fields": [
+      {
+        "number": 1,
+        "name": "width",
+        "type": "int32",
+        "required": true
+      },
+      {
+        "number": 2,
+        "name": "height",
+        "type": "int32",
+        "required": true
+      },
+      {
+        "number": 3,
+        "name": "frameRate",
+        "type": "int32",
+        "required": true
+      }
+    ],
+    "evidence": [
+      "E08"
+    ]
+  },
+  "physical_gate": "NOT_RUN"
+}
