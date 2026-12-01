@@ -97,6 +97,8 @@ class Coordinator:
         self.blockers.remove(key)
         if not self.blockers and not self.overflow:
             self.n.release(generation,now)
+            self.fallback.attempted.clear()
+            self.fallback.suspended=False
         return True
 
     def propose(self,now,prefer_full=True):
