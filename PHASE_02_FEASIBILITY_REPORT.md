@@ -17,3 +17,13 @@ Baseline f3fe9d49296a89c30f8bf77a4649d5b7928e72b5. Reviewed session, viewport, n
 - Master plan verbatim copy pending. Source audit push failure on baseline observed; PR audit and both five-app workflows succeeded. Do not infer cause without logs.
 ## Decision
 NO-GO for production implementation acceptance. Offline preparation only; seven physical gates unresolved. Approved 8/160, 5%. Phase 02 not accepted. Consolidated workflow reruns all host Python suites and rebuilds probe; results recorded in Actions, not assumed. No merge authorization.
+
+## 2026-12-01 — consolidated regression review (02.08.03)
+Verified baseline: 0d293894b0b71d587e63e42776a928197a605d43.
+Consolidated Actions run 46672612113: 379 Python tests and 45 Java assertions passed; APK static independence gate passed. All six associated workflows succeeded.
+- Negotiation: stale duplicate replies and denials rejected before clock mutation; malformed mode and preference validation; atomic invalid attach regression.
+- Viewport: absent reservation evidence defaults to unavailable; corrected 19.5:9 fixture.
+- OEM: bounded shared manual/automatic attempt budget; revocation blocks retry until OEM interruption/release or reconnect in the synthetic model.
+- App recovery: completion-time authorization rechecked; malformed completion preserves pending ticket.
+- Source audit: scoped authentication and bounded transient server retries.
+These findings supersede corresponding older findings above only for tested host paths. No physical gate closed. Remaining risks: legacy token-only OEM events, serialized callback assumption, synthetic clock and readiness evidence, no real transport or continuous Android authorization enforcement, memory-only checkpoints, no measured device resource usage. USB build idempotence and APK review remain 02.08.04 work. Session memory/resource review and cross-engine integration remain open; do not mark 02.08.03 complete solely on CI success.
