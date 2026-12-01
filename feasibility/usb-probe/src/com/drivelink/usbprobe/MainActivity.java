@@ -20,25 +20,62 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.UUID;
+import java.lang.ref.WeakReference;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 /** Temporary, manual, stationary USB descriptor probe; no protocol I/O. */
 public final class MainActivity extends Activity {
+    private static final ProbePolicy.OpenLease OPEN_LEASE = new ProbePolicy.OpenLease();
     private UsbManager usb;
     private TextView report;
     private Button permission, open;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
     private final String permissionAction = "com.drivelink.usbprobe.PERMISSION." + UUID.randomUUID();
     private PendingIntent permissionIntent;
-    private boolean requesting, opening, registered, destroyed;
-    private long start;
+    private int requestSequence;
+    private String activeRequestToken;
+    private boolean requesting, opening, registered, detachRegistered, destroyed;
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable permissionTimeout = () -> cancelRequest("PERMISSION_TIMEOUT");
+    private final Runnable openTimeout = () -> { if (opening && !destroyed) log("OPEN_TIMEOUT pending worker; retry blocked until completion"); };
+    private final BroadcastReceiver detachReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (UsbManager.ACTION_USB_ACCESSORY_DETACHED.equals(intent.getAction())) {
+                if (requesting) cancelRequest("PERMISSION_CANCELLED detach");
+                else scan();
+            }
+        }
+    };
+    private void cancelRequest(String reason) {
+        if (!requesting || destroyed) return;
+        requesting = false;
+        handler.removeCallbacks(permissionTimeout);
+        if (permissionIntent != null) permissionIntent.cancel();
+        permissionIntent = null;
+        activeRequestToken = null;
+        log(reason);
+        scan();
+    }
+    private final Runnable refreshLease = new Runnable() {
+        @Override public void run() {
+            if (destroyed) return;
+            if (OPEN_LEASE.busy()) handler.postDelayed(this, 500);
+            else { report.setText(history); scan(); }
+        }
+    };
+    private static final long START = SystemClock.elapsedRealtime();
+    private static String history = "";
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            if (!permissionAction.equals(intent.getAction()) || !requesting) return;
+            if (!permissionAction.equals(intent.getAction()) || !requesting || !ProbePolicy.matchesToken(activeRequestToken, intent.getStringExtra("requestToken"))) return;
             requesting = false;
+            handler.removeCallbacks(permissionTimeout);
             if (permissionIntent != null) permissionIntent.cancel();
             permissionIntent = null;
+            activeRequestToken = null;
             log("PERMISSION_CALLBACK recheck current enumeration");
             scan();
         }
@@ -46,8 +83,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        start = SystemClock.elapsedRealtime();
-        usb = (UsbManager) getSystemService(Context.USB_SERVICE);
+        usb = (UsbManager) getApplicationContext().getSystemService(Context.USB_SERVICE);
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
@@ -64,7 +100,7 @@ public final class MainActivity extends Activity {
         open = button(layout, "3 — فتح وإغلاق القناة / Open-close", () -> probe());
         button(layout, "4 — نسخ التقرير / Copy report", () -> {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("DRIVELINK USB probe", report.getText()));
+            if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("DRIVELINK USB probe", history));
         });
         report = new TextView(this);
         report.setTextIsSelectable(true);
@@ -77,7 +113,12 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(receiver, filter);
         registered = true;
-        log("SCHEMA=1 PROBE=0.1 ANDROID_API=" + Build.VERSION.SDK_INT
+        IntentFilter detachFilter = new IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(detachReceiver, detachFilter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(detachReceiver, detachFilter);
+        detachRegistered = true;
+        report.setText(history);
+        log("ACTIVITY_CREATED SCHEMA=1 PROBE=0.1 ANDROID_API=" + Build.VERSION.SDK_INT
             + " PHONE=" + ProbePolicy.clean(Build.MANUFACTURER) + "/" + ProbePolicy.clean(Build.MODEL));
         log("USB_ACCESSORY_FEATURE=" + getPackageManager().hasSystemFeature(PackageManager.FEATURE_USB_ACCESSORY));
         scan();
@@ -92,9 +133,11 @@ public final class MainActivity extends Activity {
         return b;
     }
     private void log(String message) {
-        String prior = report.getText().toString();
-        if (prior.length() > 12000) prior = prior.substring(prior.length() - 10000);
-        report.setText(prior + "[" + (SystemClock.elapsedRealtime()-start) + " ms] " + message + "\n");
+        appendHistory(message);
+        if (!destroyed) report.setText(history);
+    }
+    private static void appendHistory(String message) {
+        history = ProbePolicy.appendReport(history, "[" + (SystemClock.elapsedRealtime()-START) + " ms] " + message);
     }
     private UsbAccessory[] accessories() {
         if (usb == null) return null;
@@ -124,24 +167,29 @@ public final class MainActivity extends Activity {
             log("ACCESSORY[" + i + "] manufacturer=" + ProbePolicy.clean(a.getManufacturer())
                 + " model=" + ProbePolicy.clean(a.getModel()) + " version=" + ProbePolicy.clean(a.getVersion()));
         }
-        permission.setEnabled(!requesting && !opening && item != null && !granted);
-        open.setEnabled(ProbePolicy.mayOpen(count, granted, requesting || opening));
+        handler.removeCallbacks(refreshLease);
+        if (OPEN_LEASE.busy() && !opening) handler.postDelayed(refreshLease, 500);
+        permission.setEnabled(!requesting && !opening && !OPEN_LEASE.busy() && item != null && !granted);
+        open.setEnabled(ProbePolicy.mayOpen(count, granted, requesting || opening || OPEN_LEASE.busy()));
     }
     private void request() {
-        if (requesting || opening) return;
+        if (requesting || opening || OPEN_LEASE.busy()) return;
         UsbAccessory item = single(accessories());
         if (item == null || allowed(item)) { scan(); return; }
         try {
             requesting = true;
-            Intent intent = new Intent(permissionAction).setPackage(getPackageName());
-            permissionIntent = PendingIntent.getBroadcast(this, 0, intent,
+            activeRequestToken = UUID.randomUUID().toString();
+            Intent intent = new Intent(permissionAction).setPackage(getPackageName()).putExtra("requestToken", activeRequestToken);
+            permissionIntent = PendingIntent.getBroadcast(this, ++requestSequence, intent,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_ONE_SHOT);
             log("PERMISSION_REQUEST");
             usb.requestPermission(item, permissionIntent);
+            handler.postDelayed(permissionTimeout, 30000);
         } catch (RuntimeException e) {
             requesting = false;
             if (permissionIntent != null) permissionIntent.cancel();
             permissionIntent = null;
+            activeRequestToken = null;
             log("PERMISSION_REQUEST_ERROR=" + e.getClass().getSimpleName());
         }
         scan();
@@ -150,42 +198,74 @@ public final class MainActivity extends Activity {
         if (opening || requesting) return;
         UsbAccessory[] items = accessories();
         final UsbAccessory selected = single(items);
-        if (!ProbePolicy.mayOpen(items == null ? -1 : items.length,
-                selected != null && allowed(selected), requesting || opening)) { scan(); return; }
+        if (!ProbePolicy.mayOpen(items == null ? -1 : items.length, selected != null && allowed(selected), requesting || opening || OPEN_LEASE.busy())) { scan(); return; }
+        final Object lease = new Object();
+        if (!OPEN_LEASE.acquire(lease)) { scan(); return; }
         opening = true;
+        handler.postDelayed(openTimeout, 10000);
         log("OPEN_ATTEMPT manual; no protocol I/O");
         scan();
-        worker.execute(() -> {
-            String outcome;
+        try {
+            submitOpen(usb, selected, lease, new WeakReference<>(this));
+        } catch (RejectedExecutionException e) {
+            opening = false;
+            handler.removeCallbacks(openTimeout);
+            OPEN_LEASE.release(lease);
+            log("OPEN_WORKER_REJECTED");
+            if (!destroyed) scan();
+        }
+    }
+    // Static worker captures only application service, accessory, lease and weak UI reference.
+    private static void submitOpen(UsbManager manager, UsbAccessory selected, Object lease,
+                                   WeakReference<MainActivity> owner) {
+        WORKER.execute(() -> {
+            String outcome = "OPEN_WORKER_ABORTED";
             long t = SystemClock.elapsedRealtime();
             try {
-                UsbAccessory[] current = usb.getAccessoryList();
-                if (current == null || current.length != 1 || !selected.equals(current[0]) || !usb.hasPermission(selected)) {
+                UsbAccessory[] current = manager.getAccessoryList();
+                if (current == null || current.length != 1 || !selected.equals(current[0]) || !manager.hasPermission(selected)) {
                     outcome = "OPEN_ABORT accessory/permission changed";
                 } else {
-                    try (ParcelFileDescriptor fd = usb.openAccessory(selected)) {
+                    try (ParcelFileDescriptor fd = manager.openAccessory(selected)) {
                         outcome = fd == null ? "OPEN_NULL" : "OPEN_DESCRIPTOR_ACQUIRED";
                     }
                     if ("OPEN_DESCRIPTOR_ACQUIRED".equals(outcome)) outcome = "OPEN_DESCRIPTOR_ACQUIRED_AND_CLOSED";
                 }
             } catch (Exception e) {
                 outcome = "OPEN_OR_CLOSE_ERROR=" + e.getClass().getSimpleName();
+            } finally {
+                final String result = outcome + " elapsed_ms=" + (SystemClock.elapsedRealtime()-t);
+                if (!MAIN.post(() -> completeOpen(owner, lease, result))) {
+                    OPEN_LEASE.release(lease);
+                }
             }
-            final String result = outcome + " elapsed_ms=" + (SystemClock.elapsedRealtime()-t);
-            runOnUiThread(() -> {
-                if (destroyed) return;
-                opening = false;
-                log(result);
-                log("PROTOCOL_HANDSHAKE=NOT_TESTED DISPLAY=NOT_TESTED");
-                scan();
-            });
         });
+    }
+    private static void completeOpen(WeakReference<MainActivity> owner, Object lease, String result) {
+        MainActivity activity = owner.get();
+        try {
+            appendHistory(result);
+            appendHistory("PROTOCOL_HANDSHAKE=NOT_TESTED DISPLAY=NOT_TESTED");
+        } finally {
+            if (activity != null) {
+                activity.opening = false;
+                activity.handler.removeCallbacks(activity.openTimeout);
+            }
+            OPEN_LEASE.release(lease);
+        }
+        if (activity != null && !activity.destroyed) activity.scan();
     }
     @Override protected void onDestroy() {
         destroyed = true;
+        if (requesting) log("PERMISSION_CANCELLED activity destroyed");
+        requesting = false;
+        activeRequestToken = null;
         if (permissionIntent != null) permissionIntent.cancel();
+        permissionIntent = null;
+        handler.removeCallbacksAndMessages(null);
         if (registered) unregisterReceiver(receiver);
-        worker.shutdownNow();
+        if (detachRegistered) unregisterReceiver(detachReceiver);
+        // Process worker owns outstanding descriptor cleanup; no Activity shutdown.
         super.onDestroy();
     }
 }

@@ -8,34 +8,36 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - run: python3 -W error -m unittest discover -s android -p 'test_verify_variants.py' -v
       - name: Select JDK 17
         run: |
+          set -euo pipefail
           test -x "$JAVA_HOME_17_X64/bin/java"
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+      - run: python3 -W error -m unittest discover -s android/tests -v
       - run: bash feasibility/usb-probe/setup-sdk.sh
       - name: Obtain Gradle 8.10.2
         run: |
           set -euo pipefail
           curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.10.2-bin.zip -o "$RUNNER_TEMP/gradle.zip"
-          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.10.2-bin.zip.sha256 -o "$RUNNER_TEMP/gradle.sha"
-          echo "$(cat "$RUNNER_TEMP/gradle.sha")  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
+          echo "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-8.10.2/bin" >> "$GITHUB_PATH"
       - run: gradle -p android --no-daemon --stacktrace :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
-      - run: python3 -m unittest discover -s android/tests -v
-      - run: python3 android/verify_variants.py
+      - run: python3 -W error android/verify_variants.py
       - run: |
+          set -euo pipefail
           for f in lab road; do
             "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose "android/app/build/outputs/apk/$f/debug/app-$f-debug.apk"
           done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: drivelink-foundation-lab
           path: android/app/build/outputs/apk/lab/debug/app-lab-debug.apk

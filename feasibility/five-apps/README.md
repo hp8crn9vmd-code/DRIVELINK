@@ -9,3 +9,14 @@ Proposed Android TextToSpeech and SpeechRecognizer adapter; Google Assistant int
 
 ## LAB / ROAD separation (owner approved)
 LAB is a host-only simulation returning a simulated outcome; no actual app launch, USB, media or Android adapter. ROAD policy remains unchanged. LAB must not be packaged into a future ROAD APK; build-time exclusion and artifact inspection are mandatory future gates. No runtime switch to LAB in ROAD. Current Python separation is not proof of Android build isolation.
+
+
+## Host model implementation review
+- DiscoveryReport distinguishes unknown, unsupported and supported installation/action evidence; immutable session generation, no Android package query, package identity or version verification, no same-session inventory revision.
+- LaunchEngine issues one pending identity-bound request; completion is a synthetic caller report, not actual Android launch. No dispatch timeout or asynchronous cancellation adapter.
+- AppLifecycle tracks one logical foreground owner, not Android process ownership or measured resource use.
+- RecoveryBridge derives display permission from the current OEM media ticket, invalidates pending requests on grant replacement or detach, and rechecks policy before requesting a saved app. Caller must serialize events and synchronize on every OEM change; no continuous runtime revocation. Checkpoint is memory-only and same-session; app identity only, no playback position or navigation restoration. A failed switch does not prove the previous Android app stopped.
+- CI: Ubuntu 24.04, pinned checkout, Python warnings treated as errors. Integration runs when either OEM or negotiation dependencies change.
+- Verified baseline at 4a1da75a539529355f78df87899804ea443c4f95: Five app feasibility #32 (46670718869), 58 tests passed, Python 3.12.3; Source audit #355 (46670718992), 86 tests passed and remote verification succeeded.
+- Four additional integration tests at 0effc44fb4c45f0ea4b41e906a8094ed68b38987 await CI evidence. No physical gate approval; draft PR remains unmerged. D02-07 remains NOT RUN.
+- Source audit uses read-only workflow authentication for pinned API endpoints, rejects redirects and retries transient 500/502/503/504 at most twice. Persistent errors remain failures; no guarantee against future rate limits.
