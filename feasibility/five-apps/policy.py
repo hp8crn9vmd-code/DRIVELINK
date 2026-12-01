@@ -113,3 +113,60 @@ class DiscoveryReport:
         if "installed" in conditions or "resolved" in conditions:
             raise ValueError("discovery evidence cannot be overridden")
         return evaluate(app,action,installed=True,resolved=True,**conditions)
+
+
+@dataclass(frozen=True)
+class LaunchRequest:
+    generation:int
+    serial:int
+    app:App
+    action:Action
+
+class LaunchEngine:
+    """Serialized host-only request lifecycle; no Android dispatch."""
+    def __init__(self):
+        self.report=None
+        self.generation=0
+        self.serial=0
+        self.pending=None
+
+    def attach(self,report):
+        if type(report) is not DiscoveryReport or report.generation<=self.generation:
+            return False
+        self.report=report
+        self.generation=report.generation
+        self.pending=None
+        return True
+
+    def detach(self,generation):
+        if type(generation) is not int or generation!=self.generation or self.report is None:
+            return False
+        self.report=None
+        self.pending=None
+        return True
+
+    def request(self,generation,app,action,**conditions):
+        if self.report is None:
+            return "unavailable",None
+        result=self.report.evaluate(generation,app,action,**conditions)
+        if result!="eligible_for_attempt":
+            return result,None
+        if self.pending is not None:
+            return "busy",None
+        if self.serial>=2**63-1:
+            return "exhausted",None
+        self.serial+=1
+        self.pending=LaunchRequest(generation,self.serial,app,action)
+        return result,self.pending
+
+    def complete(self,request,*,launched):
+        if request is None or request is not self.pending or type(launched) is not bool:
+            return "stale"
+        self.pending=None
+        return "reported_launched" if launched else "launch_failed"
+
+    def cancel(self,request):
+        if request is None or request is not self.pending:
+            return False
+        self.pending=None
+        return True
