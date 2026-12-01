@@ -1,6 +1,8 @@
 """Authenticated public pinned GitHub API requests; never follow redirects."""
 import os
 import re
+import time
+from urllib.error import HTTPError
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 class NoRedirect(HTTPRedirectHandler):
@@ -17,4 +19,12 @@ def public_request(url):
     return Request(url,headers=headers)
 
 def open_pinned(request,timeout=20):
-    return build_opener(NoRedirect()).open(request,timeout=timeout)
+    opener=build_opener(NoRedirect())
+    for attempt in range(3):
+        try:
+            return opener.open(request,timeout=timeout)
+        except HTTPError as error:
+            if error.code not in (500,502,503,504) or attempt==2:
+                raise
+            error.close()
+            time.sleep(2**attempt)
