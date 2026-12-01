@@ -66,7 +66,7 @@ with sync_playwright() as p:
     with page.expect_download() as draft:
         page.get_by_text('تصدير المسودة غير المحفوظة',exact=True).click()
     assert len(json.loads(Path(draft.value.path()).read_bytes())['tests'])==count+1
-    page.evaluate('Storage.prototype.setItem=window.originalSetItem')
+    page.evaluate('()=>{Storage.prototype.setItem=window.originalSetItem;delete window.originalSetItem;}')
     page.reload()
     assert page.evaluate('state.tests.length')==count
     assert page.evaluate('localStorage.getItem(KEY)')==before
