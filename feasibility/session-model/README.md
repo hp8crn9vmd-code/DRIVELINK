@@ -20,3 +20,11 @@ The single-thread model exercises fragmented/coalesced byte handling, bounded le
 
 ## D02-03 deferred gate
 After D02-01 and D02-02 hardware prerequisites, use documented authorized receiver interface, actual receiver identity/firmware, permission and supported negotiation; capture redacted evidence of successful version/capability exchange and valid authorized session. If authentication/authorization is required and cannot be satisfied legitimately, stop. Do not send synthetic DLS1 bytes to any real device. No progress credit until physical acceptance. Full phase 02 remains blocked.
+
+## Offline verification record — 2026-12-01
+- PR #11 synchronized with 02.02 via b22f69808f8f263a1df07d8a5203c6289d8c9d42.
+- Terminal state/reason preserved; invalid and stale generations ignored; partial preauthorization input blocks authorization.
+- Decoder compacts once per chunk, retires on EOF/termination, discards partial data, and is replaced on attach.
+- Verified head 023973ed8884823ae5d38209ae5419cc06b225a6, synthetic merge b389aaf: session run #17 (46664625149) passed 51 tests; source audit #249 (46664625315) succeeded. Includes 500 reconnect cycles, 5000 seeded valid frames, 1000 malformed headers, 264 truncated frames, 25 state/message combinations and 15 deadline cases.
+- CI follow-up 9fed5ba009a3bc0925b35c4491ffa9e19280bf73 pins Ubuntu 24.04 runner family and checkout Node24 commit, logs Python version and treats Python warnings as errors. Exact runner image and Python patch version are not pinned. Follow-up run pending verification at time of writing.
+- No performance benchmark, concurrency proof, actual USB session or CarLife compatibility established. D02-03 remains deferred; approved progress 8/160 (5%). Do not merge or mark physical gate passed.

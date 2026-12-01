@@ -10,10 +10,27 @@ import zipfile
 from pathlib import Path
 
 OWN = "Lcom/drivelink/usbprobe/"
-ALLOWED = (OWN, "Landroid/", "Ljava/", "Ljavax/", "Ldalvik/annotation/")
+ALLOWED = (OWN, "Landroid/app/", "Landroid/content/", "Landroid/hardware/usb/",
+           "Landroid/os/", "Landroid/view/", "Landroid/widget/", "Landroid/util/",
+           "Landroid/text/", "Ljava/lang/", "Ljava/util/", "Ljava/io/",
+           "Ldalvik/annotation/")
+# Explicitly disallow indirect execution and dynamic loading entry points.
+FORBIDDEN_METHODS = {
+    ("Ljava/lang/Class;", "forName"),
+    ("Ljava/lang/Class;", "getMethod"),
+    ("Ljava/lang/Class;", "getDeclaredMethod"),
+    ("Ljava/lang/Class;", "newInstance"),
+    ("Ljava/lang/System;", "load"),
+    ("Ljava/lang/System;", "loadLibrary"),
+    ("Landroid/content/Context;", "startService"),
+    ("Landroid/content/Context;", "bindService"),
+}
 FORBIDDEN = ("Landroid/net/", "Ljava/net/", "Ljavax/net/", "Landroid/bluetooth/",
              "Landroid/webkit/", "Landroid/accessibilityservice/", "Ldalvik/system/",
              "Ljava/lang/reflect/", "Ljava/lang/Runtime;", "Ljava/lang/Process",
+             "Ljava/lang/ClassLoader;", "Ljava/io/File", "Ljava/io/RandomAccessFile;",
+             "Landroid/app/DownloadManager", "Landroid/content/ContentResolver;",
+             "Landroid/content/pm/PackageInstaller", "Landroid/os/ServiceManager;",
              "Landroid/os/Debug;", "Landroid/os/Process;")
 USB = "Landroid/hardware/usb/UsbManager;"
 REQUIRED = {"getAccessoryList", "hasPermission", "requestPermission", "openAccessory"}
@@ -41,6 +58,7 @@ def inspect_types(types, definitions, methods):
     require(OWN+"MainActivity;" in definitions and OWN+"ProbePolicy;" in definitions,
             "Missing application classes")
     require(all(t.startswith(OWN) for t in definitions), "Bundled external classes")
+    require(not (set(methods) & FORBIDDEN_METHODS), "Forbidden method reference")
     require(REQUIRED <= {name for owner,name in methods if owner == USB},
             "Missing direct USB method reference")
 
@@ -93,8 +111,41 @@ def inspect_manifest(permissions, xmltree):
     tags = re.findall(r"^\s*E:\s+([\w-]+)", xmltree, re.M)
     expected = ["manifest","uses-sdk","uses-feature","application","activity","intent-filter","action","category"]
     require(sorted(tags)==sorted(expected), "Unexpected manifest component or capability: "+repr(tags))
-    require("android.hardware.usb.accessory" in xmltree and "android.intent.action.MAIN" in xmltree
-            and "android.intent.category.LAUNCHER" in xmltree, "Missing expected manifest attributes")
+    # Bind attributes to their owning element, not arbitrary strings in the dump.
+    nodes = {}
+    current = None
+    for line in xmltree.splitlines():
+        element = re.match(r"^\s*E:\s+([\w-]+)", line)
+        if element:
+            current = element.group(1)
+            nodes[current] = {}
+        line = line.replace("A: http://schemas.android.com/apk/res/android:", "A: android:", 1)
+        attr = re.match(r"^\s*A:\s+([\w:-]+)\s*(?:\(0x[0-9a-fA-F]+\))?\s*=\s*(.*)$", line)
+        if attr and current:
+            key, value = attr.groups()
+            require(key not in nodes[current], "Duplicate manifest attribute")
+            nodes[current][key] = value.strip()
+    def attr_is(tag, key, values):
+        value = nodes.get(tag, {}).get(key, "")
+        # aapt2 may append a Raw string representation.
+        value = re.sub(r"\s*\(Raw:.*$", "", value).strip()
+        require(value in values, "Unexpected manifest attribute: " + tag + "/" + key + " actual=" + repr(value))
+    attr_is("manifest", "package", {'"com.drivelink.usbprobe"'})
+    attr_is("activity", "android:name", {'".MainActivity"', '"com.drivelink.usbprobe.MainActivity"'})
+    attr_is("activity", "android:exported", {"(type 0x12)0xffffffff", "true"})
+    attr_is("application", "android:allowBackup", {"(type 0x12)0x0", "false"})
+    attr_is("uses-sdk", "android:minSdkVersion", {"(type 0x10)0x1d", "29"})
+    attr_is("uses-sdk", "android:targetSdkVersion", {"(type 0x10)0x23", "35"})
+    attr_is("uses-feature", "android:name", {'"android.hardware.usb.accessory"'})
+    attr_is("uses-feature", "android:required", {"(type 0x12)0x0", "false"})
+    attr_is("action", "android:name", {'"android.intent.action.MAIN"'})
+    attr_is("category", "android:name", {'"android.intent.category.LAUNCHER"'})
+    for tag, keys in {
+        "application": {"android:label", "android:allowBackup", "android:theme"},
+        "activity": {"android:name", "android:exported"},
+        "intent-filter": set(),
+    }.items():
+        require(set(nodes[tag]) <= keys, "Unexpected component attribute: " + tag)
 
 def main():
     p = argparse.ArgumentParser()
@@ -107,7 +158,12 @@ def main():
         counts = inspect_dex(z.read("classes.dex"))
     def dump(*args):
         return subprocess.check_output([a.aapt2,"dump",*args,str(a.apk)],text=True,timeout=30)
-    inspect_manifest(dump("permissions"),dump("xmltree","--file","AndroidManifest.xml"))
+    xmltree = dump("xmltree","--file","AndroidManifest.xml")
+    try:
+        inspect_manifest(dump("permissions"), xmltree)
+    except ValueError:
+        print("Binary manifest diagnostic:\\n" + xmltree, flush=True)
+        raise
     print("APK independence static gate: PASS")
     print("DEX type references:",counts[0],"local class definitions:",counts[1])
     print("Zero declared permissions; only launcher activity; no external bundled classes/native libraries.")
