@@ -11,9 +11,9 @@ internal class UsbController(capacity: Int = 65536) {
     val queued get() = transport.queued
     fun scan(sequence: Long, candidates: List<Candidate>, now: Long = sequence): DiscoveryResult {
         val old = snapshot
-        if (now < retryClock || now > Long.MAX_VALUE-1000) return DiscoveryResult.INVALID
-        val result = discovery.scan(sequence,candidates)
-        if (result != DiscoveryResult.STALE) retryClock = now
+        val validTime = now >= retryClock && now <= Long.MAX_VALUE-1000
+        val result = if (validTime) discovery.scan(sequence,candidates) else discovery.invalidate(sequence)
+        if (validTime && result != DiscoveryResult.STALE && sequence != Long.MAX_VALUE) retryClock = now
         if (result != DiscoveryResult.STALE && result != DiscoveryResult.DUPLICATE) {
             retry.detach(old.generation)
             permission.detach(old.generation)
@@ -40,9 +40,10 @@ internal class UsbController(capacity: Int = 65536) {
     }
     private var retryClock = 0L
     fun transportFault(g: Long,t: Long,now: Long,cause: RetryCause): RetryTicket? {
-        if (!matches(g,t) || (snapshot.phase != UsbPhase.OPEN && snapshot.phase != UsbPhase.FAULT) ||
-            now < retryClock || now > Long.MAX_VALUE-1000) return null
-        retryClock=now
+        if (!matches(g,t) || (snapshot.phase != UsbPhase.OPEN && snapshot.phase != UsbPhase.FAULT)) return null
+        val retryable = cause == RetryCause.TIMEOUT || cause == RetryCause.TRANSPORT
+        if (retryable && now < retryClock) return null
+        if (retryable) retryClock=now
         if (snapshot.phase==UsbPhase.OPEN) {
             check(transport.close(g)==TransferStatus.OK)
             permission.detach(g)
@@ -53,11 +54,12 @@ internal class UsbController(capacity: Int = 65536) {
     fun retryConnection(ticket: RetryTicket,now: Long,observed: Candidate,consent: Boolean,grant: Boolean): UsbResult {
         val g=snapshot.generation
         if (ticket.generation!=g || snapshot.phase!=UsbPhase.FAULT ||
-            observed!=discovery.selected || now<retryClock) return UsbResult.STALE
+            observed!=discovery.selected) return UsbResult.STALE
         if (!consent || !grant) {
             retry.detach(g)
             return UsbResult.UNAVAILABLE
         }
+        if (now<retryClock) return UsbResult.STALE
         val next=retry.consume(ticket,now) ?: return UsbResult.UNAVAILABLE
         retryClock=now
         check(discovery.restart(g,next)==UsbResult.ACCEPTED)
@@ -66,7 +68,7 @@ internal class UsbController(capacity: Int = 65536) {
     }
     private fun apply(g: Long,s: PermissionStatus) {
         if (s==PermissionStatus.GRANTED) check(lifecycle.permission(g,true)==UsbResult.ACCEPTED)
-        if (s==PermissionStatus.DENIED || s==PermissionStatus.EXPIRED) {
+        if (s==PermissionStatus.DENIED || s==PermissionStatus.EXPIRED || s==PermissionStatus.BLOCKED) {
             retry.detach(g)
             check(lifecycle.permission(g,false)==UsbResult.ACCEPTED)
         }

@@ -22,20 +22,22 @@ internal class UsbPermission {
     }
     private fun current(g: Long,t: Long) = token > 0 && g == generation && t == token
     private fun time(now: Long): Boolean {
-        if (now < clock || now > Long.MAX_VALUE - 30000) return false
+        if (now < clock) return false
         clock = now
         return true
     }
     fun begin(g: Long,t: Long,now: Long,consent: Boolean,platformGranted: Boolean): PermissionDecision {
         if (!current(g,t)) return PermissionDecision(PermissionStatus.STALE)
         if (!time(now)) return PermissionDecision(PermissionStatus.INVALID)
-        if (blocked || !consent) return PermissionDecision(PermissionStatus.BLOCKED)
+        if (!consent) { pending = null; blocked = true; return PermissionDecision(PermissionStatus.BLOCKED) }
+        if (blocked) return PermissionDecision(PermissionStatus.BLOCKED)
         pending?.let {
             if (now >= it.expires) { pending = null; blocked = true; return PermissionDecision(PermissionStatus.EXPIRED) }
             return PermissionDecision(PermissionStatus.PENDING,it)
         }
         if (platformGranted) return PermissionDecision(PermissionStatus.GRANTED)
-        if (serial == Long.MAX_VALUE) return PermissionDecision(PermissionStatus.BLOCKED)
+        if (serial == Long.MAX_VALUE) { blocked = true; return PermissionDecision(PermissionStatus.BLOCKED) }
+        if (now > Long.MAX_VALUE - 30000) { blocked = true; return PermissionDecision(PermissionStatus.BLOCKED) }
         val ticket = PermissionTicket(g,t,++serial,now+30000)
         pending = ticket
         return PermissionDecision(PermissionStatus.REQUEST,ticket)

@@ -48,4 +48,28 @@ class UsbOptimizationTest {
         println("LAB FIFO bytes=40960000 elapsed_ns="+(System.nanoTime()-start))
         assertEquals(0,q.queued)
     }
+    @Test fun staleScanCannotAdvanceClock() {
+        val c=UsbController(); c.scan(2,listOf(a),0); open(c,1,0)
+        assertEquals(DiscoveryResult.STALE,c.scan(1,listOf(a),10000))
+        assertEquals(250L,c.transportFault(1,7,0,RetryCause.TIMEOUT)!!.due)
+    }
+    @Test fun terminalFaultWithRegressedClockCancelsRetry() {
+        val c=UsbController(); c.scan(1,listOf(a),10); open(c,1,10)
+        val t=c.transportFault(1,7,11,RetryCause.TIMEOUT)!!
+        assertNull(c.transportFault(1,7,0,RetryCause.REVOKED))
+        assertEquals(UsbResult.UNAVAILABLE,c.retryConnection(t,t.due,a,true,true))
+    }
+    @Test fun terminalFaultClearsOpenBufferDespiteClock() {
+        val c=UsbController(); c.scan(1,listOf(a),10); open(c,1,10)
+        c.offer(1,7,true,true,byteArrayOf(1))
+        assertNull(c.transportFault(1,7,0,RetryCause.REVOKED))
+        assertEquals(0,c.queued)
+        assertEquals(UsbPhase.FAULT,c.snapshot.phase)
+    }
+    @Test fun revokedRetryWithRegressedClockCancels() {
+        val c=UsbController(); c.scan(1,listOf(a),10); open(c,1,10)
+        val t=c.transportFault(1,7,11,RetryCause.TIMEOUT)!!
+        assertEquals(UsbResult.UNAVAILABLE,c.retryConnection(t,0,a,false,true))
+        assertEquals(UsbResult.UNAVAILABLE,c.retryConnection(t,t.due,a,true,true))
+    }
 }

@@ -58,4 +58,20 @@ class UsbControllerTest {
             assertEquals(0,c.queued)
         }
     }
+    @Test fun exhaustionClearsOpenBuffer() {
+        val c=UsbController(8); ready(c,1,1)
+        c.offer(1,7,true,true,byteArrayOf(1))
+        assertEquals(DiscoveryResult.EXHAUSTED,c.scan(Long.MAX_VALUE,listOf(a)))
+        assertEquals(0,c.queued)
+        assertEquals(UsbPhase.IDLE,c.snapshot.phase)
+        assertEquals(TransferStatus.STALE,c.offer(1,7,true,true,byteArrayOf(2)).status)
+    }
+    @Test fun withdrawnConsentFaultsPendingSession() {
+        val c=UsbController(); c.scan(1,listOf(a))
+        val t=c.authorize(1,7,1,true,false).ticket!!
+        assertEquals(PermissionStatus.BLOCKED,c.authorize(1,7,2,false,false).status)
+        assertEquals(UsbPhase.FAULT,c.snapshot.phase)
+        assertEquals(PermissionStatus.STALE,c.complete(t,3,true,true))
+        assertEquals(UsbResult.UNAVAILABLE,c.open(1,7,true,true,true))
+    }
 }

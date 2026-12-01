@@ -70,4 +70,35 @@ class UsbTransportTest {
             assertEquals(ref.size,q.queued)
         }
     }
+    @Test fun fullPreservesBytesAndOrder() {
+        val q=UsbTransport(3); q.start(1)
+        q.offer(1,byteArrayOf(4,5),0,2)
+        assertEquals(Transfer(TransferStatus.FULL),q.offer(1,byteArrayOf(8,9),0,2))
+        val out=ByteArray(3){99}
+        assertEquals(Transfer(TransferStatus.OK,2),q.drain(1,out,0,3))
+        assertArrayEquals(byteArrayOf(4,5,99),out)
+    }
+    @Test fun staleDrainCannotMutateDestination() {
+        val q=UsbTransport(3); q.start(1); q.close(1); q.start(2)
+        q.offer(2,byteArrayOf(7),0,1)
+        val out=byteArrayOf(99)
+        assertEquals(Transfer(TransferStatus.STALE),q.drain(1,out,0,1))
+        assertArrayEquals(byteArrayOf(99),out)
+        assertEquals(1,q.queued)
+    }
+    @Test fun maximumGenerationCannotWrap() {
+        val q=UsbTransport(1)
+        assertEquals(TransferStatus.OK,q.start(Long.MAX_VALUE))
+        assertEquals(TransferStatus.OK,q.close(Long.MAX_VALUE))
+        for (g in listOf(Long.MIN_VALUE,0L,1L,Long.MAX_VALUE))
+            assertEquals(TransferStatus.STALE,q.start(g))
+        assertEquals(0,q.queued)
+    }
+    @Test fun zeroLengthAtEndOfArray() {
+        val q=UsbTransport(1); q.start(1)
+        val a=byteArrayOf(5)
+        assertEquals(Transfer(TransferStatus.OK),q.offer(1,a,1,0))
+        assertEquals(Transfer(TransferStatus.OK),q.drain(1,a,1,0))
+        assertArrayEquals(byteArrayOf(5),a)
+    }
 }

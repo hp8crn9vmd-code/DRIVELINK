@@ -1,0 +1,21 @@
+name: Central recovery
+on:
+  push:
+    paths:
+      - 'architecture/**'
+      - '.github/workflows/central-recovery.yml'
+  pull_request:
+    paths:
+      - 'architecture/**'
+      - '.github/workflows/central-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: PYTHONPATH=architecture/contracts:architecture/state:architecture/events:architecture/recovery python3 -W error -m unittest discover -s architecture/tests -p 'test_recovery.py' -v

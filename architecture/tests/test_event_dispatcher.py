@@ -59,3 +59,38 @@ class DispatcherTests(unittest.TestCase):
         self.assertEqual(len(self.d.pending),2)
         self.send(Signal.DETACH)
         self.assertEqual(len(self.d.pending),0)
+    def test_blocked_readiness(self):
+        self.send(Signal.OEM_INTERRUPT)
+        self.assertEqual(self.send(Signal.PROTOCOL_READY),Error.UNAVAILABLE)
+        self.assertEqual(len(self.d.pending),0)
+        self.assertEqual(self.send(Signal.OEM_INTERRUPT),Error.UNAVAILABLE)
+        self.assertEqual(self.d.model.state.phase,Phase.FAULT)
+        self.assertEqual(self.send(Signal.DISPLAY_READY),Error.UNAVAILABLE)
+        self.assertEqual(len(self.d.pending),0)
+        self.assertIsNone(self.send(Signal.DETACH))
+    def test_sequence_exhaustion_critical(self):
+        from dataclasses import replace
+        self.send(Signal.PROTOCOL_READY)
+        self.d.step()
+        self.send(Signal.DISPLAY_READY)
+        self.d.step()
+        self.d.model._state=replace(self.d.model.state,sequence=2**63-1)
+        self.assertEqual(self.send(Signal.OEM_INTERRUPT),Error.OVERFLOW)
+        self.assertEqual(self.d.model.state.phase,Phase.FAULT)
+        self.assertFalse(self.d.model.state.protocol)
+        self.assertEqual(len(self.d.pending),0)
+        self.assertIsNone(self.d.attach(2))
+        self.assertEqual(self.d.model.state.phase,Phase.NEGOTIATING)
+    def test_sequence_exhaustion_queued(self):
+        from dataclasses import replace
+        self.send(Signal.PROTOCOL_READY)
+        self.d.model._state=replace(self.d.model.state,sequence=2**63-1)
+        self.assertEqual(self.d.step(),Error.OVERFLOW)
+        self.assertEqual(self.d.model.state.phase,Phase.FAULT)
+        self.assertEqual(len(self.d.pending),0)
+    def test_sequence_exhaustion_submission(self):
+        from dataclasses import replace
+        self.d.model._state=replace(self.d.model.state,sequence=2**63-1)
+        self.assertEqual(self.send(Signal.PROTOCOL_READY),Error.OVERFLOW)
+        self.assertEqual(self.d.model.state.phase,Phase.FAULT)
+        self.assertEqual(len(self.d.pending),0)

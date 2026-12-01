@@ -53,4 +53,24 @@ class UsbPermissionTest {
         assertEquals(PermissionStatus.BLOCKED,p.begin(1,7,0,false,true).status)
         assertFalse(p.mayOpen(1,7,false,true))
     }
+    @Test fun withdrawnConsentRevokesPending() {
+        val p=engine(); val t=p.begin(1,7,0,true,false).ticket!!
+        assertEquals(PermissionStatus.BLOCKED,p.begin(1,7,1,false,false).status)
+        assertEquals(PermissionStatus.STALE,p.complete(t,2,true,true))
+        assertFalse(p.mayOpen(1,7,true,true))
+        assertTrue(p.bind(2,7))
+        assertEquals(PermissionStatus.GRANTED,p.begin(2,7,3,true,true).status)
+    }
+    @Test fun expiryAtMaximumClock() {
+        val p=engine()
+        val t=p.begin(1,7,Long.MAX_VALUE-30000,true,false).ticket!!
+        assertEquals(Long.MAX_VALUE,t.expires)
+        assertEquals(PermissionStatus.EXPIRED,p.complete(t,Long.MAX_VALUE,true,true))
+        assertFalse(p.mayOpen(1,7,true,true))
+    }
+    @Test fun deadlineOverflowBlocksBinding() {
+        val p=engine()
+        assertEquals(PermissionStatus.BLOCKED,p.begin(1,7,Long.MAX_VALUE-1,true,false).status)
+        assertFalse(p.mayOpen(1,7,true,true))
+    }
 }

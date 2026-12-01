@@ -14,19 +14,23 @@ internal class UsbRetry {
         return true
     }
     fun fault(g: Long,now: Long,cause: RetryCause): RetryTicket? {
-        if(g!=generation || stopped || now<clock || now>Long.MAX_VALUE-1000) return null
-        clock=now
+        if(g!=generation || stopped) return null
+        // Terminal evidence revokes even when its timestamp is invalid.
         if(cause!=RetryCause.TIMEOUT && cause!=RetryCause.TRANSPORT) {
             pending=null; stopped=true; return null
         }
+        if(now<clock) return null
+        clock=now
         pending?.let { return it }
         if(attempt>=3 || generation==Long.MAX_VALUE) { stopped=true; return null }
-        val ticket=RetryTicket(g,attempt+1,now+(250L shl attempt))
+        val delay=250L shl attempt
+        if(now>Long.MAX_VALUE-delay) { pending=null; stopped=true; return null }
+        val ticket=RetryTicket(g,attempt+1,now+delay)
         pending=ticket
         return ticket
     }
     fun consume(ticket: RetryTicket,now: Long): Long? {
-        if(stopped || ticket!=pending || now<clock || now<ticket.due || now>Long.MAX_VALUE-1000) return null
+        if(stopped || ticket!=pending || now<clock || now<ticket.due ) return null
         clock=now; pending=null; attempt=ticket.attempt; generation++
         return generation
     }

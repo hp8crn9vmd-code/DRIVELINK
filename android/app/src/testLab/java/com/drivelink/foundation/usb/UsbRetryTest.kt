@@ -48,4 +48,23 @@ class UsbRetryTest {
         assertTrue(r.attach(Long.MAX_VALUE,0))
         assertNull(r.fault(Long.MAX_VALUE,0,RetryCause.TIMEOUT))
     }
+    @Test fun terminalWithRegressedClockRevokes() {
+        val r=UsbRetry(); r.attach(1,10)
+        val t=r.fault(1,11,RetryCause.TIMEOUT)!!
+        assertNull(r.fault(1,0,RetryCause.REVOKED))
+        assertNull(r.consume(t,t.due))
+    }
+    @Test fun terminalAtMaximumClockRevokes() {
+        val r=UsbRetry(); r.attach(1,0)
+        val t=r.fault(1,0,RetryCause.TIMEOUT)!!
+        assertNull(r.fault(1,Long.MAX_VALUE,RetryCause.DENIED))
+        assertNull(r.consume(t,t.due))
+    }
+    @Test fun exactDeadlineBoundary() {
+        val r=UsbRetry(); r.attach(1,0)
+        val t=r.fault(1,Long.MAX_VALUE-250,RetryCause.TIMEOUT)!!
+        assertEquals(Long.MAX_VALUE,t.due)
+        assertEquals(2L,r.consume(t,Long.MAX_VALUE))
+        assertNull(r.fault(2,Long.MAX_VALUE,RetryCause.TIMEOUT))
+    }
 }
