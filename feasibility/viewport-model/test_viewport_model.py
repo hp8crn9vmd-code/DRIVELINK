@@ -73,6 +73,36 @@ class GeometryTests(unittest.TestCase):
                 u,v=touch(l,x,y,1,1)
                 self.assertTrue(0<=u<s.w and 0<=v<s.h)
 
+    def test_standard_aspect_ratios(self):
+        for w,h in [(4,3),(5,4),(16,9),(16,10),(18,9),(195,100),(20,9),(21,9),(32,9),(1,1),(9,16)]:
+            for a,b in [(w,h),(h,w)]:
+                with self.subTest(ratio=(a,b)):
+                    canvas=Size(a*10,b*10)
+                    l=plan(evidence((canvas.w,canvas.h),[Rect(0,0,canvas.w,canvas.h)]),Size(a,b))
+                    self.assertEqual(l.content,l.viewport)
+                    self.assertEqual(l.scale,Fraction(10))
+    def test_integer_fit_matches_rational_reference(self):
+        rng=random.Random(240402)
+        for _ in range(2000):
+            w,h,a,b=[rng.randint(1,MAX_DIM) for _ in range(4)]
+            l=plan(evidence((w,h),[Rect(0,0,w,h)]),Size(a,b))
+            scale=min(Fraction(w,a),Fraction(h,b))
+            cw,ch=int(a*scale),int(b*scale)
+            if not cw or not ch:
+                self.assertIsNone(l)
+            else:
+                self.assertEqual(l.content,Rect((w-cw)//2,(h-ch)//2,cw,ch))
+                self.assertEqual(l.scale,scale)
+    def test_maximum_dimensions(self):
+        l=plan(evidence((MAX_DIM,MAX_DIM),[Rect(0,0,MAX_DIM,MAX_DIM)]),Size(MAX_DIM,MAX_DIM-1))
+        self.assertEqual(l.content,Rect(0,0,MAX_DIM,MAX_DIM-1))
+    def test_all_candidate_orders(self):
+        import itertools
+        regions=[Rect(0,0,300,100),Rect(0,100,200,200),Rect(200,100,100,200)]
+        for order in itertools.permutations(regions):
+            l=plan(evidence((300,300),order),Size(100,100))
+            self.assertEqual(l.viewport,regions[1])
+
 class TouchTests(unittest.TestCase):
     def layout(self,rotation=0):
         return plan(evidence((100,100),[Rect(10,20,60,60)]),Size(60,60),rotation)
