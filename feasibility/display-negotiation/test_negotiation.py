@@ -1,5 +1,6 @@
 import unittest
-from negotiation import Negotiator, Mode, State, Grant
+from negotiation import (Negotiator, Mode, State, Grant, Support, VideoProfile,
+                         ModeCapability, CapabilityReport, MAX_DIM, MAX_FPS, MAX_PROFILES)
 
 class Tests(unittest.TestCase):
     def setUp(self):
@@ -101,3 +102,67 @@ class Tests(unittest.TestCase):
             grant=self.n.grant
             self.assertTrue(self.n.ready(grant,t+5,geometry_ok=True,decoder_ok=True,touch_ok=True))
             self.assertTrue(self.n.allows_output(grant))
+
+
+class CapabilityTests(unittest.TestCase):
+    def setUp(self):
+        self.profile=VideoProfile(720,1280,30,0)
+        self.shared=ModeCapability(Mode.SHARED,Support.SUPPORTED,(self.profile,))
+    def test_missing_mode_unknown(self):
+        report=CapabilityReport(1,(self.shared,))
+        self.assertIs(report.status(Mode.FULL),Support.UNKNOWN)
+        self.assertEqual(report.profiles(Mode.FULL),())
+        self.assertEqual(report.supported_modes,frozenset({Mode.SHARED}))
+    def test_explicit_unsupported_distinct_from_unknown(self):
+        report=CapabilityReport(1,(ModeCapability(Mode.FULL,Support.UNSUPPORTED),))
+        self.assertIs(report.status(Mode.FULL),Support.UNSUPPORTED)
+        self.assertIs(report.status(Mode.SHARED),Support.UNKNOWN)
+    def test_profile_validation(self):
+        for args in [(0,1280,30,0),(720,MAX_DIM+1,30,0),(720,1280,0,0),
+                     (720,1280,MAX_FPS+1,0),(720,1280,30,45),(True,1280,30,0),
+                     (720,1280,30,False),(720,1280,30.0,0)]:
+            with self.subTest(args=args),self.assertRaises(ValueError):
+                VideoProfile(*args)
+    def test_contradictory_evidence_rejected(self):
+        for status,profiles in [(Support.UNKNOWN,(self.profile,)),
+                                (Support.UNSUPPORTED,(self.profile,)),
+                                (Support.SUPPORTED,()),
+                                (Support.SUPPORTED,(self.profile,self.profile)),
+                                (Support.SUPPORTED,[self.profile]),
+                                (Support.SUPPORTED,("fake",)),
+                                (Support.SUPPORTED,(self.profile,)*(MAX_PROFILES+1))]:
+            with self.subTest(status=status),self.assertRaises(ValueError):
+                ModeCapability(Mode.FULL,status,profiles)
+    def test_report_validation(self):
+        for generation,modes in [(True,(self.shared,)),(0,(self.shared,)),
+                                 (1,(self.shared,self.shared)),(1,[self.shared]),
+                                 (1,("fake",)),(2**63,(self.shared,))]:
+            with self.assertRaises(ValueError):
+                CapabilityReport(generation,modes)
+    def test_supported_shared_only(self):
+        n=Negotiator()
+        self.assertTrue(n.attach_capabilities(CapabilityReport(1,(self.shared,)),0))
+        self.assertIs(n.propose(1)[2],Mode.SHARED)
+        self.assertIs(n.capabilities.status(Mode.FULL),Support.UNKNOWN)
+    def test_advertised_full_is_not_output_permission(self):
+        n=Negotiator()
+        full=ModeCapability(Mode.FULL,Support.SUPPORTED,(self.profile,))
+        n.attach_capabilities(CapabilityReport(1,(full,self.shared)),0)
+        g,r,m=n.propose(1)
+        self.assertIs(m,Mode.FULL)
+        self.assertTrue(n.reply(g,r,m,1,2))
+        self.assertFalse(n.allows_output(n.grant))
+    def test_empty_report_no_request(self):
+        n=Negotiator()
+        n.attach_capabilities(CapabilityReport(1,()),0)
+        self.assertIsNone(n.propose(1))
+    def test_report_session_replacement(self):
+        n=Negotiator()
+        report=CapabilityReport(1,(self.shared,))
+        n.attach_capabilities(report,0)
+        self.assertFalse(n.attach_capabilities(CapabilityReport(1,()),1))
+        self.assertIs(n.capabilities,report)
+        self.assertTrue(n.attach_capabilities(CapabilityReport(2,()),2))
+        self.assertIsNone(n.propose(3))
+        self.assertTrue(n.detach(2,4))
+        self.assertIsNone(n.capabilities)
