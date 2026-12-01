@@ -22,3 +22,6 @@ Permission wait expires after 30 seconds; detach cancels pending request; unique
 
 ## Verified build evidence
 2026-12-01: PR run 46659544816, tested merge a578aba10f774e7e782326561bd97f20d018cea4 (head 5acc1c3b021702fb12d401ea03461976dd0aeced). Ubuntu 24.04.5, Java 17.0.21.1; 12 host assertions passed; APK compiled, signed (v3), alignment checked, SHA256SUMS generated; artifact 15494561487 uploaded. Source audit run 46659544892 passed. Node 20 action deprecation warnings remain; update only after upstream SHA and runtime review. No Android lifecycle or hardware acceptance claimed.
+
+## Node 24 migration evidence
+USB probe run 46659984544 passed all 12 host assertions, APK signature verification and artifact upload (15493098622), using checkout 3d3c42e5aac5ba805825da76410c181273ba90b1 and upload-artifact cf430e030ddbb5b0abf93d22962f4752f3646cd9. No Node 20 deprecation warning observed in that job. Source audit checkout migration committed separately at 7b6e6f0a821dc0da24b3351af833e46e2c62a9a3; validation pending. Other workflows not exhaustively inventoried.
