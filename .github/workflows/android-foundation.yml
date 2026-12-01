@@ -1,9 +1,10 @@
 name: Android foundation
 on:
   push:
-    paths: ['android/**', 'PHASE_03_ARCHITECTURE_REPORT.md', '.github/workflows/android-foundation.yml']
+    paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', 'PHASE_03_ARCHITECTURE_REPORT.md', 'PHASE_04_USB_REPORT.md', '.github/workflows/android-foundation.yml']
+  workflow_dispatch:
   pull_request:
-    paths: ['android/**', 'PHASE_03_ARCHITECTURE_REPORT.md', '.github/workflows/android-foundation.yml']
+    paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', 'PHASE_03_ARCHITECTURE_REPORT.md', 'PHASE_04_USB_REPORT.md', '.github/workflows/android-foundation.yml']
 permissions:
   contents: read
 jobs:
@@ -30,7 +31,25 @@ jobs:
           echo "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-8.10.2/bin" >> "$GITHUB_PATH"
-      - run: gradle -p android --no-daemon --stacktrace :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
+      - name: Verify committed dependency baseline
+        run: |
+          git ls-files --error-unmatch android/gradle/verification-metadata.xml
+          echo '23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f  android/gradle/verification-metadata.xml' | sha256sum -c -
+      - run: gradle -p android --no-daemon --stacktrace --dependency-verification strict :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
+      - name: Prove strict verification rejects altered checksums
+        run: |
+          set -euo pipefail
+          metadata=android/gradle/verification-metadata.xml
+          cp "$metadata" "$RUNNER_TEMP/verification-original.xml"
+          trap 'cp "$RUNNER_TEMP/verification-original.xml" "$metadata"' EXIT
+          python3 -c 'import pathlib,re; p=pathlib.Path("android/gradle/verification-metadata.xml"); s=p.read_text(); s,n=re.subn(r"(<sha256 value=\")[0-9a-f]{64}",lambda m:m[1]+"0"*64,s); assert n>0; p.write_text(s)'
+          if gradle -p android --no-daemon --dependency-verification strict :app:assembleLabDebug > "$RUNNER_TEMP/strict-negative.log" 2>&1; then
+            echo "ERROR: altered checksums accepted"
+            exit 1
+          fi
+          grep -qi 'dependency verification failed' "$RUNNER_TEMP/strict-negative.log"
+          cp "$RUNNER_TEMP/verification-original.xml" "$metadata"
+          git diff --exit-code -- "$metadata"
       - run: python3 -W error android/verify_variants.py
       - run: |
           set -euo pipefail

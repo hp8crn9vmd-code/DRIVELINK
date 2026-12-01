@@ -2,7 +2,7 @@
 import os
 import re
 import time
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 class NoRedirect(HTTPRedirectHandler):
@@ -24,7 +24,27 @@ def open_pinned(request,timeout=20):
         try:
             return opener.open(request,timeout=timeout)
         except HTTPError as error:
-            if error.code not in (500,502,503,504) or attempt==2:
+            try:
+                limited = error.code == 429 or (error.code == 403 and (error.headers.get('X-RateLimit-Remaining') == '0' or error.headers.get('Retry-After') is not None))
+                if attempt == 2 or not (limited or error.code in (500,502,503,504)):
+                    raise
+                delay = 2**attempt
+                retry = error.headers.get('Retry-After')
+                if retry is not None:
+                    if not re.fullmatch(r'[0-9]{1,10}',retry) or int(retry)>10:
+                        raise
+                    delay=max(delay,int(retry))
+                if limited and error.headers.get('X-RateLimit-Remaining') == '0':
+                    reset=error.headers.get('X-RateLimit-Reset','')
+                    if not re.fullmatch(r'[0-9]{1,12}',reset):
+                        raise
+                    delay=max(delay,int(reset)-time.time()+1)
+                if delay>10:
+                    raise
+            finally:
+                error.close()
+            time.sleep(delay)
+        except (URLError, TimeoutError):
+            if attempt==2:
                 raise
-            error.close()
             time.sleep(2**attempt)

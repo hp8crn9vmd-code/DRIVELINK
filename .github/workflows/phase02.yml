@@ -61,13 +61,7 @@ jobs:
       - name: Build and rebuild diagnostic APK
         run: |
           set -euo pipefail
-          bash feasibility/usb-probe/build.sh
-          sha256sum feasibility/usb-probe/build/debug.jks > "$RUNNER_TEMP/probe-key.sha256"
-          touch feasibility/usb-probe/build/classes/stale.class
-          bash feasibility/usb-probe/build.sh
-          sha256sum -c "$RUNNER_TEMP/probe-key.sha256"
-          test ! -e feasibility/usb-probe/build/classes/stale.class
-          (cd feasibility/usb-probe/build/dist && sha256sum -c SHA256SUMS.txt)
+          bash feasibility/usb-probe/test_rebuild.sh
       - name: Upload verified rebuilt diagnostic APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
