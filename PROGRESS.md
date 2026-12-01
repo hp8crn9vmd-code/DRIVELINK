@@ -18,3 +18,5 @@ undefined
 04.09 revision 9b68a4035a2fae50f064d8fa4776b13bf6fb3503: 4/5 CI passed; Android #86 strict and negative control PASS, dependency #61 fresh strict build PASS but regenerated metadata SHA-256 mismatch FAIL. Corrected offline generation to clean and rerun; retain mismatch diagnostics; baseline unchanged. New CI pending. Approved 8/160 unchanged.
 
 Corrective revision 2c8f16cca96abf2800ca47acaa24e9f96b28452c: audit #485 (46708280453), USB probe #152 (46708280954), consolidated #141 (46708280378) succeeded; 512 distinct host/probe checks and repeat-build PASS. Android #88 and security #64 pending. Phase 05 reference recovered from prior assistant summary, not verbatim owner text; documented separately in PHASE_05_PLAN_EXTRACT.md. No formal phase acceptance.
+
+04.09 corrective revision 2c8f16c: 4/5 passed, #64 regenerated XML missing emulator/UTP entries even after rerunning all tasks; diagnostic artifact 15518223454. Implemented full pinned coverage comparator and direct hash verification of all missing files, no baseline change. New CI pending. Approved 8/160 unchanged.

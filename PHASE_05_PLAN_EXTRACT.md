@@ -20,3 +20,6 @@ The retrieved index.html for the project-control website uses a different abbrev
 
 ## Gate
 Next candidate task is 05.01 under the recovered conversation reference, subject to confirmation against the original plan. Do not start production protocol implementation, send invented DLS1 traffic to the receiver, or infer real CarLife support from synthetic tests. All mandatory phase 02 field gates remain NOT RUN; phase 04 CI verification and original-plan reconciliation are open. No merge or new approved task credit.
+
+## Source corroboration
+Retrieved conversation summaries identify owner-supplied plan entries on 2026-11-30 14:57:01 UTC and 2026-12-01 10:10:18 UTC, corroborating phase 05 title, eight task meanings and acceptance criterion. These are retrieval excerpts, not a full verbatim archival copy. Full original text remains missing.

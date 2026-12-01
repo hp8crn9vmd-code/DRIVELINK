@@ -12,3 +12,6 @@ Revision 9b68a4035a2fae50f064d8fa4776b13bf6fb3503: 3/5 workflows passed, 512 dis
 
 ## Plan recovery checkpoint
 A prior assistant conversation summary supplied all eight Phase 05 task titles, recorded in PHASE_05_PLAN_EXTRACT.md with source limitations. 05.01 candidate: توثيق الرسائل والحقول المدعومة. The abbreviated control website uses conflicting numbering; original full user text not retrieved. No MASTER_PLAN.md invented. At 2c8f16c, source audit #485, probe #152 and consolidated #141 passed (512 distinct checks); Android #88 and dependency security #64 still in progress. No phase progression.
+
+## Independent coverage checkpoint
+Android #88 passed; dependency #64 failed XML comparison despite successful strict and clean builds. Full coverage approach implemented, pending CI. Original phase 05 title and acceptance confirmed by retrieved user-supplied conversation excerpts (2026-11-30 14:57 UTC and 2026-12-01 10:10 UTC); full 160-task source not retrieved. No formal progression.

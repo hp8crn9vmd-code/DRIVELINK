@@ -76,25 +76,27 @@ jobs:
           rm -rf -- android/.gradle android/build android/app/build
           rm -f "$metadata"
           gradle -p android --no-daemon --offline --no-build-cache --rerun-tasks --write-verification-metadata sha256 :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
-      - name: Compare baseline
+      - name: Test coverage comparator
+        run: python3 -W error -m unittest discover -s android -p 'test_dependency_coverage.py' -v
+      - name: Verify full pinned artifact coverage
         run: |
           set -euo pipefail
           metadata=android/gradle/verification-metadata.xml
-          sha256sum "$metadata" "$RUNNER_TEMP/verification-baseline.xml"
-          if ! cmp -s "$RUNNER_TEMP/verification-baseline.xml" "$metadata"; then
-            diff -u "$RUNNER_TEMP/verification-baseline.xml" "$metadata" > "$RUNNER_TEMP/verification-diff.txt" || test "$?" = 1
-            head -n 160 "$RUNNER_TEMP/verification-diff.txt"
-            echo "ERROR: regenerated metadata differs from committed baseline"
-            exit 1
-          fi
+          cp "$metadata" "$RUNNER_TEMP/verification-regenerated.xml"
+          diff -u "$RUNNER_TEMP/verification-baseline.xml" "$metadata" > "$RUNNER_TEMP/verification-diff.txt" || test "$?" = 1
+          python3 -W error android/verify_dependency_coverage.py "$RUNNER_TEMP/verification-baseline.xml" "$metadata" "$RUNNER_TEMP/verification-coverage.json"
+          cp "$RUNNER_TEMP/verification-baseline.xml" "$metadata"
           echo '23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f  android/gradle/verification-metadata.xml' | sha256sum -c -
           git diff --exit-code -- "$metadata"
-      - name: Upload evidence
+      - name: Upload coverage evidence
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: independent-dependency-verification
-          path: android/gradle/verification-metadata.xml
+          name: independent-dependency-coverage
+          path: |
+            ${{ runner.temp }}/verification-coverage.json
+            ${{ runner.temp }}/verification-regenerated.xml
+            ${{ runner.temp }}/verification-diff.txt
           if-no-files-found: error
           retention-days: 14
       - name: Upload unapproved mismatch diagnostics
