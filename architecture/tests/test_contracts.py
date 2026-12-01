@@ -42,3 +42,12 @@ class Contracts(unittest.TestCase):
         with self.assertRaises(ValueError): Inbox(65)
     def test_invalid(self):
         self.assertEqual(self.q.offer(None),Error.INVALID)
+    def test_detach_exact_generation_type(self):
+        a=self.event()
+        self.assertIsNone(self.q.offer(a))
+        for value in (True,1.0,"1",None):
+            self.assertEqual(self.q.detach(value),Error.STALE)
+            self.assertTrue(self.q.connected)
+        self.assertEqual(self.q.poll(),a)
+        self.assertIsNone(self.q.detach(1))
+        self.assertFalse(self.q.connected)
