@@ -9,3 +9,5 @@ Phase 02 feasibility NOT PROVEN; no device tests or code imports approved. Full 
 Phase 02 offline preparation and 02.08 report complete on draft PR #16; verified baseline 4a8005c1f3fd01df4cf0e43765cb7641e8100d74, run 46674642473, 436 distinct checks and eight successful workflows. Mandatory D02-01 through D02-07 NOT RUN. Decision NO-GO for production implementation. Next: D02-01 actual USB descriptor test when hardware is available; review evidence sequentially. No merge or phase progression authorized. See PHASE_02_FEASIBILITY_REPORT.md and DEFERRED_TESTS.md.
 
 Project Control V1.4.9: separate tooling milestone 02.04 complete, PR #34 merged; not counted in Android task progress.
+
+Historical provisional 03.01 architecture draft (PR #17): isolated reconciliation preview only. No phase acceptance, implementation authorization or merge of original branches. CI pending.

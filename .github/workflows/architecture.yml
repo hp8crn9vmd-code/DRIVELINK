@@ -1,0 +1,23 @@
+name: Architecture contract
+on:
+  push:
+    paths:
+      - 'architecture/**'
+      - 'ARCHITECTURE.md'
+      - '.github/workflows/architecture.yml'
+  pull_request:
+    paths:
+      - 'architecture/**'
+      - 'ARCHITECTURE.md'
+      - '.github/workflows/architecture.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s architecture/tests -v
