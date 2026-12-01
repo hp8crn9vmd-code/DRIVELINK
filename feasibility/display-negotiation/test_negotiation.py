@@ -1,6 +1,7 @@
 import unittest
 from negotiation import (Negotiator, Mode, State, Grant, Support, VideoProfile,
-                         ModeCapability, CapabilityReport, MAX_DIM, MAX_FPS, MAX_PROFILES)
+                         ModeCapability, CapabilityReport, MAX_DIM, MAX_FPS, MAX_PROFILES,
+                         SelectionLimits, select_profile)
 
 class Tests(unittest.TestCase):
     def setUp(self):
@@ -166,3 +167,49 @@ class CapabilityTests(unittest.TestCase):
         self.assertIsNone(n.propose(3))
         self.assertTrue(n.detach(2,4))
         self.assertIsNone(n.capabilities)
+
+
+class SelectionTests(unittest.TestCase):
+    def setUp(self):
+        self.low=VideoProfile(360,640,30,0)
+        self.mid=VideoProfile(720,1280,30,0)
+        self.fast=VideoProfile(720,1280,60,0)
+        self.landscape=VideoProfile(1280,720,60,0)
+        self.rotated=VideoProfile(1280,720,60,90)
+        self.profiles=(self.low,self.mid,self.fast,self.landscape,self.rotated)
+        self.report=CapabilityReport(1,(ModeCapability(Mode.SHARED,Support.SUPPORTED,self.profiles),))
+        self.limits=SelectionLimits(720,1280,60,720*1280*60)
+    def choose(self,local=None,limits=None,report=None,mode=Mode.SHARED):
+        return select_profile(report or self.report,mode,self.profiles if local is None else local,limits or self.limits)
+    def test_exact_intersection(self):
+        self.assertEqual(self.choose(local=(self.mid,)),self.mid)
+        self.assertIsNone(self.choose(local=(VideoProfile(720,1280,25,0),)))
+    def test_portrait_coverage_precedes_fps(self):
+        self.assertEqual(self.choose(local=(self.mid,self.landscape)),self.mid)
+    def test_rotation_considered(self):
+        self.assertEqual(self.choose(local=(self.landscape,self.rotated)),self.rotated)
+    def test_responsiveness_and_useful_resolution(self):
+        self.assertEqual(self.choose(),self.fast)
+        self.assertEqual(self.choose(local=(self.mid,self.low)),self.mid)
+    def test_fps_and_throughput_limits(self):
+        self.assertEqual(self.choose(limits=SelectionLimits(720,1280,30,720*1280*30)),self.mid)
+        self.assertEqual(self.choose(limits=SelectionLimits(720,1280,60,360*640*30)),self.low)
+        self.assertIsNone(self.choose(limits=SelectionLimits(720,1280,60,1)))
+    def test_no_cross_mode_assumption(self):
+        self.assertIsNone(self.choose(mode=Mode.FULL))
+    def test_order_independent(self):
+        report=CapabilityReport(1,(ModeCapability(Mode.SHARED,Support.SUPPORTED,tuple(reversed(self.profiles))),))
+        self.assertEqual(self.choose(local=tuple(reversed(self.profiles)),report=report),self.fast)
+    def test_invalid_constraints(self):
+        for args in [(0,1280,60,100),(720,1280,True,100),(720,1280,60,0),(720,1280,60,MAX_DIM**2*MAX_FPS+1)]:
+            with self.subTest(args=args),self.assertRaises(ValueError):
+                SelectionLimits(*args)
+        for local in ([self.mid],("invalid",),(self.mid,)*(MAX_PROFILES+1)):
+            with self.subTest(local=type(local)),self.assertRaises(ValueError):
+                self.choose(local=local)
+    def test_selection_not_authorization(self):
+        n=Negotiator()
+        n.attach_capabilities(self.report,0)
+        self.assertEqual(self.choose(),self.fast)
+        self.assertIsNone(n.active)
+        self.assertFalse(n.allows_output(None))
