@@ -101,6 +101,7 @@ class ClassifiedDiscovery:
     audio_modes: Evidence
     touch_modes: Evidence
     lab_counter_rate: Evidence
+    lab_counter_sample: LabCounterSample | None
     physical_screen_size: Evidence
     physical_screen_identity: Evidence
     physical_orientation: Evidence
@@ -149,6 +150,7 @@ def classify_discovery(generation, session, usb_snapshot=None, reports=(), sampl
     version = unknown()
     dimensions = orientation = ratio = fps = unknown()
     counter = unknown()
+    current_sample = None
     if protocol.accepted_version is not None:
         version = inferred(protocol.accepted_version, Origin.DLS1)
     if protocol.state is ProtocolState.DECLARED:
@@ -159,6 +161,7 @@ def classify_discovery(generation, session, usb_snapshot=None, reports=(), sampl
         orientation = inferred(geometry.orientation, Origin.FRAME_DERIVATION)
         ratio = inferred(geometry.aspect_ratio, Origin.FRAME_DERIVATION)
         if sample is not None and sample.generation == generation:
+            current_sample = sample
             counter = Evidence(Classification.MEASURED, Status.PRESENT,
                                Origin.LAB_COUNTER, sample.rate, "frames/s")
     elif protocol.state is ProtocolState.INCONSISTENT:
@@ -168,6 +171,6 @@ def classify_discovery(generation, session, usb_snapshot=None, reports=(), sampl
     return ClassifiedDiscovery(
         generation, usb_count, usb_candidate, version, dimensions, orientation,
         ratio, fps, classify_modes(media.video_modes), classify_modes(media.audio_modes),
-        classify_modes(media.touch_modes), counter, unknown(), unknown(), unknown(),
+        classify_modes(media.touch_modes), counter, current_sample, unknown(), unknown(), unknown(),
         unknown(), unknown(),
     )
