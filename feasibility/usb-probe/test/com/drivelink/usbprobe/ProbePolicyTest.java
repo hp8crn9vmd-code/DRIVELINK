@@ -53,6 +53,21 @@ public final class ProbePolicyTest {
         eq("" + history.contains("first\n"), "false");
         eq("" + history.contains("\nevent-"), "true");
         eq("" + ProbePolicy.appendReport("", "x".repeat(2000)).length(), "1025");
+        // Simulate completion publication while a recreated UI attempts to acquire.
+        ProbePolicy.OpenLease completionLease = new ProbePolicy.OpenLease();
+        Object oldOwner = new Object(), newOwner = new Object();
+        String completionHistory = "";
+        eq("" + completionLease.acquire(oldOwner), "true");
+        for (int i=0;i<1000;i++) {
+            if (completionLease.acquire(newOwner)) throw new AssertionError("overlapping open");
+        }
+        eq("" + completionLease.busy(), "true");
+        completionHistory = ProbePolicy.appendReport(completionHistory, "OPEN_DESCRIPTOR_ACQUIRED_AND_CLOSED");
+        eq("" + completionHistory.contains("OPEN_DESCRIPTOR_ACQUIRED_AND_CLOSED"), "true");
+        eq("" + completionLease.release(oldOwner), "true");
+        eq("" + completionLease.acquire(newOwner), "true");
+        eq("" + completionLease.release(oldOwner), "false");
+        eq("" + completionLease.release(newOwner), "true");
         System.out.println("Probe policy assertions passed: " + count);
     }
 }
