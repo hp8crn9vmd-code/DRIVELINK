@@ -11,6 +11,7 @@ class Coordinator:
         self.n=Negotiator()
         self.blockers=set()
         self.overflow=False
+        self.last_event=0
         self.connected=False
         self.checkpoint=None
         self.gesture=False
@@ -31,6 +32,7 @@ class Coordinator:
         self.stop()
         self.blockers.clear()
         self.overflow=False
+        self.last_event=0
         self.checkpoint=None
         self.connected=True
         return True
@@ -38,27 +40,36 @@ class Coordinator:
     def _current(self,generation):
         return self.connected and self.n._current(generation)
 
-    def interrupt(self,generation,token,now):
+    def interrupt(self,generation,token,now,*,event_id=None):
         if not self._current(generation):
             return False
         if not valid_token(token):
             raise ValueError("invalid interruption token")
-        if token in self.blockers:
+        if event_id is not None and (type(event_id) is not int or not self.last_event<event_id<=2**63-1):
+            return False
+        if any(b==token or (type(b) is tuple and b[0]==token) for b in self.blockers):
             return False
         if not self.n.preempt(generation,now):
             return False
+        if event_id is not None:
+            self.last_event=event_id
         if len(self.blockers)>=MAX_BLOCKERS:
             self.overflow=True
         else:
-            self.blockers.add(token)
+            self.blockers.add(token if event_id is None else (token,event_id))
         self.stop()
         return True
 
-    def release(self,generation,token,now):
-        if not self._current(generation) or not valid_token(token) or token not in self.blockers:
+    def release(self,generation,token,now,*,event_id=None):
+        if not self._current(generation) or not valid_token(token):
+            return False
+        if event_id is not None and (type(event_id) is not int or not 0<event_id<=2**63-1):
+            return False
+        key=token if event_id is None else (token,event_id)
+        if key not in self.blockers:
             return False
         self.n.tick(now)
-        self.blockers.remove(token)
+        self.blockers.remove(key)
         if not self.blockers and not self.overflow:
             self.n.release(generation,now)
         return True
