@@ -11,3 +11,5 @@ Phase 02 offline preparation and 02.08 report complete on draft PR #16; verified
 Project Control V1.4.9: separate tooling milestone 02.04 complete, PR #34 merged; not counted in Android task progress.
 
 Historical provisional 03.01 architecture draft (PR #17): isolated reconciliation preview only. No phase acceptance, implementation authorization or merge of original branches. CI pending.
+
+Isolated reconciliation verification (2026-12-01): PR #35 reports mergeable, open, draft and unmerged. Verified head 8e3a5d02ec09b56d85c789b0eabf8feae95b013c; consolidated run 46677063937 (#96), architecture run 46677063926 (#17), source audit run 46677063997 (#422) all successful. Actual logs: 396 Python tests + 45 Java assertions = 441 distinct checks, including 5 architecture graph tests. Repeated diagnostic build and APK static gate passed. No physical validation, no acceptance or merge authorization; original PR17 and downstream branches unchanged. Documentation update is not covered by the earlier CI evidence.
