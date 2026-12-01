@@ -1,28 +1,27 @@
 # Engineering progress
 
-Phase 01 approved and merged in PR #8; 8/160 tasks, 1/20 phases, weighted 5%.
+Plan V3.0 / target V1.0. Tasks 01.01–01.08 approved (owner acceptance 2026-12-01). PR #8 merged at `0ee980b82fb80b744ae1d3bcf4731f4458dd03ef`; PR Source audit run 46459788494 succeeded.
 
-02.01 USB probe built; physical evidence deferred (PR #9).
-02.02 APK independence static gate and host policy checks passed; actual runtime deferred (PR #10).
-02.03 synthetic session model 29/29 tests passed; actual CarLife handshake deferred (PR #11).
-02.04 synthetic viewport and touch geometry model passed 32 host tests; real receiver viewport deferred. No physical dimensions or compatibility inferred. Stacked draft branch; no dependent acceptance or merge. Phase 02 go/no-go blocked until mandatory physical gates pass. Full Master Plan V3.0 verbatim copy pending. Tablet excluded.
+Approved tasks: 8/160. Approved phases: 1/20. Weighted progress: 5%. Phase 01: 100% (static audit scope only).
 
-02.05: owner-expanded cooperative display negotiation model passed 21 host tests; actual fullscreen/OEM cooperation deferred. Approved progress unchanged.
+Phase 02 feasibility NOT PROVEN; no device tests or code imports approved. Full verbatim Master Plan and APK byte review pending. Tablet excluded. PRs #9–#33 remain open and require sequential review; their existence is not acceptance.
 
-02.06: OEM coexistence coordinator passed 12 host tests and all four workflows; hardware deferred. Approved progress unchanged.
+Phase 02 offline preparation and 02.08 report complete on draft PR #16; historical baseline 4a8005c1f3fd01df4cf0e43765cb7641e8100d74 (436 checks); latest verified diagnostic baseline c650f4eeb48b0e1d020820147a45cdefdca3a187, consolidated run 46686927096 (#110), 451 distinct host checks and eight successful workflows. Mandatory D02-01 through D02-07 NOT RUN. Decision NO-GO for production implementation. Next: D02-01 actual USB descriptor test when hardware is available; review evidence sequentially. No merge or phase progression authorized. See PHASE_02_FEASIBILITY_REPORT.md, DEFERRED_TESTS.md and FIELD_TEST_PROTOCOL.md. PR17 and isolated PR35 currently report conflicts; no synchronization authorized.
 
-02.07: five-app host eligibility policy and LAB extension passed baseline five-app push and PR workflows; actual runtime deferred. Approved progress unchanged.
+Project Control V1.4.9: separate tooling milestone 02.04 complete, PR #34 merged; not counted in Android task progress.
 
-02.07 extension: owner approved LAB/ROAD separation; offline simulation added, Android packaging isolation and physical gates pending.
+## Historical isolated preview evidence
+Historical provisional 03.01 architecture draft (PR #17): isolated reconciliation preview only. No phase acceptance, implementation authorization or merge of original branches. CI pending.
 
-02.08: consolidated review and two regression fixes prepared; CI pending. NO-GO for phase acceptance; physical gates remain open.
+Isolated reconciliation verification (2026-12-01): At the earlier snapshot PR #35 reported mergeable, open, draft and unmerged. Verified head 8e3a5d02ec09b56d85c789b0eabf8feae95b013c; consolidated run 46677063937 (#96), architecture run 46677063926 (#17), source audit run 46677063997 (#422) all successful. Actual logs: 396 Python tests + 45 Java assertions = 441 distinct checks, including 5 architecture graph tests. Repeated diagnostic build and APK static gate passed. No physical validation, no acceptance or merge authorization; original PR17 and downstream branches unchanged. Documentation update is not covered by the earlier CI evidence.
 
-Phase 02 consolidated CI: 8/8 successful at 3c0d66b5945d98c9434d22d09c39bad75d8f71d8; field gates remain pending. Owner approved provisional Phase 03/LAB scheduling exception. 03.01 proposed architecture graph and validation prepared; CI pending. Approved progress remains 8/160 (5%).
+## Current preview reconciliation
+Combined latest Phase 02 reference ef44d92f01a96420ece4fa3d31117bb7fb17f559 with previous isolated preview 9129bc3bf0c7a216efee6ff644220dab7770df55. Preserve all diagnostic source, field records, and artifact upload; add architecture CI triggers and five graph checks. New combined CI pending. Preview-only; no synchronization of PR17–33, no production progression, no merge authorization.
 
-03.01: all four workflows successful. 03.02: provisional contract reference and tests prepared; CI pending. Physical gates and approval unchanged.
+03.02 provisional contract reference synchronized from fa69c47a000a0353e35055bc873fbbe40ebb836c; combined 03.01 baseline 0f7c1eef1f0b124397289ae769f664ae926467fe passed 456 distinct checks (run 46689479148). Contract CI and combined CI pending. Strict detach generation type validation added; no production or physical acceptance.
 
-03.02 corrective head workflows observed successful (5 runs). 03.03 LAB state reducer prepared; CI pending; no physical acceptance.
+03.02 verified at fa82892ff4fe85045411b26afa46b96305de60bb (consolidated #119, 46691279590): 405 Python tests + 60 Java assertions, four workflows successful. 03.03 offline state reference synchronized from bf2cdd8b7d26a84b42effbb0ef5230478ca56e6e; combined CI pending. Repeated distinct OEM interrupt now faults closed because token-less reducer cannot prove balanced releases. No actual device or phase acceptance.
 
-03.03: all eight workflows successful. 03.04: LAB event dispatcher and nine tests prepared; CI pending. No field acceptance.
+03.03 verified at 2ab0f2842196f9d9f94cabb38ed58f25506fbafb (consolidated #121, 46691763418): 415 Python tests + 60 Java assertions, five workflows successful. 03.04 offline dispatcher reconciled from a19a7224c45b2b4ce60e886eeb9bc7e4a96f7d6f; combined CI pending. Readiness is rejected while suspended/faulted; dispatch sequence exhaustion latches a fault instead of leaving ACTIVE. No field or production acceptance.
 
-03.04: all eight workflows successful. 03.05: bounded LAB recovery planner and nine tests prepared; CI pending. Physical gates unchanged.
+03.04 verified at adc4b96662902b9dbc0fb93efa25bc5604245190 (consolidated #123, 46692268683): 428 Python tests + 60 Java assertions, six successful workflows. 03.05 offline recovery reconciled from 2030a554c54c5204b0a5a2961adc457a77a5cfb9; combined CI pending. Nonretryable fault cancels scheduled retry, OEM ambiguity blocks recovery, invalid ticket types rejected, stale start does not advance clock. No field or production acceptance.

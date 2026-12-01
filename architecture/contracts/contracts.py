@@ -65,7 +65,7 @@ class Inbox:
     def poll(self):
         return self.queue.pop(0) if self.queue else None
     def detach(self,generation):
-        if not self.connected or generation!=self.generation:
+        if not self.connected or type(generation) is not int or generation!=self.generation:
             return Error.STALE
         self.connected=False
         self.queue.clear()
