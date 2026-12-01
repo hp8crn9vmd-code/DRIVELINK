@@ -87,3 +87,56 @@ class IntegrationTests(unittest.TestCase):
             self.assertIsNone(self.c.propose(t+6))
             self.c.release(1,"camera",t+7)
             self.assertFalse(self.c.allowed(old))
+
+
+class EventValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.c=Coordinator()
+        self.c.attach(1,(Mode.FULL,Mode.SHARED),0)
+    def test_invalid_generation_no_mutation(self):
+        for bad in (True,1.0,None,"1",0,2):
+            self.assertFalse(self.c.interrupt(bad,"camera",9999))
+            self.assertFalse(self.c.release(bad,"camera",9999))
+            self.assertFalse(self.c.fault(bad,9999))
+            self.assertFalse(self.c.detach(bad,9999))
+        self.assertEqual(self.c.n.now,0)
+        self.assertFalse(self.c.blockers)
+    def test_invalid_tokens(self):
+        for token in ("","x"*129,None,[],True):
+            with self.assertRaises(ValueError):
+                self.c.interrupt(1,token,1)
+            self.assertFalse(self.c.release(1,token,1))
+        self.assertEqual(self.c.n.now,0)
+    def test_overflow_latches_until_reconnect(self):
+        from coordinator import MAX_BLOCKERS
+        for i in range(MAX_BLOCKERS+1):
+            self.assertTrue(self.c.interrupt(1,str(i),i+1))
+        self.assertEqual(len(self.c.blockers),MAX_BLOCKERS)
+        self.assertTrue(self.c.overflow)
+        for i in range(MAX_BLOCKERS):
+            self.assertTrue(self.c.release(1,str(i),100+i))
+        self.assertIsNone(self.c.propose(200))
+        self.assertTrue(self.c.n.oem)
+        self.assertTrue(self.c.attach(2,(Mode.SHARED,),201))
+        self.assertFalse(self.c.overflow)
+        self.assertIsNotNone(self.c.propose(202))
+    def test_duplicate_does_not_advance_clock(self):
+        self.c.interrupt(1,"camera",1)
+        self.assertFalse(self.c.interrupt(1,"camera",9999))
+        self.assertFalse(self.c.release(1,"unknown",9999))
+        self.assertEqual(self.c.n.now,1)
+    def test_stale_release_after_reconnect(self):
+        self.c.interrupt(1,"camera",1)
+        self.c.attach(2,(Mode.SHARED,),2)
+        self.c.interrupt(2,"camera",3)
+        self.assertFalse(self.c.release(1,"camera",9999))
+        self.assertIsNone(self.c.propose(4))
+        self.assertTrue(self.c.release(2,"camera",5))
+    def test_overflow_detach_clears_state(self):
+        from coordinator import MAX_BLOCKERS
+        for i in range(MAX_BLOCKERS+1):
+            self.c.interrupt(1,str(i),i+1)
+        self.assertTrue(self.c.detach(1,100))
+        self.assertFalse(self.c.overflow)
+        self.assertFalse(self.c.blockers)
+        self.assertIsNone(self.c.propose(101))
