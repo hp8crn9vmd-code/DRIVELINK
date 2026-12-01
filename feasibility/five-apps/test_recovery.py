@@ -17,7 +17,7 @@ class RecoveryTests(unittest.TestCase):
     def launch(self,app=App.MAPS):
         result,ticket=self.bridge.request(app,Action.LAUNCH,consent=True,motion=Motion.PARKED,parked_fresh=True)
         self.assertEqual(result,"eligible_for_attempt")
-        self.assertEqual(self.bridge.complete(ticket,launched=True),"reported_launched")
+        self.assertEqual(self.bridge.complete(ticket,launched=True,consent=True,motion=Motion.PARKED,parked_fresh=True),"reported_launched")
         return ticket
     def test_no_display(self):
         self.assertEqual(self.bridge.request(App.MAPS,Action.LAUNCH,consent=True),("blocked_display",None))
@@ -77,3 +77,23 @@ class RecoveryTests(unittest.TestCase):
         self.assertTrue(self.bridge.attach(DiscoveryReport(2,())))
         self.activate(6,1)
         self.assertEqual(self.bridge.resume(consent=True),("no_checkpoint",None))
+
+    def test_completion_rechecks_motion(self):
+        self.activate(1,1)
+        _,ticket=self.bridge.request(App.YOUTUBE,Action.LAUNCH,consent=True,motion=Motion.PARKED,parked_fresh=True)
+        self.assertEqual(self.bridge.complete(ticket,launched=True,consent=True,motion=Motion.MOVING),"blocked_motion")
+        self.assertIsNone(self.bridge.pending)
+        self.assertIsNone(self.bridge.life.engine.pending)
+        self.assertIsNone(self.oem.snapshot)
+    def test_completion_requires_current_consent(self):
+        self.activate(1,1)
+        _,ticket=self.bridge.request(App.MAPS,Action.LAUNCH,consent=True)
+        self.assertEqual(self.bridge.complete(ticket,launched=True),"blocked_consent")
+        self.assertIsNone(self.bridge.life.active)
+        self.assertIsNone(self.oem.snapshot)
+    def test_invalid_completion_preserves_pending(self):
+        self.activate(1,1)
+        _,ticket=self.bridge.request(App.MAPS,Action.LAUNCH,consent=True)
+        self.assertEqual(self.bridge.complete(ticket,launched=1),"stale")
+        self.assertIs(self.bridge.pending,ticket)
+        self.assertEqual(self.bridge.complete(ticket,launched=True,consent=True),"reported_launched")
