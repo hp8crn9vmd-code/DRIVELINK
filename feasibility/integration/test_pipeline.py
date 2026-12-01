@@ -116,3 +116,16 @@ class PipelineTests(unittest.TestCase):
         self.assertIsNone(owner.layout)
         self.assertIsNone(oem.advance(5))
         self.assertIsNone(oem.media)
+
+    def test_fault_after_release_before_poll_blocks_retry(self):
+        oem=Coordinator()
+        oem.attach(1,[Mode.FULL,Mode.SHARED],0)
+        self.assertTrue(oem.interrupt(1,'menu',1,event_id=1))
+        self.assertTrue(oem.release(1,'menu',2,event_id=1))
+        self.assertTrue(oem.fault(1,3))
+        for now in range(4,1004):
+            self.assertIsNone(oem.advance(now))
+            self.assertIsNone(oem.propose(now))
+        self.assertTrue(oem.interrupt(1,'menu',1004,event_id=2))
+        self.assertTrue(oem.release(1,'menu',1005,event_id=2))
+        self.assertIsNotNone(oem.advance(1006))
