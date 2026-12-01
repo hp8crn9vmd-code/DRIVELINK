@@ -27,3 +27,6 @@ Consolidated Actions run 46672612113: 379 Python tests and 45 Java assertions pa
 - App recovery: completion-time authorization rechecked; malformed completion preserves pending ticket.
 - Source audit: scoped authentication and bounded transient server retries.
 These findings supersede corresponding older findings above only for tested host paths. No physical gate closed. Remaining risks: legacy token-only OEM events, serialized callback assumption, synthetic clock and readiness evidence, no real transport or continuous Android authorization enforcement, memory-only checkpoints, no measured device resource usage. USB build idempotence and APK review remain 02.08.04 work. Session memory/resource review and cross-engine integration remain open; do not mark 02.08.03 complete solely on CI success.
+
+### Session resource review
+Verified c1aad7e567a050a33929bc521fa01c48ca02c176, consolidated run 46672942338: 383 Python tests + 45 Java assertions passed, seven workflows succeeded. Retained partial frame limit 264 bytes, chunk limit 4096 bytes, payload limit 256 bytes; bounded generation and clock; late authorization ignored. These are synthetic logical bounds, not measured heap usage. Added two retirement regressions (1000 sessions and replacement of partial decoder); results pending. Cross-engine integration remains open for 02.08.05. No physical gate closed.
