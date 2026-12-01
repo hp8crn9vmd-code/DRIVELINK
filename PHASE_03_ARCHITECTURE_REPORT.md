@@ -1,13 +1,13 @@
 # Phase 03 provisional architecture gate
-Baseline 721bde554483b969c02e8975e1893376fa8d480a. Four corrective CI runs succeeded: Android push 46478051757, PR 46478060855; source push 46478051628, PR 46478060848. PR build logs show LAB 18447 bytes, ROAD 18431 bytes, marker and permission checks pass, v2 signatures valid, two Python size tests pass. Gradle build/lint/JVM test invocation succeeded. Earlier Java and size failures corrected; API rate limit can recur.
+Reconciled baseline 263657cf26892ec21251dc38186307f05b90c2cf. Verified Android foundation #66 (46694562092) and Source audit #461 (46694561790) passed. Logs show Gradle distribution digest check, JDK-selected build/lint/JVM test tasks, eight archive tests, two quality tests, 86 source tests, LAB 18447 bytes, ROAD 18431 bytes, both marker/permission gates and v2 signatures passed. Historical Phase 02 + architecture consolidated #125 (46693183005) passed 502 distinct host checks (442 Python, 60 Java). Counts are distinct checks per suite, not a claim of code coverage. New combined CI pending.
 ## Review
 03.01: 24 logical modules, not implemented Gradle modules.
-03.02: bounded contracts; correct bool detach acceptance.
-03.03: state reducer; stale revision critical lifecycle and overlapping OEM token issues remain.
-03.04: synchronous barriers and bounded queue; no concurrency or trusted adapter, sequence exhaustion remains.
-03.05: bounded recovery; correct stale start clock mutation. Explicit start budget reset must be guarded by future adapter.
+03.02: bounded single-owner contracts; strict integer detach.
+03.03: state reducer; ambiguous repeated OEM interruption faults closed, token-aware real adapter still absent; stale revision lifecycle handling remains adapter obligation.
+03.04: bounded synchronous queue; readiness blocked during suspension/fault, sequence exhaustion faults closed. No concurrency or trusted adapter.
+03.05: bounded recovery; nonretryable faults revoke pending tickets, OEM suspension blocks retry, strict ticket field types, stale start cannot mutate clock. Genuine explicit start boundary must be enforced by future adapter.
 03.06: Kotlin shell, separate debug flavors, release disabled. No engine port.
-03.07: lint, tests, size/signature/marker checks. Wrapper, independently pinned dependency verification, branch protection and instrumentation remain open.
-03.08: three regression/integration tests including 1000 synthetic lifecycle cycles; CI pending at authoring.
+03.07: pinned Gradle distribution digest, JDK17, lint, JVM tests, size/signature/marker checks, R8. Wrapper, strict dependency verification/locking, branch protection and instrumentation remain open. Marker checks are not exhaustive code isolation.
+03.08: preserve all reconciled contract/recovery fixes rather than overwrite them with older versions. Three original final-gate tests plus two new cross-layer regressions. 1000 simulated lifecycle cycles; no measured device performance.
 ## Decision
-Provisional LAB preparation only. No full phase acceptance, no ROAD release, no hardware implementation authorization inferred. Seven Phase 02 field gates remain deferred. Before Phase 04 actual transport, owner must explicitly authorize revised scope or complete physical gates. Offline design may be separately authorized. No measured performance or universal compatibility. Marker checks are not exhaustive isolation. No merge authorization. Full master plan transcription pending.
+Provisional LAB preparation only. Seven physical gates NOT RUN; no full phase acceptance, ROAD release, hardware implementation authorization or merge authorization. Approved progress 8/160. Full original master plan transcription pending. Phase 04 draft reconciliation is not authorization to run real transport or bypass physical gates. No universal compatibility claims. Combined gate must pass before recording verification.

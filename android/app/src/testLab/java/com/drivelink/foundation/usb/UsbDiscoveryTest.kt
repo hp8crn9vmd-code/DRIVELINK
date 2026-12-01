@@ -57,4 +57,38 @@ class UsbDiscoveryTest {
         for (s in 2L..10001L) assertEquals(DiscoveryResult.DUPLICATE,d.scan(s,listOf(a)))
         assertEquals(1L,d.snapshot.generation)
     }
+    @Test fun sequenceExhaustionRevokesSelection() {
+        val d=UsbDiscovery()
+        assertEquals(DiscoveryResult.SELECTED,d.scan(1,listOf(a)))
+        assertEquals(DiscoveryResult.EXHAUSTED,d.scan(Long.MAX_VALUE,listOf(a)))
+        assertNull(d.selected)
+        assertEquals(UsbPhase.IDLE,d.snapshot.phase)
+        assertEquals(DiscoveryResult.STALE,d.scan(Long.MAX_VALUE,listOf(b)))
+        assertEquals(DiscoveryResult.STALE,d.scan(Long.MIN_VALUE,listOf(a)))
+        assertNull(d.selected)
+    }
+    @Test fun exhaustionCannotSelectFirstCandidate() {
+        val d=UsbDiscovery()
+        assertEquals(DiscoveryResult.EXHAUSTED,d.scan(Long.MAX_VALUE,listOf(a)))
+        assertNull(d.selected)
+        assertEquals(0L,d.snapshot.generation)
+    }
+    @Test fun invalidSnapshotCannotBeReplayed() {
+        val d=UsbDiscovery()
+        assertEquals(DiscoveryResult.SELECTED,d.scan(1,listOf(a)))
+        assertEquals(DiscoveryResult.INVALID,d.scan(2,listOf(a,a)))
+        assertEquals(DiscoveryResult.STALE,d.scan(2,listOf(a)))
+        assertNull(d.selected)
+        assertEquals(DiscoveryResult.SELECTED,d.scan(3,listOf(a)))
+        assertEquals(2L,d.snapshot.generation)
+    }
+    @Test fun unsupportedReplacementRevokes() {
+        val d=UsbDiscovery()
+        d.scan(1,listOf(a))
+        assertEquals(DiscoveryResult.UNSUPPORTED,d.scan(2,listOf(Candidate(1,UsbMode.HOST))))
+        assertNull(d.selected)
+        assertEquals(UsbPhase.IDLE,d.snapshot.phase)
+        assertEquals(DiscoveryResult.SELECTED,d.scan(3,listOf(a)))
+        assertEquals(2L,d.snapshot.generation)
+    }
 }
