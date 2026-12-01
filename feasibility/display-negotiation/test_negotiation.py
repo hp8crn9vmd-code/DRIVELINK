@@ -213,3 +213,56 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(self.choose(),self.fast)
         self.assertIsNone(n.active)
         self.assertFalse(n.allows_output(None))
+
+
+class GrantIdentityTests(unittest.TestCase):
+    def setUp(self):
+        self.n=Negotiator()
+        self.n.attach(1,(Mode.FULL,Mode.SHARED),0)
+    def test_invalid_request_identity_cannot_mutate_clock(self):
+        g,r,m=self.n.propose(1)
+        for bad in (True,1.0,"1",None,0,2):
+            self.assertFalse(self.n.reply(bad,r,m,1,9999))
+            self.assertFalse(self.n.reply(g,bad,m,1,9999))
+            self.assertFalse(self.n.deny(bad,r,9999))
+            self.assertFalse(self.n.deny(g,bad,9999))
+        self.assertEqual(self.n.now,1)
+        self.assertTrue(self.n.reply(g,r,m,1,2))
+    def test_copied_grant_not_authority(self):
+        g,r,m=self.n.propose(1)
+        self.n.reply(g,r,m,1,2)
+        grant=self.n.grant
+        copy=Grant(g,r,m,1)
+        self.assertFalse(self.n.ready(copy,9999,geometry_ok=True,decoder_ok=True,touch_ok=True))
+        self.assertTrue(self.n.ready(grant,3,geometry_ok=True,decoder_ok=True,touch_ok=True))
+        self.assertFalse(self.n.allows_output(copy))
+        self.assertTrue(self.n.allows_output(grant))
+    def test_invalid_oem_events_preserve_active_grant(self):
+        g,r,m=self.n.propose(1)
+        self.n.reply(g,r,m,1,2)
+        grant=self.n.grant
+        self.n.ready(grant,3,geometry_ok=True,decoder_ok=True,touch_ok=True)
+        for bad in (True,1.0,0,2,None):
+            for method in (self.n.preempt,self.n.release,self.n.revoke,self.n.detach):
+                self.assertFalse(method(bad,9999))
+        self.assertEqual(self.n.now,3)
+        self.assertTrue(self.n.allows_output(grant))
+    def test_detached_session_cannot_release(self):
+        self.assertTrue(self.n.detach(1,1))
+        self.assertFalse(self.n.release(1,2))
+        self.assertFalse(self.n.detach(1,2))
+        self.assertIsNone(self.n.propose(2))
+    def test_stale_session_cannot_expire_new_request(self):
+        g,r,m=self.n.propose(1)
+        self.n.attach(2,(Mode.SHARED,),2)
+        new=self.n.propose(3)
+        self.assertFalse(self.n.reply(g,r,m,1,9999))
+        self.assertTrue(self.n.reply(*new,1,4))
+    def test_revision_bound(self):
+        g,r,m=self.n.propose(1)
+        self.assertFalse(self.n.reply(g,r,m,2**63,2))
+        self.assertIsNone(self.n.grant)
+    def test_unknown_capability_session_can_detach(self):
+        self.n.attach_capabilities(CapabilityReport(2,()),1)
+        self.assertTrue(self.n.detach(2,2))
+        self.assertIsNone(self.n.capabilities)
