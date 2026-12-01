@@ -266,3 +266,64 @@ class GrantIdentityTests(unittest.TestCase):
         self.n.attach_capabilities(CapabilityReport(2,()),1)
         self.assertTrue(self.n.detach(2,2))
         self.assertIsNone(self.n.capabilities)
+
+
+class AutomaticFallbackTests(unittest.TestCase):
+    def setUp(self):
+        from negotiation import AutomaticFallback
+        self.n=Negotiator()
+        self.n.attach(1,(Mode.FULL,Mode.SHARED),0)
+        self.f=AutomaticFallback(self.n)
+    def test_denial_bounded(self):
+        g,r,m=self.f.advance(1)
+        self.assertIs(m,Mode.FULL)
+        self.n.deny(g,r,2)
+        g,r,m=self.f.advance(3)
+        self.assertIs(m,Mode.SHARED)
+        self.n.deny(g,r,4)
+        for t in range(5,1005):
+            self.assertIsNone(self.f.advance(t))
+    def test_timeout_fallback(self):
+        self.f.advance(1)
+        self.assertIsNone(self.f.advance(1000))
+        self.assertIs(self.f.advance(1001)[2],Mode.SHARED)
+        self.assertIsNone(self.f.advance(2001))
+    def test_readiness_failure_fallback(self):
+        g,r,m=self.f.advance(1)
+        self.f.reply(g,r,m,1,2)
+        self.n.ready(self.n.grant,3,geometry_ok=False,decoder_ok=True,touch_ok=True)
+        self.assertIs(self.f.advance(4)[2],Mode.SHARED)
+    def test_counteroffer_consumes_shared_attempt(self):
+        g,r,m=self.f.advance(1)
+        self.f.reply(g,r,Mode.SHARED,1,2)
+        self.n.ready(self.n.grant,3,geometry_ok=False,decoder_ok=True,touch_ok=True)
+        self.assertIsNone(self.f.advance(4))
+    def test_oem_release_requires_new_grant(self):
+        g,r,m=self.f.advance(1)
+        self.f.reply(g,r,m,1,2)
+        grant=self.n.grant
+        self.n.ready(grant,3,geometry_ok=True,decoder_ok=True,touch_ok=True)
+        self.f.preempt(g,4)
+        self.assertIsNone(self.f.advance(5))
+        self.n.release(g,6)
+        new=self.f.advance(7)
+        self.assertNotEqual(new[1],r)
+        self.assertFalse(self.n.allows_output(grant))
+    def test_reconnect_resets_attempts(self):
+        self.f.advance(1)
+        self.n.detach(1,2)
+        self.assertIsNone(self.f.advance(3))
+        self.n.attach(2,(Mode.SHARED,),4)
+        self.assertIs(self.f.advance(5)[2],Mode.SHARED)
+    def test_full_only_never_invents_shared(self):
+        self.n.attach(2,(Mode.FULL,),1)
+        g,r,m=self.f.advance(2)
+        self.n.deny(g,r,3)
+        self.assertIsNone(self.f.advance(4))
+    def test_no_duplicate_pending_or_active(self):
+        g,r,m=self.f.advance(1)
+        self.assertIsNone(self.f.advance(2))
+        self.f.reply(g,r,m,1,3)
+        self.assertIsNone(self.f.advance(4))
+        self.n.ready(self.n.grant,5,geometry_ok=True,decoder_ok=True,touch_ok=True)
+        self.assertIsNone(self.f.advance(6))
