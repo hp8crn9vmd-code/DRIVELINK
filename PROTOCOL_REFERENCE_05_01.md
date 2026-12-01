@@ -1,6 +1,6 @@
 # 05.01 — Protocol message reference inventory (provisional, documentation only)
 
-Date: 2026-12-01. Source: hp8crn9vmd-code/carlife@f9522db31a5244b89a2f3f555b2e0ad882b48674. Receiver-side historical source, not a manufacturer-certified spec for Honda e:NS1 2023. Fourteen source files reviewed at pinned paths. No upstream code imported; no generated proto classes, packet generator, Android adapter, transport, authorization implementation or physical test. Phase 02 gates remain NOT RUN. Source observation is not interoperability evidence.
+Date: 2026-12-01. Source: hp8crn9vmd-code/carlife@f9522db31a5244b89a2f3f555b2e0ad882b48674. Receiver-side historical source, not a manufacturer-certified spec for Honda e:NS1 2023. Nineteen source files reviewed at three pinned repository snapshots (14 original plus five cross-reference files). No upstream code imported; no generated proto classes, packet generator, Android adapter, transport, authorization implementation or physical test. Phase 02 gates remain NOT RUN. Source observation is not interoperability evidence.
 
 ## Evidence classification
 - SOURCE: directly observed in pinned reference. Not a DRIVELINK supported feature.
@@ -27,7 +27,7 @@ Direction HU = head unit; MD = mobile device. Direction/ID here is the historica
 |---|---|---|---|
 | HU protocol version | 0x00018001 | majorVersion #1, minorVersion #2; required int32 | SOURCE E01,E06,E09 |
 | Protocol version match | 0x00010002 | matchStatus #1; required int32; reference constants match=1, not-match=2 | SOURCE E01,E07,E09 |
-| Video encoder init | 0x00018007 | width/height/frameRate schema exists; exact association pending | PARTIAL E01,E08,E12 |
+| Video encoder init | 0x00018007 | width/height/frameRate schema cross-referenced to request | SOURCE E01,E08,E12,E17,E19 |
 | Video encoder init done | 0x00010008 | payload association pending | PARTIAL E01,E12 |
 | Video encoder start | 0x00018009 | declaration only; payload semantics pending | PARTIAL E01,E12 |
 | Video encoder pause | 0x0001800A | declaration only | PARTIAL E01,E12 |
@@ -35,7 +35,7 @@ Direction HU = head unit; MD = mobile device. Direction/ID here is the historica
 | Frame-rate change | 0x0001800C | declaration only | PARTIAL E01,E12 |
 | Frame-rate change done | 0x0001000D | declaration only | PARTIAL E01,E12 |
 
-The reference uses version 1.0. This is not evidence Honda accepts it. The video encoder schema contains three required int32 fields: width #1, height #2, frameRate #3. Exact units/ranges and message binding require further trace. A video heartbeat exists separately (E10,E13); no timing, liveness or authorization guarantee inferred. Authorization and feature configuration are separate interface families (E12); no credential format, handshake bypass, fake success or unverified features. Touch callback E14 is not proof of touch packet layout. Audio formats, OEM interruption, full-screen grants, app routes, negotiated limits and modern variants remain UNKNOWN.
+The reference uses version 1.0. This is not evidence Honda accepts it. The video encoder schema contains three required int32 fields: width #1, height #2, frameRate #3. The request mapping is cross-referenced below; exact units/ranges and response binding require further trace. A video heartbeat exists separately (E10,E13); no timing, liveness or authorization guarantee inferred. Authorization and feature configuration are separate interface families (E12); no credential format, handshake bypass, fake success or unverified features. Touch callback E14 is not proof of touch packet layout. Audio formats, OEM interruption, full-screen grants, app routes, negotiated limits and modern variants remain UNKNOWN.
 
 ## Evidence register
 - E01: [CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/CommonParams.java](https://github.com/hp8crn9vmd-code/carlife/blob/f9522db31a5244b89a2f3f555b2e0ad882b48674/CarLife-Android-Vehicle/src/com/baidu/carlifevehicle/CommonParams.java) — blob `409b9cd1866062909d065652833902577328c0a5`, lines 68–105, 450–455: Header sizes, version and status constants, service and channel identifiers.
@@ -55,3 +55,15 @@ The reference uses version 1.0. This is not evidence Honda accepts it. The video
 
 ## Gate and next work
 Reference-only scope; no production implementation, code reuse or vehicle transmission. Apache-2.0 candidate at repository level; file-specific provenance/reuse review still required. No assumption that other source forks corroborate this independently. Next offline work: cross-reference message-to-schema mappings and inspect other pinned sources without copying code. 05.02 encoding work requires agreed scope and evidence; do not advance formal phase or award task credit. Approved progress 8/160; no merge.
+
+## Cross-reference review — 2026-12-01
+All nine catalog IDs agree between the historical CarLife Java and C++ definitions (E01/E16). Five IDs also agree in CarProjection (E18). The latter parses the INIT request as VideoEncoderInfo; HeadSwap independently reads fields 1, 2 and 3 as width, height and frame rate (E17/E19). This corroborates a source-level binding, not Honda support. INIT_DONE remains PARTIAL: CarProjection constructs a response builder but sends the original incoming payload; HeadSwap calls a response builder with selected values. Neither is proof of applied/measured output. HeadSwap reads field 1 in FRAME_RATE_CHANGE, calls a response builder, and has distinct START/PAUSE/RESET dispatch; exact response schema remains unreviewed. Reject unconditional match, fabricated device identity, unsolicited startup and Android Auto-dependent behavior from reference implementations. No code copied. CarProjection no confirmed reuse license, HeadSwap GPL hold. No independent field observations or compatibility assumptions. Missing C++ packet processor implementation path returned 404; not used as evidence.
+
+- E15: [CarLife-Vehicle-Lib/LibSource/modules/CCmdChannelModule.cpp](https://github.com/hp8crn9vmd-code/carlife/blob/f9522db31a5244b89a2f3f555b2e0ad882b48674/CarLife-Vehicle-Lib/LibSource/modules/CCmdChannelModule.cpp) — blob `9ad0d0f148de5875a7411138598fda3019a9fd84`, 51–73, 106–123: Wrapper delegates encoder and version operations to packet processor.
+- E16: [CarLife-Vehicle-Lib/LibSource/include/CTranRecvPackageProcess.h](https://github.com/hp8crn9vmd-code/carlife/blob/f9522db31a5244b89a2f3f555b2e0ad882b48674/CarLife-Vehicle-Lib/LibSource/include/CTranRecvPackageProcess.h) — blob `a932a373fb390ba05404aefbb600fb46bbfd796d`, 65–79, 272–295: C++ receiver-side constants agree with nine Java reference service IDs.
+- E17: [app/src/main/java/com/projection/car/MsgProcess.java](https://github.com/hp8crn9vmd-code/CarProjection/blob/b1ae81117e4baaf809d594fd11af25a0534051fa/app/src/main/java/com/projection/car/MsgProcess.java) — blob `bb63ddaa62f6eb8e68062af717f9b3acc777c7ec`, 466–521: INIT decodes VideoEncoderInfo; INIT_DONE echoes incoming payload despite constructing a builder. Unconditional version match and hardcoded device identity are excluded from DRIVELINK.
+- E18: [app/src/main/java/com/projection/car/Utils.java](https://github.com/hp8crn9vmd-code/CarProjection/blob/b1ae81117e4baaf809d594fd11af25a0534051fa/app/src/main/java/com/projection/car/Utils.java) — blob `67e7384a492f2f86c019e2fc4c88f1f3ddb94036`, 20–43, exportCMDMsg/exportVideoMsg: Matching five catalog IDs; 8-byte command and 12-byte video headers. No reuse license confirmed.
+- E19: [android/app/src/main/java/com/yegorkapomidorka/headswap/CarLifeSession.kt](https://github.com/hp8crn9vmd-code/headswap/blob/9d7d052b06b9e431ce1571e42f06eed01367897d/android/app/src/main/java/com/yegorkapomidorka/headswap/CarLifeSession.kt) — blob `336043062d64d3b6dd80c3e571766791a245cd94`, 515–541, 627–657: INIT reads fields 1/2/3; INIT_DONE sends chosen values via builder; frame-rate change reads field 1; pause/reset are distinct. AA-dependent implementation excluded.
+
+## Verification record
+Original 6124f2a: Source audit 46712530989 and consolidated 46712530581 passed; 514 host/probe checks, but no protocol catalog-specific test in that revision. Added catalog schema/evidence checks, pinned tree verification and negative tests in this revision. These verify documentation consistency and file identity, not message semantics or device behavior. CI pending.
