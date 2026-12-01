@@ -8,3 +8,5 @@
 - Phase 02 physical gates remain open; phases 03 and 04 are provisional under the previously approved LAB exception.
 - Approved baseline: phase 01, 8/160 tasks, 5%. No merge authorization implied.
 - Preserve OEM functions and safe operation; no unsupported functionality claims.
+
+- Reconciliation: preserve hardened branch history; verify committed dependency metadata strictly before offline evidence regeneration. No automatic baseline replacement or checksum acceptance on failure.

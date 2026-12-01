@@ -1,19 +1,20 @@
 name: Dependency Security Verification
 on:
   push:
-    branches: [task/04-09-ci-hardening]
+    paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', '.github/workflows/dependency-security-verification.yml']
   pull_request:
+    paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', '.github/workflows/dependency-security-verification.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Set isolated Gradle home
         run: echo "GRADLE_USER_HOME=$RUNNER_TEMP/drivelink-clean-gradle" >> "$GITHUB_ENV"
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Download and verify Temurin JDK
@@ -59,16 +60,23 @@ jobs:
           echo "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-8.10.2/bin" >> "$GITHUB_PATH"
-      - name: Generate fresh evidence
+      - run: bash feasibility/usb-probe/setup-sdk.sh
+      - name: Verify committed metadata before executing dependencies
         run: |
+          set -euo pipefail
+          echo '23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f  android/gradle/verification-metadata.xml' | sha256sum -c -
+          gradle -p android --no-daemon --refresh-dependencies --dependency-verification strict :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
+      - name: Regenerate evidence from verified cache only
+        run: |
+          set -euo pipefail
           rm -f android/gradle/verification-metadata.xml
-          gradle -p android --no-daemon --refresh-dependencies --write-verification-metadata sha256 :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
+          gradle -p android --no-daemon --offline --write-verification-metadata sha256 :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
       - name: Compare baseline
         run: |
           echo '23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f  android/gradle/verification-metadata.xml' | sha256sum -c -
       - name: Upload evidence
         if: success()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: independent-dependency-verification
           path: android/gradle/verification-metadata.xml

@@ -1,41 +1,48 @@
-"""Bounded retries for public GitHub API reads; never convert failures to success."""
-import json
+"""Authenticated public pinned GitHub API requests; never follow redirects."""
+import os
+import re
 import time
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import Request, HTTPRedirectHandler, build_opener
 
-def fetch_json(url):
-    if not url.startswith("https://api.github.com/repos/"):
-        raise ValueError("Unexpected API endpoint")
-    request = Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "DRIVELINK-source-audit"})
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+def public_request(url):
+    if not re.fullmatch(r"https://api\.github\.com/repos/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+/(?:commits/[0-9a-f]{40}|git/trees/[0-9a-f]{40}\?recursive=1)",url):
+        raise ValueError("invalid pinned public API URL")
+    headers={"Accept":"application/vnd.github+json","User-Agent":"DRIVELINK-source-audit"}
+    token=os.environ.get("DRIVELINK_AUDIT_TOKEN")
+    if token:
+        headers["Authorization"]="Bearer "+token
+    return Request(url,headers=headers)
+
+def open_pinned(request,timeout=20):
+    opener=build_opener(NoRedirect())
     for attempt in range(3):
         try:
-            with urlopen(request, timeout=20) as response:
-                return json.load(response)
-        except HTTPError as exc:
-            limited = exc.code == 429 or (exc.code == 403 and (
-                exc.headers.get("X-RateLimit-Remaining") == "0" or exc.headers.get("Retry-After") is not None))
-            if attempt == 2 or not (limited or exc.code in (500, 502, 503, 504)):
+            return opener.open(request,timeout=timeout)
+        except HTTPError as error:
+            limited = error.code == 429 or (error.code == 403 and (error.headers.get('X-RateLimit-Remaining') == '0' or error.headers.get('Retry-After') is not None))
+            if attempt == 2 or not (limited or error.code in (500,502,503,504)):
                 raise
-            delay = 2 ** attempt
-            retry = exc.headers.get("Retry-After")
+            delay = 2**attempt
+            retry = error.headers.get('Retry-After')
             if retry is not None:
-                if not retry.isdecimal() or int(retry) > 10:
+                if not re.fullmatch(r'[0-9]{1,10}',retry) or int(retry)>10:
                     raise
-                delay = max(delay, int(retry))
-            if limited and exc.headers.get("X-RateLimit-Remaining") == "0":
-                reset = exc.headers.get("X-RateLimit-Reset", "")
-                if not reset.isdecimal():
+                delay=max(delay,int(retry))
+            if limited and error.headers.get('X-RateLimit-Remaining') == '0':
+                reset=error.headers.get('X-RateLimit-Reset','')
+                if not re.fullmatch(r'[0-9]{1,12}',reset):
                     raise
-                wait = int(reset) - time.time()
-                if wait > 10:
-                    raise
-                delay = max(delay, wait + 1)
-            if delay > 10:
+                delay=max(delay,int(reset)-time.time()+1)
+            if delay>10:
                 raise
-            exc.close()
+            error.close()
             time.sleep(delay)
         except (URLError, TimeoutError):
-            if attempt == 2:
+            if attempt==2:
                 raise
-            time.sleep(2 ** attempt)
+            time.sleep(2**attempt)

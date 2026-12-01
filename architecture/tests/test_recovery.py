@@ -55,3 +55,39 @@ class RecoveryTests(unittest.TestCase):
         self.r.dispatcher.submit(1,1,Signal.PROTOCOL_READY)
         self.r.fault(1,Cause.TIMEOUT,0)
         self.assertEqual(len(self.r.dispatcher.pending),0)
+    def test_nonretryable_cancels_pending(self):
+        for cause in (Cause.PERMISSION,Cause.AUTHORIZATION,Cause.UNSUPPORTED,Cause.INTERNAL):
+            r=Recovery()
+            r.start(1,0)
+            t=r.fault(1,Cause.TIMEOUT,0)
+            self.assertEqual(r.fault(1,cause,1),Error.UNAVAILABLE)
+            self.assertTrue(r.blocked)
+            self.assertIsNone(r.pending)
+            self.assertEqual(r.retry(t,250),Error.STALE)
+    def test_oem_blocks_retry(self):
+        from state_model import Signal
+        self.r.dispatcher.submit(1,1,Signal.OEM_INTERRUPT)
+        self.assertEqual(self.r.fault(1,Cause.TRANSPORT,0),Error.UNAVAILABLE)
+        self.assertTrue(self.r.blocked)
+        self.assertIsNone(self.r.pending)
+    def test_ticket_aliases(self):
+        t=self.r.fault(1,Cause.TIMEOUT,0)
+        for alias in (Ticket(True,1,250),Ticket(1,1.0,250),Ticket(1,1,250.0)):
+            self.assertEqual(self.r.retry(alias,250),Error.STALE)
+            self.assertEqual(self.r.pending,t)
+            self.assertEqual(self.r.now,0)
+        self.assertIsNone(self.r.retry(t,250))
+    def test_stale_start_clock(self):
+        t=self.r.fault(1,Cause.TIMEOUT,0)
+        self.assertEqual(self.r.start(1,10000),Error.STALE)
+        self.assertEqual(self.r.now,0)
+        self.assertIsNone(self.r.retry(t,250))
+    def test_exhausted_detach_cancels(self):
+        from dataclasses import replace
+        t=self.r.fault(1,Cause.TIMEOUT,0)
+        m=self.r.dispatcher.model
+        m._state=replace(m.state,sequence=2**63-1)
+        self.assertEqual(self.r.detach(1),Error.OVERFLOW)
+        self.assertTrue(self.r.blocked)
+        self.assertIsNone(self.r.pending)
+        self.assertEqual(self.r.retry(t,250),Error.STALE)

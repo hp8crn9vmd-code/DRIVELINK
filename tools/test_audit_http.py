@@ -1,54 +1,77 @@
-import io
 import unittest
 from unittest.mock import patch
-from urllib.error import HTTPError, URLError
-from audit_http import fetch_json
+from audit_http import public_request, NoRedirect
 
-URL = "https://api.github.com/repos/example/project/commits/abc"
-def error(code, headers=None):
-    return HTTPError(URL, code, "fixture", headers or {}, None)
+class AuditHTTPTests(unittest.TestCase):
+    url="https://api.github.com/repos/a/b/commits/"+"a"*40
+    def test_token(self):
+        with patch.dict("os.environ",{"DRIVELINK_AUDIT_TOKEN":"fixture"}):
+            self.assertEqual(public_request(self.url).get_header("Authorization"),"Bearer fixture")
+    def test_no_token(self):
+        with patch.dict("os.environ",{},clear=True):
+            self.assertIsNone(public_request(self.url).get_header("Authorization"))
+    def test_invalid_destination(self):
+        for url in (self.url.replace("api.github.com","example.org"),self.url.replace("https:","http:"),self.url+"?x=1"):
+            with self.assertRaises(ValueError):
+                public_request(url)
+    def test_redirect_denied(self):
+        self.assertIsNone(NoRedirect().redirect_request(None,None,302,"",{},"https://example.org"))
 
-class AuditHttpTests(unittest.TestCase):
-    @patch("audit_http.time.sleep")
-    @patch("audit_http.urlopen")
-    def test_transient(self, call, sleep):
-        call.side_effect = [error(503), io.BytesIO(b'{"ok":true}')]
-        self.assertEqual(fetch_json(URL), {"ok": True})
-        self.assertEqual(call.call_count, 2)
-        sleep.assert_called_once_with(1)
 
-    @patch("audit_http.time.sleep")
-    @patch("audit_http.urlopen")
-    def test_forbidden(self, call, sleep):
-        call.side_effect = error(403)
-        with self.assertRaises(HTTPError): fetch_json(URL)
-        self.assertEqual(call.call_count, 1)
-        sleep.assert_not_called()
+from urllib.error import HTTPError
+from audit_http import open_pinned
 
-    @patch("audit_http.time.sleep")
-    @patch("audit_http.urlopen")
-    def test_retry_after(self, call, sleep):
-        call.side_effect = [error(429, {"Retry-After":"3"}), io.BytesIO(b'{}')]
-        self.assertEqual(fetch_json(URL), {})
-        sleep.assert_called_once_with(3)
-
-    @patch("audit_http.time.sleep")
-    @patch("audit_http.urlopen")
-    def test_long_wait_fails(self, call, sleep):
-        call.side_effect = error(429, {"Retry-After":"60"})
-        with self.assertRaises(HTTPError): fetch_json(URL)
-        sleep.assert_not_called()
-
-    @patch("audit_http.time.sleep")
-    @patch("audit_http.urlopen")
-    def test_exhausted(self, call, sleep):
-        call.side_effect = URLError("offline")
-        with self.assertRaises(URLError): fetch_json(URL)
-        self.assertEqual(call.call_count, 3)
-        self.assertEqual(sleep.call_count, 2)
-
-    @patch("audit_http.urlopen")
-    def test_invalid_json(self, call):
-        call.return_value = io.BytesIO(b'bad')
-        with self.assertRaises(ValueError): fetch_json(URL)
-        self.assertEqual(call.call_count, 1)
+class RetryTests(unittest.TestCase):
+    def test_transient_retry(self):
+        with patch("audit_http.build_opener") as factory, patch("audit_http.time.sleep") as sleep:
+            opener=factory.return_value
+            opener.open.side_effect=[HTTPError("url",500,"error",{},None),"ok"]
+            self.assertEqual(open_pinned(public_request(AuditHTTPTests.url)),"ok")
+            self.assertEqual(opener.open.call_count,2)
+            sleep.assert_called_once_with(1)
+    def test_retry_limit(self):
+        with patch("audit_http.build_opener") as factory, patch("audit_http.time.sleep"):
+            opener=factory.return_value
+            opener.open.side_effect=HTTPError("url",503,"error",{},None)
+            with self.assertRaises(HTTPError):
+                open_pinned(public_request(AuditHTTPTests.url))
+            self.assertEqual(opener.open.call_count,3)
+    def test_no_retry_for_forbidden(self):
+        with patch("audit_http.build_opener") as factory, patch("audit_http.time.sleep") as sleep:
+            opener=factory.return_value
+            opener.open.side_effect=HTTPError("url",403,"error",{},None)
+            with self.assertRaises(HTTPError):
+                open_pinned(public_request(AuditHTTPTests.url))
+            self.assertEqual(opener.open.call_count,1)
+            sleep.assert_not_called()
+    def test_bounded_rate_limit(self):
+        with patch("audit_http.build_opener") as factory, patch("audit_http.time.sleep") as sleep:
+            opener=factory.return_value
+            opener.open.side_effect=[HTTPError("url",429,"limit",{"Retry-After":"3"},None),"ok"]
+            self.assertEqual(open_pinned(public_request(AuditHTTPTests.url)),"ok")
+            sleep.assert_called_once_with(3)
+    def test_long_rate_limit_fails(self):
+        with patch("audit_http.build_opener") as factory, patch("audit_http.time.sleep") as sleep:
+            factory.return_value.open.side_effect=HTTPError("url",429,"limit",{"Retry-After":"60"},None)
+            with self.assertRaises(HTTPError):
+                open_pinned(public_request(AuditHTTPTests.url))
+            sleep.assert_not_called()
+    def test_primary_reset_bounded(self):
+        with patch("audit_http.build_opener") as factory, patch("audit_http.time.sleep") as sleep, patch("audit_http.time.time",return_value=100):
+            factory.return_value.open.side_effect=[HTTPError("url",403,"limit",{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":"103"},None),"ok"]
+            self.assertEqual(open_pinned(public_request(AuditHTTPTests.url)),"ok")
+            sleep.assert_called_once_with(4)
+    def test_redirect_not_retried(self):
+        with patch("audit_http.build_opener") as factory, patch("audit_http.time.sleep") as sleep:
+            factory.return_value.open.side_effect=HTTPError("url",302,"redirect",{},None)
+            with self.assertRaises(HTTPError):
+                open_pinned(public_request(AuditHTTPTests.url))
+            sleep.assert_not_called()
+    def test_network_retry_limit(self):
+        from urllib.error import URLError
+        with patch("audit_http.build_opener") as factory, patch("audit_http.time.sleep") as sleep:
+            factory.return_value.open.side_effect=URLError("offline")
+            with self.assertRaises(URLError):
+                open_pinned(public_request(AuditHTTPTests.url))
+            self.assertEqual(factory.return_value.open.call_count,3)
+            self.assertEqual(sleep.call_count,2)

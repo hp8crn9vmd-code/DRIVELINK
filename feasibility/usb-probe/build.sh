@@ -6,7 +6,8 @@ platform="$sdk/platforms/android-35/android.jar"
 tools="$sdk/build-tools/35.0.0"
 test -f "$platform"
 python3 -m unittest discover -s . -p 'test_verify_apk.py' -v
-# Remove only generated outputs; preserve the local test signing key.
+mkdir -p build
+# Preserve the local diagnostic signing identity, but never reuse compiled outputs.
 rm -rf -- build/classes build/dex build/dist build/test
 rm -f -- build/classes.jar build/unsigned.apk build/aligned.apk
 mkdir -p build/classes build/dex build/dist build/test
@@ -19,7 +20,7 @@ jar cf build/classes.jar -C build/classes .
 zip -j build/unsigned.apk build/dex/classes.dex
 "$tools/zipalign" -f 4 build/unsigned.apk build/aligned.apk
 if [[ ! -f build/debug.jks ]]; then
-  keytool -genkeypair -keystore build/debug.jks -storepass android -keypass android -alias probe -keyalg RSA -keysize 2048 -validity 365 -dname "CN=DRIVELINK Temporary Test"
+  (umask 077; keytool -genkeypair -keystore build/debug.jks -storepass android -keypass android -alias probe -keyalg RSA -keysize 2048 -validity 365 -dname "CN=DRIVELINK Temporary Test")
 fi
 "$tools/apksigner" sign --ks build/debug.jks --ks-pass pass:android --key-pass pass:android --out build/dist/DRIVELINK-USB-Probe-0.1.apk build/aligned.apk
 "$tools/apksigner" verify --verbose --print-certs build/dist/DRIVELINK-USB-Probe-0.1.apk

@@ -2,18 +2,4 @@
 
 Updated: 2026-12-01
 
-## Active task
-04.09 — CI Infrastructure Hardening
-Branch: `task/04-09-ci-hardening`
-
-## Verified checkpoint
-Commit `76a24fadd74d23798b8c87cac68c5b02eaaa352f`: five CI workflows succeeded. Dependency verification run: https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46593472965. Fresh Gradle evidence matched the reference SHA-256. This demonstrates reproducibility, not publisher authenticity.
-
-## Outstanding gates
-- Review publisher provenance and signatures where available.
-- Install reviewed verification metadata and run Gradle strict verification.
-- Review remaining CI action versions and debug/minification warnings.
-- Re-run acceptance tests; review before merging.
-
-## Working agreement
-Follow the original master plan in order. Implement and test each task, preserve evidence, fix regressions, and report verified results. No completion claims without evidence. Ask for approval between main tasks, not routine substeps. Update this status at each completed checkpoint. Do not infer overall progress without the master plan denominator.
+Active task 04.09 — CI Infrastructure Hardening; branch task/04-09-ci-hardening. Reconciliation of all 17 existing Phase 03/04 branches prepared, final CI pending. Phase 04 USB models remain LAB only. Source audit #479 (46706622374) passed; Android #84 initially pending. Strict dependency checks, negative control, signed JDK independent verification and repeat-build controls restored on reconciled baseline. Review CI logs before marking verified. Exact Master Plan V3.0 archive and field gates remain mandatory; approved progress 8/160 (5%), no merge or ROAD authorization. Next: resolve any CI failure and document verified checkpoint before choosing another task.

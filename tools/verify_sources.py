@@ -3,7 +3,7 @@ import argparse
 import json
 import re
 from pathlib import Path
-from audit_http import fetch_json
+from audit_http import public_request, open_pinned as urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -42,7 +42,9 @@ def validate(data):
 
 def verify_remote(ref):
     url = "https://api.github.com/repos/" + ref["repository"] + "/commits/" + ref["sha"]
-    actual = fetch_json(url)["sha"]
+    request = public_request(url)
+    with urlopen(request, timeout=20) as response:
+        actual = json.load(response)["sha"]
     if actual != ref["sha"]:
         raise ValueError("Remote commit mismatch: " + ref["repository"])
     print("Verified remote:", ref["repository"], actual)

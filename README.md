@@ -1,11 +1,5 @@
 # DRIVELINK
 
-Connect. Adapt. Resume.
+Independent Android phone-to-car USB projection project. Target V1.0; governing Engineering Master Plan V3.0 (exact archival copy pending). Tablet excluded.
 
-Independent Android phone-to-car USB projection project. Target V1.0; governing Engineering Master Plan V3.0 (owner-supplied original in project conversation; exact repository copy pending).
-
-## Current status
-
-Phase 01 approved and merged; 8/160 tasks and 5% approved weighted progress. Phase 02 physical feasibility gates remain open. Phases 03 and 04 contain provisional LAB work; ROAD remains disabled. Supplementary task 04.09 addresses CI hardening and does not count toward the original 160 tasks. No actual vehicle compatibility, full-screen support or stable product release is claimed. Tablet development excluded.
-
-See [progress](PROGRESS.md), [engineering decisions](DECISIONS.md), [source diagnosis](PHASE_01_DIAGNOSTIC_REPORT.md), [CI audit](CI_AUDIT_REPORT.md), and [source pins](references/sources.json).
+Phase 01 approved (8/160 tasks, 5%). Phase 02 feasibility and Phase 03/04 LAB preparation are provisional; physical gates remain open. No vehicle compatibility or production projection claim. See [progress](PROGRESS.md), [project status](PROJECT_STATUS.md), [decisions](DECISIONS.md), [CI review](CI_AUDIT_REPORT.md), [USB quality report](PHASE_04_USB_REPORT.md), and [source pins](references/sources.json). No third-party code import approved. Strict dependency verification reconciliation pending CI; no merge authorization.

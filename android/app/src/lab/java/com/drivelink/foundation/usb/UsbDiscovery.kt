@@ -13,6 +13,11 @@ internal class UsbDiscovery(private val lifecycle: UsbLifecycle = UsbLifecycle()
     // Full enumeration snapshots from one ordered owner, not raw broadcast deltas.
     fun scan(sequence: Long, candidates: List<Candidate>): DiscoveryResult {
         if (sequence <= lastSequence) return DiscoveryResult.STALE
+        if (sequence == Long.MAX_VALUE) {
+            lastSequence = sequence
+            clear()
+            return DiscoveryResult.EXHAUSTED
+        }
         if (candidates.size > 64 || candidates.any { it.token <= 0 } ||
             candidates.map { it.token }.toSet().size != candidates.size) {
             lastSequence = sequence
@@ -20,7 +25,6 @@ internal class UsbDiscovery(private val lifecycle: UsbLifecycle = UsbLifecycle()
             return DiscoveryResult.INVALID
         }
         lastSequence = sequence
-        if (sequence == Long.MAX_VALUE) { clear(); return DiscoveryResult.EXHAUSTED }
         val candidate = candidates.singleOrNull()
         if (candidate != null && candidate == selected) return DiscoveryResult.DUPLICATE
         clear()
@@ -31,6 +35,14 @@ internal class UsbDiscovery(private val lifecycle: UsbLifecycle = UsbLifecycle()
         check(lifecycle.discover(snapshot.generation + 1, 1) == UsbResult.ACCEPTED)
         selected = candidate
         return DiscoveryResult.SELECTED
+    }
+
+    // A newer observation with invalid time cannot establish or retain authorization.
+    fun invalidate(sequence: Long): DiscoveryResult {
+        if (sequence <= lastSequence) return DiscoveryResult.STALE
+        lastSequence = sequence
+        clear()
+        return if (sequence == Long.MAX_VALUE) DiscoveryResult.EXHAUSTED else DiscoveryResult.INVALID
     }
 
     fun restart(old: Long,next: Long): UsbResult {
