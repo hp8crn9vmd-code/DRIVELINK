@@ -37,6 +37,7 @@ class Origin(Enum):
     AREA_FIXTURE = "derived-from-synthetic-viewport"
     PHONE_FIXTURE = "android-api-phone-fixture"
     RESOURCE_FIXTURE = "android-api-resource-fixture"
+    CODEC_FIXTURE = "android-codec-api-fixture"
     NONE = "none"
 
 
