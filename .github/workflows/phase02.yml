@@ -2,12 +2,26 @@ name: Phase 02 consolidated feasibility
 on:
   push:
     paths:
+      - 'architecture/**'
+      - '.github/workflows/architecture.yml'
+      - '.github/workflows/core-contracts.yml'
+      - '.github/workflows/central-state.yml'
+      - '.github/workflows/central-events.yml'
       - 'feasibility/**'
+      - 'tools/**'
+      - 'references/**'
       - 'PHASE_02_FEASIBILITY_REPORT.md'
       - '.github/workflows/phase02.yml'
   pull_request:
     paths:
+      - 'architecture/**'
+      - '.github/workflows/architecture.yml'
+      - '.github/workflows/core-contracts.yml'
+      - '.github/workflows/central-state.yml'
+      - '.github/workflows/central-events.yml'
       - 'feasibility/**'
+      - 'tools/**'
+      - 'references/**'
       - 'PHASE_02_FEASIBILITY_REPORT.md'
       - '.github/workflows/phase02.yml'
   workflow_dispatch:
@@ -15,25 +29,45 @@ permissions:
   contents: read
 jobs:
   host:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - run: |
-          set -e
-          python3 -m unittest discover -s tools -p 'test_*.py' -v
-          for suite in session-model viewport-model display-negotiation five-apps; do
-            python3 -m unittest discover -s "feasibility/$suite" -p 'test_*.py' -v
+          set -euo pipefail
+          python3 --version
+          PYTHONPATH=architecture/contracts:architecture/state:architecture/events python3 -W error -m unittest discover -s architecture/tests -v
+          python3 -W error -m unittest discover -s tools -p 'test_*.py' -v
+          for suite in session-model viewport-model display-negotiation; do
+            python3 -W error -m unittest discover -s "feasibility/$suite" -p 'test_*.py' -v
           done
-          PYTHONPATH=feasibility/display-negotiation python3 -m unittest discover -s feasibility/oem-coexistence -p 'test_*.py' -v
+          PYTHONPATH=feasibility/display-negotiation python3 -W error -m unittest discover -s feasibility/oem-coexistence -p 'test_*.py' -v
+          PYTHONPATH=feasibility/oem-coexistence:feasibility/display-negotiation python3 -W error -m unittest discover -s feasibility/five-apps -p 'test_*.py' -v
+          PYTHONPATH=feasibility/session-model:feasibility/viewport-model:feasibility/display-negotiation:feasibility/oem-coexistence:feasibility/five-apps python3 -W error -m unittest discover -s feasibility/integration -p 'test_*.py' -v
   probe:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - run: bash feasibility/usb-probe/setup-sdk.sh
-      - run: bash feasibility/usb-probe/build.sh
+      - name: Build and rebuild diagnostic APK
+        run: |
+          set -euo pipefail
+          bash feasibility/usb-probe/build.sh
+          sha256sum feasibility/usb-probe/build/debug.jks > "$RUNNER_TEMP/probe-key.sha256"
+          touch feasibility/usb-probe/build/classes/stale.class
+          bash feasibility/usb-probe/build.sh
+          sha256sum -c "$RUNNER_TEMP/probe-key.sha256"
+          test ! -e feasibility/usb-probe/build/classes/stale.class
+          (cd feasibility/usb-probe/build/dist && sha256sum -c SHA256SUMS.txt)
+      - name: Upload verified rebuilt diagnostic APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: drivelink-phase02-usb-probe
+          path: feasibility/usb-probe/build/dist/
+          if-no-files-found: error
+          retention-days: 14
