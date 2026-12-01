@@ -10,6 +10,8 @@ MAGIC = b"DLS1"
 HEADER = struct.Struct(">4sBI")
 MAX_PAYLOAD = 256
 MAX_CHUNK = 4096
+MAX_ID = 2**63-1
+MAX_RETAINED = HEADER.size + MAX_PAYLOAD - 1
 
 class ProtocolError(ValueError):
     pass
@@ -56,6 +58,8 @@ class Decoder:
                 offset = end
             if offset:
                 del self.buffer[:offset]
+            if len(self.buffer) > MAX_RETAINED:
+                raise ProtocolError("retained input limit")
             return result
         except ProtocolError:
             self.buffer.clear()
@@ -101,7 +105,7 @@ class Session:
         self.reason = None
 
     def _time(self, now):
-        if type(now) is not int or now < self.now:
+        if type(now) is not int or not self.now <= now <= MAX_ID-1000:
             raise ValueError("non-monotonic clock")
         self.now = now
 
@@ -112,6 +116,8 @@ class Session:
         self.decoder.close()
 
     def attach(self, now):
+        if self.generation >= MAX_ID:
+            raise ValueError("generation exhausted")
         self._time(now)
         self.generation += 1
         self._end(State.VERSION, None)
@@ -138,7 +144,7 @@ class Session:
 
     def authorization_outcome(self, generation, now, *, granted):
         # Test harness only. No peer frame can invoke this operation.
-        if not self._current(generation) or self.state in TERMINAL:
+        if not self._current(generation) or self.state is not State.AUTHORIZATION_PENDING:
             return
         self.tick(generation, now)
         if self.state != State.AUTHORIZATION_PENDING:

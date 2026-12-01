@@ -4,7 +4,7 @@ from fractions import Fraction
 from viewport_model import Size, Rect, Evidence, plan, touch, LayoutOwner, MAX_DIM
 
 def evidence(canvas, permitted, reserved=(), gen=1, rev=1, panel=None):
-    return Evidence(Size(*canvas),tuple(permitted),tuple(reserved),gen,rev,panel)
+    return Evidence(Size(*canvas),tuple(permitted),tuple(reserved),gen,rev,panel,reservations_known=True)
 
 class GeometryTests(unittest.TestCase):
     def test_portrait_split(self):
@@ -74,7 +74,7 @@ class GeometryTests(unittest.TestCase):
                 self.assertTrue(0<=u<s.w and 0<=v<s.h)
 
     def test_standard_aspect_ratios(self):
-        for w,h in [(4,3),(5,4),(16,9),(16,10),(18,9),(195,100),(20,9),(21,9),(32,9),(1,1),(9,16)]:
+        for w,h in [(4,3),(5,4),(16,9),(16,10),(18,9),(195,90),(195,100),(20,9),(21,9),(32,9),(1,1),(9,16)]:
             for a,b in [(w,h),(h,w)]:
                 with self.subTest(ratio=(a,b)):
                     canvas=Size(a*10,b*10)
@@ -172,6 +172,9 @@ class OwnershipTests(unittest.TestCase):
         self.assertFalse(self.update(1))
 
 class ReservationTests(unittest.TestCase):
+    def test_missing_reservation_evidence_fails_closed(self):
+        e=Evidence(Size(100,100),(Rect(0,0,100,100),),(),1,1)
+        self.assertIsNone(plan(e,Size(100,100)))
     def test_unknown_reservations_fail_closed(self):
         e=Evidence(Size(100,100),(Rect(0,0,100,100),),(),1,1,reservations_known=False)
         self.assertIsNone(plan(e,Size(100,100)))

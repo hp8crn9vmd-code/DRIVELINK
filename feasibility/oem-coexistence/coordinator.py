@@ -97,10 +97,20 @@ class Coordinator:
         self.blockers.remove(key)
         if not self.blockers and not self.overflow:
             self.n.release(generation,now)
+            self.fallback.attempted.clear()
+            self.fallback.suspended=False
         return True
 
     def propose(self,now,prefer_full=True):
         if not self.connected or self.blockers or self.overflow:
+            return None
+        if type(prefer_full) is not bool:
+            raise ValueError('invalid mode preference')
+        if self.fallback.suspended and not self.n.oem:
+            self.fallback.attempted.clear()
+            self.fallback.suspended=False
+        mode=Mode.FULL if prefer_full and Mode.FULL in self.n.supported else Mode.SHARED
+        if mode in self.fallback.attempted:
             return None
         request=self.n.propose(now,prefer_full)
         if request is not None:
@@ -166,6 +176,8 @@ class Coordinator:
         if not self._current(generation):
             return False
         self.n.revoke(generation,now)
+        # Revocation is not permission to retry; wait for explicit OEM release or reconnect.
+        self.fallback.attempted.update(Mode)
         self.stop()
         return True
 

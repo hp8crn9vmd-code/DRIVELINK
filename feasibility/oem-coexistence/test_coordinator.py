@@ -56,7 +56,10 @@ class IntegrationTests(unittest.TestCase):
         old=self.c.media
         self.c.fault(1,4)
         self.assertFalse(self.c.allowed(old))
-        self.assertTrue(self.activate(5,2))
+        self.assertIsNone(self.c.propose(5))
+        self.c.interrupt(1,'menu',6,event_id=1)
+        self.c.release(1,'menu',7,event_id=1)
+        self.assertTrue(self.activate(8,2))
         self.assertFalse(self.c.allowed(old))
     def test_pending_interruption(self):
         g,r,m=self.c.propose(1)

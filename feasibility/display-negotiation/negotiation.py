@@ -175,10 +175,10 @@ class Negotiator:
     def attach(self,generation,supported,now):
         if type(generation) is not int or not self.generation<generation<=MAX_ID:
             return False
-        self.tick(now)
         modes=frozenset(supported)
         if not modes<=frozenset(Mode):
             raise ValueError("unknown mode")
+        self.tick(now)
         self.generation=generation
         self.connected=True
         self.supported=modes
@@ -197,8 +197,12 @@ class Negotiator:
         return True
 
     def propose(self,now,prefer_full=True):
+        if type(prefer_full) is not bool:
+            raise ValueError("invalid mode preference")
+        if not self.connected:
+            return None
         self.tick(now)
-        if self.oem or self.generation==0 or self.state!=State.IDLE:
+        if self.oem or self.state!=State.IDLE:
             return None
         mode=Mode.FULL if prefer_full and Mode.FULL in self.supported else Mode.SHARED
         if mode not in self.supported:
@@ -212,12 +216,12 @@ class Negotiator:
         return (self.generation,self.request,mode)
 
     def reply(self,generation,request,mode,revision,now):
-        if not self._request_current(generation,request):
+        if not self._request_current(generation,request) or self.state is not State.WAITING:
             return False
         self.tick(now)
         if (self.state!=State.WAITING or self.oem):
             return False
-        if (mode not in self.supported or
+        if (type(mode) is not Mode or mode not in self.supported or
             (mode!=self.pending and mode!=Mode.SHARED) or
             type(revision) is not int or not self.revision<revision<=MAX_ID):
             self._clear(State.IDLE)
@@ -229,7 +233,7 @@ class Negotiator:
         return True
 
     def deny(self,generation,request,now):
-        if not self._request_current(generation,request):
+        if not self._request_current(generation,request) or self.state is not State.WAITING:
             return False
         self.tick(now)
         if self.state==State.WAITING:
@@ -285,7 +289,7 @@ class Negotiator:
         return True
 
     def allows_output(self,grant):
-        return self.state==State.ACTIVE and not self.oem and self.active is grant and grant is not None
+        return self.connected and self.state==State.ACTIVE and not self.oem and self.active is grant and grant is not None
 
 
 class AutomaticFallback:
