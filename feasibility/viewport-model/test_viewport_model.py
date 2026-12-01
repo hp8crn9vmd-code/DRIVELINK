@@ -202,5 +202,44 @@ class ReservationTests(unittest.TestCase):
         self.assertTrue(o.detach(1))
         self.assertFalse(o.detach(1))
 
+class RotationPrecisionTests(unittest.TestCase):
+    def test_exact_mapping_against_fraction_reference(self):
+        rng=random.Random(240404)
+        for rot in (0,90,180,270):
+            for _ in range(1000):
+                w,h,a,b=[rng.randint(1,MAX_DIM) for _ in range(4)]
+                l=plan(evidence((w,h),[Rect(0,0,w,h)]),Size(a,b),rot)
+                if l is None: continue
+                r=l.content
+                x=rng.randrange(r.x,r.right); y=rng.randrange(r.y,r.bottom)
+                u=Fraction(2*(x-r.x)+1,2*r.w)
+                v=Fraction(2*(y-r.y)+1,2*r.h)
+                p,q={0:(u,v),90:(v,1-u),180:(1-u,1-v),270:(1-v,u)}[rot]
+                actual=touch(l,x,y,1,1)
+                self.assertEqual(actual,(int(p*a),int(q*b)))
+                self.assertTrue(0<=actual[0]<a and 0<=actual[1]<b)
+    def test_all_pixels_small_non_square_rotations(self):
+        for rot in (0,90,180,270):
+            w,h=(3,5) if rot in (90,270) else (5,3)
+            l=plan(evidence((w,h),[Rect(0,0,w,h)]),Size(5,3),rot)
+            actual={touch(l,x,y,1,1) for x in range(w) for y in range(h)}
+            self.assertEqual(actual,{(x,y) for x in range(5) for y in range(3)})
+    def test_rotation_revision_invalidates_old_touch(self):
+        o=LayoutOwner(); o.attach(1)
+        for rev,rot in enumerate((0,90,180,270),1):
+            e=evidence((100,100),[Rect(0,0,100,100)],rev=rev)
+            self.assertTrue(o.update(e,Size(100,100),rot))
+            self.assertIsNone(o.map_touch(0,0,1,rev-1))
+            self.assertEqual(o.map_touch(0,0,1,rev),[(0,0),(0,99),(99,99),(99,0)][rev-1])
+    def test_single_pixel_touch_all_rotations(self):
+        for rot in (0,90,180,270):
+            l=plan(evidence((1,1),[Rect(0,0,1,1)]),Size(MAX_DIM,MAX_DIM),rot)
+            self.assertEqual(touch(l,0,0,1,1),(MAX_DIM//2,MAX_DIM//2))
+    def test_invalid_touch_identity(self):
+        l=plan(evidence((10,10),[Rect(0,0,10,10)]),Size(10,10))
+        for bad in (True,1.0,"1",None):
+            self.assertIsNone(touch(l,0,0,bad,1))
+            self.assertIsNone(touch(l,0,0,1,bad))
+
 if __name__=="__main__":
     unittest.main()
