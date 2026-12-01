@@ -74,6 +74,8 @@ class State(Enum):
     BLOCKED = auto()
     CLOSED = auto()
 
+TERMINAL = frozenset({State.DISCONNECTED, State.BLOCKED, State.CLOSED})
+
 class Session:
     """Single-threaded deterministic model with injected monotonic milliseconds."""
     def __init__(self):
@@ -103,24 +105,32 @@ class Session:
         self.deadline = now + 1000
         return self.generation
 
+    def _current(self, generation):
+        return type(generation) is int and generation > 0 and generation == self.generation
+
     def tick(self, generation, now):
-        if generation != self.generation:
+        if not self._current(generation) or self.state in TERMINAL:
             return
         self._time(now)
         if self.deadline is not None and now >= self.deadline:
             self._end(State.BLOCKED, "timeout")
 
     def detach(self, generation, now):
-        if generation == self.generation:
-            self._time(now)
+        if not self._current(generation) or self.state in TERMINAL:
+            return
+        self.tick(generation, now)
+        if self.state not in TERMINAL:
             self._end(State.CLOSED, "detached")
 
     def authorization_outcome(self, generation, now, *, granted):
         # Test harness only. No peer frame can invoke this operation.
-        if generation != self.generation:
+        if not self._current(generation) or self.state in TERMINAL:
             return
         self.tick(generation, now)
         if self.state != State.AUTHORIZATION_PENDING:
+            return
+        if self.decoder.buffer:
+            self._end(State.BLOCKED, "peer bytes before authorization")
             return
         if granted is not True:
             self._end(State.BLOCKED, "authorization unavailable")
@@ -129,7 +139,7 @@ class Session:
         self.deadline = now + 1000
 
     def receive(self, generation, now, chunk):
-        if generation != self.generation:
+        if not self._current(generation) or self.state in TERMINAL:
             return
         self.tick(generation, now)
         if self.state in (State.DISCONNECTED, State.BLOCKED, State.CLOSED):
@@ -163,7 +173,7 @@ class Session:
         self.deadline = self.now + 1000
 
     def eof(self, generation, now):
-        if generation != self.generation:
+        if not self._current(generation) or self.state in TERMINAL:
             return
         self.tick(generation, now)
         if self.state in (State.BLOCKED, State.CLOSED, State.DISCONNECTED):
