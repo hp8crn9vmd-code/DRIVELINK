@@ -127,8 +127,8 @@ def inspect_manifest(permissions, xmltree):
     def attr_is(tag, key, values):
         value = nodes.get(tag, {}).get(key, "")
         # aapt2 may append a Raw string representation.
-        value = value.split(" (Raw:", 1)[0]
-        require(value in values, "Unexpected manifest attribute: " + tag + "/" + key)
+        value = re.sub(r"\s*\(Raw:.*$", "", value).strip()
+        require(value in values, "Unexpected manifest attribute: " + tag + "/" + key + " actual=" + repr(value))
     attr_is("manifest", "package", {'"com.drivelink.usbprobe"'})
     attr_is("activity", "android:name", {'".MainActivity"', '"com.drivelink.usbprobe.MainActivity"'})
     attr_is("activity", "android:exported", {"(type 0x12)0xffffffff", "true"})
