@@ -111,8 +111,40 @@ def inspect_manifest(permissions, xmltree):
     tags = re.findall(r"^\s*E:\s+([\w-]+)", xmltree, re.M)
     expected = ["manifest","uses-sdk","uses-feature","application","activity","intent-filter","action","category"]
     require(sorted(tags)==sorted(expected), "Unexpected manifest component or capability: "+repr(tags))
-    require("android.hardware.usb.accessory" in xmltree and "android.intent.action.MAIN" in xmltree
-            and "android.intent.category.LAUNCHER" in xmltree, "Missing expected manifest attributes")
+    # Bind attributes to their owning element, not arbitrary strings in the dump.
+    nodes = {}
+    current = None
+    for line in xmltree.splitlines():
+        element = re.match(r"^\s*E:\s+([\w-]+)", line)
+        if element:
+            current = element.group(1)
+            nodes[current] = {}
+        attr = re.match(r"^\s*A:\s+([\w:-]+)(?:\(0x[0-9a-fA-F]+\))?=(.*)$", line)
+        if attr and current:
+            key, value = attr.groups()
+            require(key not in nodes[current], "Duplicate manifest attribute")
+            nodes[current][key] = value.strip()
+    def attr_is(tag, key, values):
+        value = nodes.get(tag, {}).get(key, "")
+        # aapt2 may append a Raw string representation.
+        value = value.split(" (Raw:", 1)[0]
+        require(value in values, "Unexpected manifest attribute: " + tag + "/" + key)
+    attr_is("manifest", "package", {'"com.drivelink.usbprobe"'})
+    attr_is("activity", "android:name", {'".MainActivity"', '"com.drivelink.usbprobe.MainActivity"'})
+    attr_is("activity", "android:exported", {"(type 0x12)0xffffffff", "true"})
+    attr_is("application", "android:allowBackup", {"(type 0x12)0x0", "false"})
+    attr_is("uses-sdk", "android:minSdkVersion", {"(type 0x10)0x1d", "29"})
+    attr_is("uses-sdk", "android:targetSdkVersion", {"(type 0x10)0x23", "35"})
+    attr_is("uses-feature", "android:name", {'"android.hardware.usb.accessory"'})
+    attr_is("uses-feature", "android:required", {"(type 0x12)0x0", "false"})
+    attr_is("action", "android:name", {'"android.intent.action.MAIN"'})
+    attr_is("category", "android:name", {'"android.intent.category.LAUNCHER"'})
+    for tag, keys in {
+        "application": {"android:label", "android:allowBackup", "android:theme"},
+        "activity": {"android:name", "android:exported"},
+        "intent-filter": set(),
+    }.items():
+        require(set(nodes[tag]) <= keys, "Unexpected component attribute: " + tag)
 
 def main():
     p = argparse.ArgumentParser()
