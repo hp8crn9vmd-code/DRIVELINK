@@ -170,3 +170,75 @@ class LaunchEngine:
             return False
         self.pending=None
         return True
+
+
+class LifecycleState(Enum):
+    IDLE=auto()
+    STARTING=auto()
+    ACTIVE=auto()
+    SUSPENDED=auto()
+    FAILED=auto()
+
+class AppLifecycle:
+    """Single foreground logical owner; serialized synthetic callbacks only."""
+    def __init__(self):
+        self.engine=LaunchEngine()
+        self.state=LifecycleState.IDLE
+        self.active=None
+
+    def attach(self,report):
+        if not self.engine.attach(report):
+            return False
+        self.active=None
+        self.state=LifecycleState.IDLE
+        return True
+
+    def request(self,generation,app,action,**conditions):
+        if self.state is LifecycleState.SUSPENDED:
+            return "suspended",None
+        result,ticket=self.engine.request(generation,app,action,**conditions)
+        if ticket is not None:
+            self.active=None
+            self.state=LifecycleState.STARTING
+        return result,ticket
+
+    def complete(self,ticket,*,launched):
+        result=self.engine.complete(ticket,launched=launched)
+        if result=="reported_launched":
+            self.active=ticket
+            self.state=LifecycleState.ACTIVE
+        elif result=="launch_failed":
+            self.active=None
+            self.state=LifecycleState.FAILED
+        return result
+
+    def _current(self,generation):
+        return type(generation) is int and self.engine.report is not None and generation==self.engine.generation
+
+    def suspend(self,generation):
+        if not self._current(generation):
+            return False
+        self.engine.cancel(self.engine.pending)
+        self.active=None
+        self.state=LifecycleState.SUSPENDED
+        return True
+
+    def release(self,generation):
+        if not self._current(generation) or self.state is not LifecycleState.SUSPENDED:
+            return False
+        self.state=LifecycleState.IDLE
+        return True
+
+    def exit(self,ticket,*,crashed=False):
+        if type(crashed) is not bool or ticket is None or ticket is not self.active:
+            return False
+        self.active=None
+        self.state=LifecycleState.FAILED if crashed else LifecycleState.IDLE
+        return True
+
+    def detach(self,generation):
+        if not self.engine.detach(generation):
+            return False
+        self.active=None
+        self.state=LifecycleState.IDLE
+        return True
