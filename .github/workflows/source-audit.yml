@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Initialize fresh job-local public tree cache
@@ -18,18 +18,30 @@ jobs:
       - name: Unit tests
         run: python3 -m unittest discover -s tools -p 'test_*.py' -v
       - name: Verify pinned source commits
+        env:
+          DRIVELINK_AUDIT_TOKEN: ${{ github.token }}
         run: python3 tools/verify_sources.py --remote
       - name: Verify license audit policy
         run: python3 tools/verify_licenses.py
       - name: Verify source architecture inventory
+        env:
+          DRIVELINK_AUDIT_TOKEN: ${{ github.token }}
         run: python3 tools/verify_architecture.py --remote
       - name: Verify dependency inventory
+        env:
+          DRIVELINK_AUDIT_TOKEN: ${{ github.token }}
         run: python3 tools/verify_dependencies.py --remote
       - name: Verify USB connection audit
+        env:
+          DRIVELINK_AUDIT_TOKEN: ${{ github.token }}
         run: python3 tools/verify_usb_audit.py --remote
       - name: Verify display video audio and input audit
+        env:
+          DRIVELINK_AUDIT_TOKEN: ${{ github.token }}
         run: python3 tools/verify_media_audit.py --remote
       - name: Verify settings audit evidence
+        env:
+          DRIVELINK_AUDIT_TOKEN: ${{ github.token }}
         run: python3 tools/verify_settings_audit.py --remote
       - name: Verify consolidated phase 01 diagnosis
         run: python3 tools/verify_phase01.py
