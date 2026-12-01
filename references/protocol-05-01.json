@@ -99,7 +99,7 @@
       "path": "CarLife-Vehicle-Lib/LibSource/protobuf/proto/CarlifeVideoEncoderInfoProto.proto",
       "blob": "74bb6dd0129d97252388fd9ce3a660811b0574d5",
       "lines": "1–7",
-      "observation": "Required int32 width #1, height #2, frameRate #3; exact binding to service ID not established.",
+      "observation": "Required int32 width #1, height #2, frameRate #3; source schema only, request binding corroborated by E17/E19.",
       "repository": "hp8crn9vmd-code/carlife",
       "commit": "f9522db31a5244b89a2f3f555b2e0ad882b48674"
     },
@@ -200,7 +200,7 @@
       "path": "android/app/src/main/java/com/yegorkapomidorka/headswap/CarLifeSession.kt",
       "blob": "336043062d64d3b6dd80c3e571766791a245cd94",
       "lines": "515–541, 627–657",
-      "observation": "INIT reads fields 1/2/3; INIT_DONE sends chosen values via builder; frame-rate change reads field 1; pause/reset are distinct. AA-dependent implementation excluded."
+      "observation": "INIT reads fields 1/2/3; INIT_DONE invokes builder with selected values; frame-rate change reads field 1; pause/reset distinct. AA-dependent implementation excluded."
     }
   ],
   "messages": [
@@ -367,7 +367,8 @@
       "note": "HeadSwap request field 1 observed, response builder not inspected; full schema remains partial."
     }
   ],
-  "unbound_schema": {
+  "physical_gate": "NOT_RUN",
+  "video_encoder_schema": {
     "name": "CarlifeVideoEncoderInfo",
     "fields": [
       {
@@ -394,7 +395,6 @@
       "E17",
       "E19"
     ],
-    "binding": "video_encoder_init request cross-referenced; response mapping remains partial"
-  },
-  "physical_gate": "NOT_RUN"
+    "binding": "request source-cross-referenced; response mapping partial"
+  }
 }

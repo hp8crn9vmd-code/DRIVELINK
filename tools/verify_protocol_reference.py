@@ -7,8 +7,18 @@ from audit_tree_fetch import fetch_public_tree
 
 ROOT = Path(__file__).resolve().parents[1]
 SHA = re.compile(r"[0-9a-f]{40}")
-IDS = {"0x00018001", "0x00010002", "0x00018007", "0x00010008",
-       "0x00018009", "0x0001800A", "0x0001800B", "0x0001800C", "0x0001000D"}
+EXPECTED = {
+    "0x00018001": ("hu_protocol_version", ("majorVersion", "minorVersion"), {"E01","E06","E09","E16"}),
+    "0x00010002": ("protocol_version_match", ("matchStatus",), {"E01","E07","E09","E16"}),
+    "0x00018007": ("video_encoder_init", ("width","height","frameRate"), {"E01","E08","E16","E17","E19"}),
+    "0x00010008": ("video_encoder_init_done", None, {"E01","E16","E17","E19"}),
+    "0x00018009": ("video_encoder_start", None, {"E01","E16","E19"}),
+    "0x0001800A": ("video_encoder_pause", None, {"E01","E16","E19"}),
+    "0x0001800B": ("video_encoder_reset", None, {"E01","E16","E19"}),
+    "0x0001800C": ("video_encoder_frame_rate_change", None, {"E01","E16","E19"}),
+    "0x0001000D": ("video_encoder_frame_rate_change_done", None, {"E01","E16","E19"}),
+}
+IDS = set(EXPECTED)
 
 
 def validate(sources, catalog):
@@ -17,10 +27,10 @@ def validate(sources, catalog):
         raise ValueError("invalid catalog scope or physical claim")
     pins = {(r["repository"], r["sha"]): r for r in sources["references"]
             if r.get("visibility") == "public"}
-    if (catalog["repository"], catalog["commit"]) not in pins:
+    if (catalog["repository"], catalog["commit"]) != ("hp8crn9vmd-code/carlife", "f9522db31a5244b89a2f3f555b2e0ad882b48674") or (catalog["repository"], catalog["commit"]) not in pins:
         raise ValueError("unapproved primary reference")
     channels = catalog["channels"]
-    if [(r["id"], r["name"]) for r in channels] != list(enumerate(
+    if any(type(r["id"]) is not int for r in channels) or [(r["id"], r["name"]) for r in channels] != list(enumerate(
             ["command", "video", "media_audio", "tts", "vr", "touch_control"], 1)):
         raise ValueError("invalid channel inventory")
     evidence = {}
@@ -34,6 +44,8 @@ def validate(sources, catalog):
             raise ValueError("invalid evidence identity")
         evidence[e["id"]] = e
         seen.add(key)
+    if set(evidence) != {f"E{i:02d}" for i in range(1,20)}:
+        raise ValueError("incomplete reviewed evidence inventory")
     def references(row):
         ids = row["evidence"]
         if not ids or len(ids) != len(set(ids)) or any(i not in evidence for i in ids):
@@ -53,13 +65,23 @@ def validate(sources, catalog):
         raise ValueError("duplicate message name")
     for m in messages:
         references(m)
-        if m["status"] == "SOURCE":
+        name, expected_fields, required_evidence = EXPECTED[m["id"]]
+        if m["name"] != name or not required_evidence.issubset(m["evidence"]):
+            raise ValueError("message identity or evidence mismatch")
+        if expected_fields is not None:
+            if m["status"] != "SOURCE":
+                raise ValueError("unexpected certainty")
             fields(m["fields"])
+            if [(f["number"],f["name"]) for f in m["fields"]] != list(enumerate(expected_fields,1)):
+                raise ValueError("field contract mismatch")
         elif m["status"] != "PARTIAL" or m["fields"] is not None:
             raise ValueError("invalid certainty or partial fields")
-    references(catalog["unbound_schema"])
-    fields(catalog["unbound_schema"]["fields"])
-    if next(m for m in messages if m["id"] == "0x00018007")["fields"] != catalog["unbound_schema"]["fields"]:
+    schema = catalog["video_encoder_schema"]
+    references(schema)
+    if schema["name"] != "CarlifeVideoEncoderInfo" or not {"E08","E17","E19"}.issubset(schema["evidence"]):
+        raise ValueError("video schema identity mismatch")
+    fields(schema["fields"])
+    if next(m for m in messages if m["id"] == "0x00018007")["fields"] != schema["fields"]:
         raise ValueError("inconsistent video request schema")
     return pins
 

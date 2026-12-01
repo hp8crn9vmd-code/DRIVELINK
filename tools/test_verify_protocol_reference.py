@@ -51,3 +51,34 @@ class ProtocolReferenceTests(unittest.TestCase):
         tree["truncated"] = True
         with self.assertRaises(ValueError):
             verify_tree(tree,[e])
+
+    def test_swapped_service_name_rejected(self):
+        self.catalog["messages"][0]["name"]="wrong"
+        with self.assertRaises(ValueError):
+            validate(self.sources,self.catalog)
+
+    def test_invented_version_field_rejected(self):
+        self.catalog["messages"][0]["fields"][0]["name"]="invented"
+        with self.assertRaises(ValueError):
+            validate(self.sources,self.catalog)
+
+    def test_partial_promotion_rejected(self):
+        self.catalog["messages"][3]["status"]="SOURCE"
+        self.catalog["messages"][3]["fields"]=copy.deepcopy(self.catalog["messages"][2]["fields"])
+        with self.assertRaises(ValueError):
+            validate(self.sources,self.catalog)
+
+    def test_wrong_evidence_link_rejected(self):
+        self.catalog["messages"][0]["evidence"]=["E14"]
+        with self.assertRaises(ValueError):
+            validate(self.sources,self.catalog)
+
+    def test_missing_evidence_record_rejected(self):
+        self.catalog["evidence"]=[e for e in self.catalog["evidence"] if e["id"]!="E15"]
+        with self.assertRaises(ValueError):
+            validate(self.sources,self.catalog)
+
+    def test_boolean_channel_rejected(self):
+        self.catalog["channels"][0]["id"]=True
+        with self.assertRaises(ValueError):
+            validate(self.sources,self.catalog)
