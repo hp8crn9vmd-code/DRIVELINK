@@ -10,10 +10,27 @@ import zipfile
 from pathlib import Path
 
 OWN = "Lcom/drivelink/usbprobe/"
-ALLOWED = (OWN, "Landroid/", "Ljava/", "Ljavax/", "Ldalvik/annotation/")
+ALLOWED = (OWN, "Landroid/app/", "Landroid/content/", "Landroid/hardware/usb/",
+           "Landroid/os/", "Landroid/view/", "Landroid/widget/", "Landroid/util/",
+           "Landroid/text/", "Ljava/lang/", "Ljava/util/", "Ljava/io/",
+           "Ldalvik/annotation/")
+# Explicitly disallow indirect execution and dynamic loading entry points.
+FORBIDDEN_METHODS = {
+    ("Ljava/lang/Class;", "forName"),
+    ("Ljava/lang/Class;", "getMethod"),
+    ("Ljava/lang/Class;", "getDeclaredMethod"),
+    ("Ljava/lang/Class;", "newInstance"),
+    ("Ljava/lang/System;", "load"),
+    ("Ljava/lang/System;", "loadLibrary"),
+    ("Landroid/content/Context;", "startService"),
+    ("Landroid/content/Context;", "bindService"),
+}
 FORBIDDEN = ("Landroid/net/", "Ljava/net/", "Ljavax/net/", "Landroid/bluetooth/",
              "Landroid/webkit/", "Landroid/accessibilityservice/", "Ldalvik/system/",
              "Ljava/lang/reflect/", "Ljava/lang/Runtime;", "Ljava/lang/Process",
+             "Ljava/lang/ClassLoader;", "Ljava/io/File", "Ljava/io/RandomAccessFile;",
+             "Landroid/app/DownloadManager", "Landroid/content/ContentResolver;",
+             "Landroid/content/pm/PackageInstaller", "Landroid/os/ServiceManager;",
              "Landroid/os/Debug;", "Landroid/os/Process;")
 USB = "Landroid/hardware/usb/UsbManager;"
 REQUIRED = {"getAccessoryList", "hasPermission", "requestPermission", "openAccessory"}
@@ -41,6 +58,7 @@ def inspect_types(types, definitions, methods):
     require(OWN+"MainActivity;" in definitions and OWN+"ProbePolicy;" in definitions,
             "Missing application classes")
     require(all(t.startswith(OWN) for t in definitions), "Bundled external classes")
+    require(not (set(methods) & FORBIDDEN_METHODS), "Forbidden method reference")
     require(REQUIRED <= {name for owner,name in methods if owner == USB},
             "Missing direct USB method reference")
 
