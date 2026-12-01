@@ -166,6 +166,8 @@ class Coordinator:
         if not self._current(generation):
             return False
         self.n.revoke(generation,now)
+        # Revocation is not permission to retry; wait for explicit OEM release or reconnect.
+        self.fallback.attempted.update(Mode)
         self.stop()
         return True
 
