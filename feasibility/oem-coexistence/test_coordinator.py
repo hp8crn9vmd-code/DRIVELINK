@@ -140,3 +140,42 @@ class EventValidationTests(unittest.TestCase):
         self.assertFalse(self.c.overflow)
         self.assertFalse(self.c.blockers)
         self.assertIsNone(self.c.propose(101))
+
+
+class PriorityTests(unittest.TestCase):
+    setUp=IntegrationTests.setUp
+    activate=IntegrationTests.activate
+    def test_copied_media_ticket_rejected(self):
+        self.activate()
+        ticket=self.c.media
+        copied=(ticket[0],ticket[1])
+        self.assertFalse(self.c.allowed(copied))
+        self.assertFalse(self.c.begin_touch(copied))
+        self.assertTrue(self.c.allowed(ticket))
+    def test_sequenced_reuse_rejects_old_release(self):
+        self.c.interrupt(1,"camera",1,event_id=1)
+        self.c.release(1,"camera",2,event_id=1)
+        self.c.interrupt(1,"camera",3,event_id=2)
+        self.assertFalse(self.c.release(1,"camera",9999,event_id=1))
+        self.assertFalse(self.c.release(1,"camera",9999))
+        self.assertIsNone(self.c.propose(4))
+        self.assertTrue(self.c.release(1,"camera",5,event_id=2))
+    def test_old_interrupt_rejected(self):
+        self.c.interrupt(1,"camera",1,event_id=5)
+        self.c.release(1,"camera",2,event_id=5)
+        for bad in (True,1.0,0,4,5,2**63):
+            self.assertFalse(self.c.interrupt(1,"camera",9999,event_id=bad))
+        self.assertEqual(self.c.n.now,2)
+    def test_media_revocation_all_paths(self):
+        for action in ("interrupt","fault","detach"):
+            self.setUp()
+            self.activate()
+            ticket=self.c.media
+            self.c.begin_touch(ticket)
+            if action=="interrupt":
+                self.c.interrupt(1,"camera",4,event_id=1)
+            else:
+                getattr(self.c,action)(1,4)
+            self.assertFalse(self.c.allowed(ticket))
+            self.assertFalse(self.c.end_touch(ticket))
+            self.assertEqual(self.c.cancelled,1)
