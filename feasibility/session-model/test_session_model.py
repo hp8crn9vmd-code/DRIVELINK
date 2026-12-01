@@ -122,5 +122,29 @@ class SessionTests(unittest.TestCase):
         self.s.authorization_outcome(self.g,1,granted=True)
         self.assertEqual(self.s.state,State.VERSION)
 
+    def test_terminal_reason_preserved(self):
+        self.s.tick(self.g,1000)
+        self.s.detach(self.g,1001)
+        self.s.eof(self.g,1002)
+        self.assertEqual((self.s.state,self.s.reason),(State.BLOCKED,"timeout"))
+    def test_duplicate_detach_preserves_reason(self):
+        self.active(); self.s.receive(self.g,4,frame(Kind.STOP))
+        self.s.detach(self.g,5)
+        self.assertEqual(self.s.reason,"peer stop")
+    def test_unattached_generation_ignored(self):
+        s=Session(); s.detach(0,999)
+        self.assertEqual((s.state,s.now),(State.DISCONNECTED,0))
+    def test_boolean_generation_ignored(self):
+        self.s.receive(True,1,version())
+        self.assertEqual(self.s.state,State.VERSION)
+    def test_partial_preauthorization_bytes_rejected(self):
+        self.s.receive(self.g,1,version()+capability()[:1])
+        self.s.authorization_outcome(self.g,2,granted=True)
+        self.assertEqual(self.s.state,State.BLOCKED)
+        self.assertIsNone(self.s.geometry)
+    def test_detach_at_deadline_preserves_timeout(self):
+        self.s.detach(self.g,1000)
+        self.assertEqual((self.s.state,self.s.reason),(State.BLOCKED,"timeout"))
+
 if __name__=="__main__":
     unittest.main()
