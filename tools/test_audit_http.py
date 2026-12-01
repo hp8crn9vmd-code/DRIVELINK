@@ -75,3 +75,24 @@ class RetryTests(unittest.TestCase):
                 open_pinned(public_request(AuditHTTPTests.url))
             self.assertEqual(factory.return_value.open.call_count,3)
             self.assertEqual(sleep.call_count,2)
+
+    def test_http_error_resources_closed_on_terminal_rejection(self):
+        import io
+        for code, headers in [(403,{}),(302,{}),(429,{"Retry-After":"60"}),(429,{"Retry-After":"invalid"}),(403,{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":"invalid"})]:
+            body=io.BytesIO(b"fixture")
+            error=HTTPError("url",code,"fixture",headers,body)
+            with patch("audit_http.build_opener") as factory, patch("audit_http.time.sleep") as sleep:
+                factory.return_value.open.side_effect=error
+                with self.assertRaises(HTTPError):
+                    open_pinned(public_request(AuditHTTPTests.url))
+                self.assertTrue(body.closed)
+                sleep.assert_not_called()
+    def test_http_error_resources_closed_on_retry_exhaustion(self):
+        import io
+        bodies=[io.BytesIO(b"fixture") for _ in range(3)]
+        with patch("audit_http.build_opener") as factory, patch("audit_http.time.sleep") as sleep:
+            factory.return_value.open.side_effect=[HTTPError("url",503,"fixture",{},b) for b in bodies]
+            with self.assertRaises(HTTPError):
+                open_pinned(public_request(AuditHTTPTests.url))
+            self.assertTrue(all(b.closed for b in bodies))
+            self.assertEqual(sleep.call_count,2)

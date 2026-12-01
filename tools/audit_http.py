@@ -24,23 +24,25 @@ def open_pinned(request,timeout=20):
         try:
             return opener.open(request,timeout=timeout)
         except HTTPError as error:
-            limited = error.code == 429 or (error.code == 403 and (error.headers.get('X-RateLimit-Remaining') == '0' or error.headers.get('Retry-After') is not None))
-            if attempt == 2 or not (limited or error.code in (500,502,503,504)):
-                raise
-            delay = 2**attempt
-            retry = error.headers.get('Retry-After')
-            if retry is not None:
-                if not re.fullmatch(r'[0-9]{1,10}',retry) or int(retry)>10:
+            try:
+                limited = error.code == 429 or (error.code == 403 and (error.headers.get('X-RateLimit-Remaining') == '0' or error.headers.get('Retry-After') is not None))
+                if attempt == 2 or not (limited or error.code in (500,502,503,504)):
                     raise
-                delay=max(delay,int(retry))
-            if limited and error.headers.get('X-RateLimit-Remaining') == '0':
-                reset=error.headers.get('X-RateLimit-Reset','')
-                if not re.fullmatch(r'[0-9]{1,12}',reset):
+                delay = 2**attempt
+                retry = error.headers.get('Retry-After')
+                if retry is not None:
+                    if not re.fullmatch(r'[0-9]{1,10}',retry) or int(retry)>10:
+                        raise
+                    delay=max(delay,int(retry))
+                if limited and error.headers.get('X-RateLimit-Remaining') == '0':
+                    reset=error.headers.get('X-RateLimit-Reset','')
+                    if not re.fullmatch(r'[0-9]{1,12}',reset):
+                        raise
+                    delay=max(delay,int(reset)-time.time()+1)
+                if delay>10:
                     raise
-                delay=max(delay,int(reset)-time.time()+1)
-            if delay>10:
-                raise
-            error.close()
+            finally:
+                error.close()
             time.sleep(delay)
         except (URLError, TimeoutError):
             if attempt==2:
