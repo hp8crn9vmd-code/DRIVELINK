@@ -241,5 +241,78 @@ class RotationPrecisionTests(unittest.TestCase):
             self.assertIsNone(touch(l,0,0,bad,1))
             self.assertIsNone(touch(l,0,0,1,bad))
 
+class ViewportStressTests(unittest.TestCase):
+    def test_random_reservations_and_candidate_oracle(self):
+        rng=random.Random(240405)
+        for _ in range(1500):
+            w,h=rng.randint(2,300),rng.randint(2,300)
+            def rect():
+                x,y=rng.randrange(w),rng.randrange(h)
+                return Rect(x,y,rng.randint(1,w-x),rng.randint(1,h-y))
+            permitted=tuple(rect() for _ in range(rng.randrange(1,33)))
+            reserved=tuple(rect() for _ in range(rng.randrange(0,33)))
+            logical=Size(rng.randint(1,300),rng.randint(1,300))
+            rot=rng.choice((0,90,180,270))
+            a,b=(logical.h,logical.w) if rot in (90,270) else (logical.w,logical.h)
+            expected=[]
+            for r in permitted:
+                if any(max(r.x,o.x)<min(r.right,o.right) and max(r.y,o.y)<min(r.bottom,o.bottom) for o in reserved):
+                    continue
+                scale=min(Fraction(r.w,a),Fraction(r.h,b))
+                cw,ch=int(a*scale),int(b*scale)
+                if cw and ch:
+                    expected.append(((cw*ch,r.area,-r.y,-r.x,-r.w,-r.h),r))
+            l=plan(evidence((w,h),permitted,reserved),logical,rot)
+            if not expected:
+                self.assertIsNone(l)
+            else:
+                self.assertEqual(l.viewport,max(expected,key=lambda p:p[0])[1])
+                self.assertTrue(l.viewport.contains(l.content))
+                self.assertFalse(any(l.content.overlaps(o) for o in reserved))
+    def test_1000_layout_revisions(self):
+        o=LayoutOwner(); o.attach(1)
+        for rev in range(1,1001):
+            w,h=100+rev%30,120+rev%20
+            e=Evidence(Size(w,h),(Rect(0,0,w,h),),(),1,rev,reservations_known=rev%5!=0)
+            self.assertTrue(o.update(e,Size(w,h),90*(rev%4)))
+            self.assertIsNone(o.map_touch(0,0,1,rev-1))
+            if rev%5==0:
+                self.assertIsNone(o.layout)
+                self.assertIsNone(o.map_touch(0,0,1,rev))
+            else:
+                l=o.layout
+                self.assertIsNotNone(o.map_touch(l.content.x,l.content.y,1,rev))
+            self.assertFalse(o.update(e,Size(w,h)))
+    def test_500_session_replacements(self):
+        o=LayoutOwner()
+        for gen in range(1,501):
+            self.assertTrue(o.attach(gen))
+            self.assertIsNone(o.layout)
+            self.assertTrue(o.update(evidence((100,100),[Rect(0,0,100,100)],gen=gen),Size(100,100)))
+            self.assertFalse(o.detach(gen-1))
+            self.assertIsNone(o.map_touch(0,0,gen-1,1))
+            self.assertEqual(o.map_touch(0,0,gen,1),(0,0))
+            self.assertTrue(o.detach(gen))
+            self.assertIsNone(o.map_touch(0,0,gen,1))
+    def test_exhaustive_small_canvas_touch_boundaries(self):
+        for w in range(1,9):
+            for h in range(1,9):
+                for rot in (0,90,180,270):
+                    l=plan(evidence((w,h),[Rect(0,0,w,h)]),Size(3,2),rot)
+                    if l is None: continue
+                    for x in range(-1,w+1):
+                        for y in range(-1,h+1):
+                            result=touch(l,x,y,1,1)
+                            if l.content.contains_point(x,y):
+                                self.assertIsNotNone(result)
+                                self.assertTrue(0<=result[0]<3 and 0<=result[1]<2)
+                            else:
+                                self.assertIsNone(result)
+    def test_max_region_capacity(self):
+        regions=tuple(Rect(i*10,0,10,10) for i in range(32))
+        reserved=regions[:-1]+(Rect(0,10,1,1),)
+        l=plan(evidence((320,20),regions,reserved),Size(10,10))
+        self.assertEqual(l.viewport,regions[-1])
+
 if __name__=="__main__":
     unittest.main()
