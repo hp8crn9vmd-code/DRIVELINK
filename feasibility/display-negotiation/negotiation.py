@@ -233,7 +233,7 @@ class Negotiator:
         return True
 
     def deny(self,generation,request,now):
-        if not self._request_current(generation,request):
+        if not self._request_current(generation,request) or self.state is not State.WAITING:
             return False
         self.tick(now)
         if self.state==State.WAITING:
