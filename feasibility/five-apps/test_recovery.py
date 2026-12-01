@@ -53,3 +53,27 @@ class RecoveryTests(unittest.TestCase):
         self.oem.release(1,"menu",5,event_id=1)
         self.activate(6,2)
         self.assertEqual(self.bridge.resume(consent=True,motion=Motion.MOVING),("blocked_motion",None))
+
+    def test_caller_cannot_override_display(self):
+        self.activate(1,1)
+        for value in (True,False,None):
+            with self.assertRaises(ValueError):
+                self.bridge.request(App.MAPS,Action.LAUNCH,consent=True,display_granted=value)
+        self.assertIsNone(self.bridge.pending)
+    def test_invalid_report(self):
+        for report in (None,True,object()):
+            self.assertFalse(self.bridge.attach(report))
+    def test_fault_invalidates_pending(self):
+        self.activate(1,1)
+        _,ticket=self.bridge.request(App.MAPS,Action.LAUNCH,consent=True)
+        self.oem.fault(1,4)
+        self.assertEqual(self.bridge.complete(ticket,launched=True),"stale")
+        self.assertIsNone(self.bridge.pending)
+    def test_no_checkpoint_after_reconnect(self):
+        self.activate(1,1)
+        self.launch()
+        self.oem.detach(1,4)
+        self.oem.attach(2,[Mode.SHARED],5)
+        self.assertTrue(self.bridge.attach(DiscoveryReport(2,())))
+        self.activate(6,1)
+        self.assertEqual(self.bridge.resume(consent=True),("no_checkpoint",None))
