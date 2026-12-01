@@ -99,19 +99,25 @@ def plan(evidence, logical, rotation=0):
     if type(rotation) is not int or rotation not in ROTATIONS:
         raise ValueError("unknown rotation")
     w,h = (logical.h,logical.w) if rotation in (90,270) else (logical.w,logical.h)
-    candidates = []
+    best = None
     for r in evidence.permitted:
         if any(r.overlaps(oem) for oem in evidence.reserved):
             continue
-        scale = min(Fraction(r.w,w), Fraction(r.h,h))
-        cw,ch = int(w*scale),int(h*scale)
+        # Compare ratios with integer cross-products; round only the fitted raster.
+        if r.w*h <= r.h*w:
+            cw,ch = r.w,(r.w*h)//w
+            scale = Fraction(r.w,w)
+        else:
+            cw,ch = (r.h*w)//h,r.h
+            scale = Fraction(r.h,h)
         if cw < 1 or ch < 1:
             continue
         content = Rect(r.x+(r.w-cw)//2,r.y+(r.h-ch)//2,cw,ch)
         # Integer raster floor introduces less than one pixel per axis.
         key=(content.area,r.area,-r.y,-r.x,-r.w,-r.h)
-        candidates.append((key,Layout(evidence.generation,evidence.revision,r,content,logical,rotation,scale)))
-    return max(candidates,key=lambda x:x[0])[1] if candidates else None
+        if best is None or key > best[0]:
+            best = (key,Layout(evidence.generation,evidence.revision,r,content,logical,rotation,scale))
+    return best[1] if best else None
 
 def touch(layout, x, y, generation, revision):
     """Map receiver pixel centers to owned logical pixel indices; reject stale/outside."""
