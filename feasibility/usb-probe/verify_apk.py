@@ -119,7 +119,7 @@ def inspect_manifest(permissions, xmltree):
         if element:
             current = element.group(1)
             nodes[current] = {}
-        attr = re.match(r"^\s*A:\s+([\w:-]+)(?:\(0x[0-9a-fA-F]+\))?=(.*)$", line)
+        attr = re.match(r"^\s*A:\s+([\w:-]+)\s*(?:\(0x[0-9a-fA-F]+\))?\s*=\s*(.*)$", line)
         if attr and current:
             key, value = attr.groups()
             require(key not in nodes[current], "Duplicate manifest attribute")
@@ -157,7 +157,12 @@ def main():
         counts = inspect_dex(z.read("classes.dex"))
     def dump(*args):
         return subprocess.check_output([a.aapt2,"dump",*args,str(a.apk)],text=True,timeout=30)
-    inspect_manifest(dump("permissions"),dump("xmltree","--file","AndroidManifest.xml"))
+    xmltree = dump("xmltree","--file","AndroidManifest.xml")
+    try:
+        inspect_manifest(dump("permissions"), xmltree)
+    except ValueError:
+        print("Binary manifest diagnostic:\\n" + xmltree, flush=True)
+        raise
     print("APK independence static gate: PASS")
     print("DEX type references:",counts[0],"local class definitions:",counts[1])
     print("Zero declared permissions; only launcher activity; no external bundled classes/native libraries.")
