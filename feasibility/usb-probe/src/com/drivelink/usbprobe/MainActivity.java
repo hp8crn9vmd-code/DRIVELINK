@@ -56,6 +56,13 @@ public final class MainActivity extends Activity {
         log(reason);
         scan();
     }
+    private final Runnable refreshLease = new Runnable() {
+        @Override public void run() {
+            if (destroyed) return;
+            if (OPEN_LEASE.busy()) handler.postDelayed(this, 500);
+            else scan();
+        }
+    };
     private long start;
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -153,6 +160,8 @@ public final class MainActivity extends Activity {
             log("ACCESSORY[" + i + "] manufacturer=" + ProbePolicy.clean(a.getManufacturer())
                 + " model=" + ProbePolicy.clean(a.getModel()) + " version=" + ProbePolicy.clean(a.getVersion()));
         }
+        handler.removeCallbacks(refreshLease);
+        if (OPEN_LEASE.busy() && !opening) handler.postDelayed(refreshLease, 500);
         permission.setEnabled(!requesting && !opening && !OPEN_LEASE.busy() && item != null && !granted);
         open.setEnabled(!requesting && !opening && !OPEN_LEASE.busy() && item != null && granted);
     }
