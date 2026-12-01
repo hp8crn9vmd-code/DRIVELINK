@@ -17,3 +17,6 @@ Approved progress stays 8/160, 1/20 phases, 5%. This is a scheduling exception, 
 ## D02-02 — independent runtime verification
 - Status: DEFERRED / NOT EXECUTED. Offline static APK inspection and synthetic policy checks are preparation only.
 - Actual installation/launch and independent operation without Android Auto or wireless debugging require phone/receiver evidence. Subsequent authorized CarLife session test is separate from descriptor open. No physical result inferred from host tests. See feasibility/usb-probe/INDEPENDENCE.md.
+
+## D02-03 — independent CarLife session
+- DEFERRED / NOT EXECUTED. Host-only DLS1 synthetic model is not CarLife wire compatibility. Actual authorized handshake/version/capability exchange requires phone and receiver after earlier gates. See feasibility/session-model/README.md. No synthetic bytes may be sent to hardware.
