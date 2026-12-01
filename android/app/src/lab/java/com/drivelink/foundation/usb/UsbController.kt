@@ -33,7 +33,7 @@ internal class UsbController(capacity: Int = 65536) {
     }
     private fun apply(g: Long,s: PermissionStatus) {
         if (s==PermissionStatus.GRANTED) check(lifecycle.permission(g,true)==UsbResult.ACCEPTED)
-        if (s==PermissionStatus.DENIED || s==PermissionStatus.EXPIRED) check(lifecycle.permission(g,false)==UsbResult.ACCEPTED)
+        if (s==PermissionStatus.DENIED || s==PermissionStatus.EXPIRED || s==PermissionStatus.BLOCKED) check(lifecycle.permission(g,false)==UsbResult.ACCEPTED)
     }
     private fun matches(g: Long,t: Long) = g==snapshot.generation && discovery.selected?.token==t
     fun open(g: Long,t: Long,consent: Boolean,grant: Boolean,acquired: Boolean): UsbResult {
