@@ -25,3 +25,48 @@ class Tests(unittest.TestCase):
         for app in App: self.assertEqual(self.check(app,Action.TOUCH),"unsupported")
     def test_unknown(self): self.assertEqual(self.check("other",Action.LAUNCH),"unsupported")
     def test_no_auto_send(self): self.assertEqual(self.check(App.WHATSAPP,Action.DIAL),"unsupported")
+
+
+from policy import AppCapability, DiscoveryReport, Evidence, App, Action, Motion
+
+class DiscoveryTests(unittest.TestCase):
+    def test_missing_is_unknown(self):
+        report=DiscoveryReport(1,())
+        for app in App:
+            self.assertIs(report.capability(app).installed,Evidence.UNKNOWN)
+            self.assertEqual(report.evaluate(1,app,Action.LAUNCH,consent=True),"unavailable")
+    def test_all_five_supported_launch_routes(self):
+        report=DiscoveryReport(1,tuple(AppCapability(a,Evidence.SUPPORTED,((Action.LAUNCH,Evidence.SUPPORTED),)) for a in App))
+        for app in App:
+            self.assertEqual(report.evaluate(1,app,Action.LAUNCH,consent=True,motion=Motion.PARKED,parked_fresh=True),"eligible_for_attempt")
+    def test_installation_alone_not_enough(self):
+        report=DiscoveryReport(1,(AppCapability(App.MAPS,Evidence.SUPPORTED),))
+        self.assertEqual(report.evaluate(1,App.MAPS,Action.NAVIGATE,consent=True),"unavailable")
+    def test_absent_app(self):
+        cap=AppCapability(App.PHONE,Evidence.UNSUPPORTED)
+        self.assertIs(cap.status(Action.DIAL),Evidence.UNSUPPORTED)
+    def test_inconsistent_evidence(self):
+        for status in (Evidence.UNKNOWN,Evidence.UNSUPPORTED):
+            with self.assertRaises(ValueError):
+                AppCapability(App.PHONE,status,((Action.DIAL,Evidence.SUPPORTED),))
+    def test_invalid_inventory(self):
+        cap=AppCapability(App.MAPS,Evidence.SUPPORTED)
+        for generation in (True,0,1.0,-1,2**63):
+            with self.assertRaises(ValueError):
+                DiscoveryReport(generation,(cap,))
+        with self.assertRaises(ValueError):
+            DiscoveryReport(1,(cap,cap))
+    def test_invalid_routes(self):
+        for routes in (((Action.TOUCH,Evidence.SUPPORTED),),((Action.DIAL,True),),((Action.DIAL,Evidence.UNKNOWN),(Action.DIAL,Evidence.UNKNOWN))):
+            with self.assertRaises(ValueError):
+                AppCapability(App.PHONE,Evidence.SUPPORTED,routes)
+    def test_stale_and_no_override(self):
+        report=DiscoveryReport(2,(AppCapability(App.PHONE,Evidence.SUPPORTED,((Action.DIAL,Evidence.SUPPORTED),)),))
+        for generation in (1,True,2.0):
+            self.assertEqual(report.evaluate(generation,App.PHONE,Action.DIAL,consent=True),"stale")
+        with self.assertRaises(ValueError):
+            report.evaluate(2,App.PHONE,Action.DIAL,installed=True)
+    def test_discovery_does_not_override_motion_or_consent(self):
+        report=DiscoveryReport(1,(AppCapability(App.YOUTUBE,Evidence.SUPPORTED,((Action.VIDEO,Evidence.SUPPORTED),)),))
+        self.assertEqual(report.evaluate(1,App.YOUTUBE,Action.VIDEO,motion=Motion.MOVING,consent=True),"blocked_motion")
+        self.assertEqual(report.evaluate(1,App.YOUTUBE,Action.VIDEO,motion=Motion.PARKED,parked_fresh=True),"blocked_consent")
