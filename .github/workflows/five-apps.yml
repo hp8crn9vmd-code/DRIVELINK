@@ -1,0 +1,29 @@
+name: Five app feasibility
+on:
+  push:
+    paths:
+      - 'feasibility/five-apps/**'
+      - 'feasibility/oem-coexistence/**'
+      - 'feasibility/display-negotiation/**'
+      - '.github/workflows/five-apps.yml'
+  pull_request:
+    paths:
+      - 'feasibility/five-apps/**'
+      - 'feasibility/oem-coexistence/**'
+      - 'feasibility/display-negotiation/**'
+      - '.github/workflows/five-apps.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 --version
+      - env:
+          PYTHONPATH: feasibility/oem-coexistence:feasibility/display-negotiation
+        run: python3 -W error -m unittest discover -s feasibility/five-apps -p 'test_*.py' -v
