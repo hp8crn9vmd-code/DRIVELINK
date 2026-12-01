@@ -1,0 +1,24 @@
+name: Display negotiation feasibility
+on:
+  push:
+    paths:
+      - 'feasibility/display-negotiation/**'
+      - '.github/workflows/display-negotiation.yml'
+  pull_request:
+    paths:
+      - 'feasibility/display-negotiation/**'
+      - '.github/workflows/display-negotiation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  negotiation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          python3 --version
+          python3 -W error -m unittest discover -s feasibility/display-negotiation -p 'test_*.py' -v
