@@ -20,6 +20,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.UUID;
+import java.lang.ref.WeakReference;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -30,7 +31,8 @@ public final class MainActivity extends Activity {
     private UsbManager usb;
     private TextView report;
     private Button permission, open;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
     private final String permissionAction = "com.drivelink.usbprobe.PERMISSION." + UUID.randomUUID();
     private PendingIntent permissionIntent;
     private int requestSequence;
@@ -81,7 +83,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        usb = (UsbManager) getSystemService(Context.USB_SERVICE);
+        usb = (UsbManager) getApplicationContext().getSystemService(Context.USB_SERVICE);
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
@@ -131,8 +133,11 @@ public final class MainActivity extends Activity {
         return b;
     }
     private void log(String message) {
-        history = ProbePolicy.appendReport(history, "[" + (SystemClock.elapsedRealtime()-START) + " ms] " + message);
+        appendHistory(message);
         if (!destroyed) report.setText(history);
+    }
+    private static void appendHistory(String message) {
+        history = ProbePolicy.appendReport(history, "[" + (SystemClock.elapsedRealtime()-START) + " ms] " + message);
     }
     private UsbAccessory[] accessories() {
         if (usb == null) return null;
@@ -201,39 +206,7 @@ public final class MainActivity extends Activity {
         log("OPEN_ATTEMPT manual; no protocol I/O");
         scan();
         try {
-            worker.execute(() -> {
-            String outcome = "OPEN_WORKER_ABORTED";
-            long t = SystemClock.elapsedRealtime();
-            try {
-                UsbAccessory[] current = usb.getAccessoryList();
-                if (current == null || current.length != 1 || !selected.equals(current[0]) || !usb.hasPermission(selected)) {
-                    outcome = "OPEN_ABORT accessory/permission changed";
-                } else {
-                    try (ParcelFileDescriptor fd = usb.openAccessory(selected)) {
-                        outcome = fd == null ? "OPEN_NULL" : "OPEN_DESCRIPTOR_ACQUIRED";
-                    }
-                    if ("OPEN_DESCRIPTOR_ACQUIRED".equals(outcome)) outcome = "OPEN_DESCRIPTOR_ACQUIRED_AND_CLOSED";
-                }
-            } catch (Exception e) {
-                outcome = "OPEN_OR_CLOSE_ERROR=" + e.getClass().getSimpleName();
-            }
-            finally {
-                final String result = outcome + " elapsed_ms=" + (SystemClock.elapsedRealtime()-t);
-                // Publish completion before releasing the process-wide lease.
-                // A recreated Activity can then refresh without missing the result.
-                runOnUiThread(() -> {
-                    try {
-                        log(result);
-                        log("PROTOCOL_HANDSHAKE=NOT_TESTED DISPLAY=NOT_TESTED");
-                    } finally {
-                        opening = false;
-                        handler.removeCallbacks(openTimeout);
-                        OPEN_LEASE.release(lease);
-                    }
-                    if (!destroyed) scan();
-                });
-            }
-            });
+            submitOpen(usb, selected, lease, new WeakReference<>(this));
         } catch (RejectedExecutionException e) {
             opening = false;
             handler.removeCallbacks(openTimeout);
@@ -241,6 +214,46 @@ public final class MainActivity extends Activity {
             log("OPEN_WORKER_REJECTED");
             if (!destroyed) scan();
         }
+    }
+    // Static worker captures only application service, accessory, lease and weak UI reference.
+    private static void submitOpen(UsbManager manager, UsbAccessory selected, Object lease,
+                                   WeakReference<MainActivity> owner) {
+        WORKER.execute(() -> {
+            String outcome = "OPEN_WORKER_ABORTED";
+            long t = SystemClock.elapsedRealtime();
+            try {
+                UsbAccessory[] current = manager.getAccessoryList();
+                if (current == null || current.length != 1 || !selected.equals(current[0]) || !manager.hasPermission(selected)) {
+                    outcome = "OPEN_ABORT accessory/permission changed";
+                } else {
+                    try (ParcelFileDescriptor fd = manager.openAccessory(selected)) {
+                        outcome = fd == null ? "OPEN_NULL" : "OPEN_DESCRIPTOR_ACQUIRED";
+                    }
+                    if ("OPEN_DESCRIPTOR_ACQUIRED".equals(outcome)) outcome = "OPEN_DESCRIPTOR_ACQUIRED_AND_CLOSED";
+                }
+            } catch (Exception e) {
+                outcome = "OPEN_OR_CLOSE_ERROR=" + e.getClass().getSimpleName();
+            } finally {
+                final String result = outcome + " elapsed_ms=" + (SystemClock.elapsedRealtime()-t);
+                if (!MAIN.post(() -> completeOpen(owner, lease, result))) {
+                    OPEN_LEASE.release(lease);
+                }
+            }
+        });
+    }
+    private static void completeOpen(WeakReference<MainActivity> owner, Object lease, String result) {
+        MainActivity activity = owner.get();
+        try {
+            appendHistory(result);
+            appendHistory("PROTOCOL_HANDSHAKE=NOT_TESTED DISPLAY=NOT_TESTED");
+        } finally {
+            if (activity != null) {
+                activity.opening = false;
+                activity.handler.removeCallbacks(activity.openTimeout);
+            }
+            OPEN_LEASE.release(lease);
+        }
+        if (activity != null && !activity.destroyed) activity.scan();
     }
     @Override protected void onDestroy() {
         destroyed = true;
@@ -252,8 +265,7 @@ public final class MainActivity extends Activity {
         handler.removeCallbacksAndMessages(null);
         if (registered) unregisterReceiver(receiver);
         if (detachRegistered) unregisterReceiver(detachReceiver);
-        // Do not discard a queued open: its finally block owns lease release.
-        worker.shutdown();
+        // Process worker owns outstanding descriptor cleanup; no Activity shutdown.
         super.onDestroy();
     }
 }
