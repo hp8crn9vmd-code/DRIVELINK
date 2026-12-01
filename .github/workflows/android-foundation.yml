@@ -1,0 +1,39 @@
+name: Android foundation
+on:
+  push:
+    paths: ['android/**', '.github/workflows/android-foundation.yml']
+  pull_request:
+    paths: ['android/**', '.github/workflows/android-foundation.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -W error -m unittest discover -s android -p 'test_verify_variants.py' -v
+      - run: bash feasibility/usb-probe/setup-sdk.sh
+      - name: Obtain Gradle 8.10.2
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.10.2-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.10.2-bin.zip.sha256 -o "$RUNNER_TEMP/gradle.sha"
+          echo "$(cat "$RUNNER_TEMP/gradle.sha")  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-8.10.2/bin" >> "$GITHUB_PATH"
+      - run: gradle -p android --no-daemon :app:assembleLabDebug :app:assembleRoadDebug
+      - run: python3 -W error android/verify_variants.py
+      - run: |
+          set -euo pipefail
+          for f in lab road; do
+            "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose "android/app/build/outputs/apk/$f/debug/app-$f-debug.apk"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: drivelink-foundation-lab
+          path: android/app/build/outputs/apk/lab/debug/app-lab-debug.apk
+          if-no-files-found: error
+          retention-days: 14
