@@ -38,3 +38,17 @@ Verified c0dc8fe8df4f07d6ee0716d41ab3754d952a706f, run 46673577131; eight workfl
 
 ## 02.08.05 offline integration and stress closure
 Verified commit 4a8005c1f3fd01df4cf0e43765cb7641e8100d74, consolidated run 46674642473 (#86), all eight workflows successful. 391 Python tests + 45 Java assertions = 436 distinct checks; 507 executions including repeated probe checks. Six synthetic integration tests passed: 1000 reconnect cycles, 2000 display activations, 1000 OEM interruptions and session cleanup cycles; unknown geometry blocks output; stale launch completion rejected; nested OEM interruptions and stale release rejected; denied authorization excluded by test harness; fault after final OEM release before poll suppresses both automatic and manual retry for 1000 polls, until explicit new interruption/release. Fixed coordinator retry-budget reset at final release (8608eb397e4a08f162a86728b4e0698e2b741f11). Tests orchestrate host models manually, not a production integration controller; no actual USB transport, Android launch, media, touch injection, real authorization or OEM receiver tested. No performance or heap claims. Offline integration test scope complete. 02.08.06 final gate review next; D02-01 through D02-07 remain unexecuted. No merge, no production acceptance, no progression past physical gates. Overall accepted 8/160 (5%).
+
+## 02.08.06 final offline gate decision — 2026-12-01
+Evidence baseline: 4a8005c1f3fd01df4cf0e43765cb7641e8100d74; https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46674642473. All eight workflows passed; 436 distinct checks. Earlier findings about build idempotence and stale request handling are superseded only within tested paths.
+| Task | Offline evidence | Mandatory acceptance |
+|---|---|---|
+| 02.01 | Diagnostic APK, USB policy and static checks | D02-01 NOT RUN |
+| 02.02 | APK independence allowlist | D02-02 NOT RUN |
+| 02.03 | Synthetic session model | D02-03 NOT RUN |
+| 02.04 | Synthetic geometry and touch mapping | D02-04 NOT RUN |
+| 02.05 | Synthetic negotiation and fallback | D02-05 NOT RUN |
+| 02.06 | Synthetic OEM interruption coordinator | D02-06 NOT RUN |
+| 02.07 | Host app eligibility and recovery | D02-07 NOT RUN |
+| 02.08 | Consolidated offline review and report | NO-GO pending mandatory evidence |
+Decision: offline preparation/report complete, production feasibility NOT PROVEN. No authorization to merge stacked PRs or proceed to implementation phase. Approved 8/160 tasks, 1/20 phases, 5%. No claim of full Master Plan conformance because verbatim plan is missing from repository. Remaining risks: actual authorized CarLife handshake, USB roles, permitted viewport, OEM preemption, Android app routes/capture, continuous parked-state revocation, LAB exclusion, production concurrency, release signing, supply-chain attestation, measured performance. Resume with D02-01 on API 29+ Android phone and stationary Honda e:NS1 using diagnostic APK and documented cable/port; record installation, accessory discovery, permission, open/close and detach observations. Do not send synthetic DLS1 frames to receiver. Review evidence before D02-02 onward. Final report documentation commit requires CI confirmation; baseline results do not attest later commits.
