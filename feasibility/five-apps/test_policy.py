@@ -70,3 +70,45 @@ class DiscoveryTests(unittest.TestCase):
         report=DiscoveryReport(1,(AppCapability(App.YOUTUBE,Evidence.SUPPORTED,((Action.VIDEO,Evidence.SUPPORTED),)),))
         self.assertEqual(report.evaluate(1,App.YOUTUBE,Action.VIDEO,motion=Motion.MOVING,consent=True),"blocked_motion")
         self.assertEqual(report.evaluate(1,App.YOUTUBE,Action.VIDEO,motion=Motion.PARKED,parked_fresh=True),"blocked_consent")
+
+
+from policy import LaunchEngine, LaunchRequest
+
+class LaunchTests(unittest.TestCase):
+    def setUp(self):
+        self.engine=LaunchEngine()
+        self.report=DiscoveryReport(1,(AppCapability(App.PHONE,Evidence.SUPPORTED,((Action.DIAL,Evidence.SUPPORTED),)),))
+        self.engine.attach(self.report)
+    def request(self):
+        return self.engine.request(1,App.PHONE,Action.DIAL,consent=True)
+    def test_single_pending(self):
+        status,ticket=self.request()
+        self.assertEqual(status,"eligible_for_attempt")
+        self.assertEqual(self.request(),("busy",None))
+        self.assertEqual(self.engine.complete(ticket,launched=True),"reported_launched")
+    def test_failure_allows_new_request(self):
+        _,ticket=self.request()
+        self.assertEqual(self.engine.complete(ticket,launched=False),"launch_failed")
+        self.assertIsNot(self.request()[1],ticket)
+    def test_forged_ticket(self):
+        _,ticket=self.request()
+        copy=LaunchRequest(ticket.generation,ticket.serial,ticket.app,ticket.action)
+        self.assertEqual(self.engine.complete(copy,launched=True),"stale")
+        self.assertFalse(self.engine.cancel(copy))
+        self.assertIs(self.engine.pending,ticket)
+    def test_detach_invalidates(self):
+        _,ticket=self.request()
+        self.assertTrue(self.engine.detach(1))
+        self.assertEqual(self.engine.complete(ticket,launched=True),"stale")
+        self.assertFalse(self.engine.attach(self.report))
+    def test_cancel_one_shot(self):
+        _,ticket=self.request()
+        self.assertTrue(self.engine.cancel(ticket))
+        self.assertFalse(self.engine.cancel(ticket))
+        self.assertEqual(self.engine.complete(ticket,launched=True),"stale")
+    def test_consent_required(self):
+        self.assertEqual(self.engine.request(1,App.PHONE,Action.DIAL),("blocked_consent",None))
+    def test_invalid_completion(self):
+        _,ticket=self.request()
+        self.assertEqual(self.engine.complete(ticket,launched=1),"stale")
+        self.assertIs(self.engine.pending,ticket)
