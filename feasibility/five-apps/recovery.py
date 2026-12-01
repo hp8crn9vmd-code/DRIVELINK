@@ -1,5 +1,5 @@
 """Host-only bridge; caller serializes all OEM and app events."""
-from policy import App, Action, AppLifecycle, DiscoveryReport
+from policy import App, Action, AppLifecycle, DiscoveryReport, LifecycleState
 
 class RecoveryBridge:
     def __init__(self, coordinator):
@@ -55,9 +55,21 @@ class RecoveryBridge:
             return "no_checkpoint",None
         return self.request(App[snapshot.screen.upper()],Action.LAUNCH,**conditions)
 
-    def complete(self,ticket,*,launched):
+    def complete(self,ticket,*,launched,**conditions):
         if not self.synchronize() or ticket is None or ticket is not self.pending:
             return "stale"
+        if type(launched) is not bool:
+            return "stale"
+        if launched:
+            if "display_granted" in conditions:
+                raise ValueError("display grant is owned by OEM coordinator")
+            decision=self.life.engine.report.evaluate(ticket.generation,ticket.app,ticket.action,display_granted=True,**conditions)
+            if decision!="eligible_for_attempt":
+                self.life.engine.cancel(ticket)
+                self.life.active=None
+                self.life.state=LifecycleState.FAILED
+                self.pending=None
+                return decision
         result=self.life.complete(ticket,launched=launched)
         if result=="reported_launched":
             self.oem.save(self.media,ticket.app.name.lower())
