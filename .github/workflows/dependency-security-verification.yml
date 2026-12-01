@@ -20,6 +20,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          verify-signature: true
+          overwrite-settings: false
       - name: Obtain checksum-pinned Gradle 8.10.2
         run: |
           set -euo pipefail
