@@ -5,6 +5,21 @@ final class ProbePolicy {
     static boolean matchesToken(String active, String received) {
         return active != null && active.equals(received);
     }
+    // Process-wide lease: an Activity recreation cannot start a second open.
+    static final class OpenLease {
+        private Object owner;
+        synchronized boolean acquire(Object candidate) {
+            if (candidate == null || owner != null) return false;
+            owner = candidate;
+            return true;
+        }
+        synchronized boolean busy() { return owner != null; }
+        synchronized boolean release(Object candidate) {
+            if (owner == null || owner != candidate) return false;
+            owner = null;
+            return true;
+        }
+    }
     static String state(int count, boolean permission) {
         if (count < 0) return "ENUMERATION_UNKNOWN";
         if (count == 0) return "NO_ACCESSORY";
