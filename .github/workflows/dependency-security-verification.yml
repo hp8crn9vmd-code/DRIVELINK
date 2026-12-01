@@ -69,11 +69,26 @@ jobs:
       - name: Regenerate evidence from verified cache only
         run: |
           set -euo pipefail
-          rm -f android/gradle/verification-metadata.xml
-          gradle -p android --no-daemon --offline --write-verification-metadata sha256 :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
+          metadata=android/gradle/verification-metadata.xml
+          cp "$metadata" "$RUNNER_TEMP/verification-baseline.xml"
+          # Clean project outputs while the committed strict policy is still active.
+          gradle -p android --no-daemon --offline --dependency-verification strict :app:clean
+          rm -rf -- android/.gradle android/build android/app/build
+          rm -f "$metadata"
+          gradle -p android --no-daemon --offline --no-build-cache --rerun-tasks --write-verification-metadata sha256 :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
       - name: Compare baseline
         run: |
+          set -euo pipefail
+          metadata=android/gradle/verification-metadata.xml
+          sha256sum "$metadata" "$RUNNER_TEMP/verification-baseline.xml"
+          if ! cmp -s "$RUNNER_TEMP/verification-baseline.xml" "$metadata"; then
+            diff -u "$RUNNER_TEMP/verification-baseline.xml" "$metadata" > "$RUNNER_TEMP/verification-diff.txt" || test "$?" = 1
+            head -n 160 "$RUNNER_TEMP/verification-diff.txt"
+            echo "ERROR: regenerated metadata differs from committed baseline"
+            exit 1
+          fi
           echo '23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f  android/gradle/verification-metadata.xml' | sha256sum -c -
+          git diff --exit-code -- "$metadata"
       - name: Upload evidence
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -81,3 +96,14 @@ jobs:
           name: independent-dependency-verification
           path: android/gradle/verification-metadata.xml
           if-no-files-found: error
+          retention-days: 14
+      - name: Upload unapproved mismatch diagnostics
+        if: failure() && hashFiles('android/gradle/verification-metadata.xml') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: unapproved-dependency-diagnostics
+          path: |
+            android/gradle/verification-metadata.xml
+            ${{ runner.temp }}/verification-diff.txt
+          if-no-files-found: error
+          retention-days: 7
