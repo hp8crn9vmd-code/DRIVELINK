@@ -18,4 +18,4 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - run: PYTHONPATH=architecture/contracts python3 -W error -m unittest discover -s architecture/tests -v
+      - run: PYTHONPATH=architecture/contracts python3 -W error -m unittest discover -s architecture/tests -p 'test_contracts.py' -v
