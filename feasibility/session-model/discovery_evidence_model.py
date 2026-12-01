@@ -35,6 +35,8 @@ class Origin(Enum):
     MEDIA_FIXTURE = "independent-lab-fixture"
     LAB_COUNTER = "synthetic-counter-sample"
     AREA_FIXTURE = "derived-from-synthetic-viewport"
+    PHONE_FIXTURE = "android-api-phone-fixture"
+    RESOURCE_FIXTURE = "android-api-resource-fixture"
     NONE = "none"
 
 
