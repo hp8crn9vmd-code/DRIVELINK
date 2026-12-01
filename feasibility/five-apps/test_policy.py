@@ -112,3 +112,56 @@ class LaunchTests(unittest.TestCase):
         _,ticket=self.request()
         self.assertEqual(self.engine.complete(ticket,launched=1),"stale")
         self.assertIs(self.engine.pending,ticket)
+
+
+from policy import AppLifecycle, LifecycleState
+
+class LifecycleTests(unittest.TestCase):
+    def setUp(self):
+        self.life=AppLifecycle()
+        self.life.attach(DiscoveryReport(1,tuple(AppCapability(a,Evidence.SUPPORTED,((Action.LAUNCH,Evidence.SUPPORTED),)) for a in App)))
+    def start(self,app=App.PHONE):
+        return self.life.request(1,app,Action.LAUNCH,consent=True,motion=Motion.PARKED,parked_fresh=True)[1]
+    def test_start_and_exit(self):
+        t=self.start()
+        self.assertIs(self.life.state,LifecycleState.STARTING)
+        self.life.complete(t,launched=True)
+        self.assertIs(self.life.active,t)
+        self.assertTrue(self.life.exit(t))
+        self.assertIs(self.life.state,LifecycleState.IDLE)
+    def test_switch_single_owner(self):
+        old=self.start()
+        self.life.complete(old,launched=True)
+        new=self.start(App.MAPS)
+        self.assertIsNone(self.life.active)
+        self.assertFalse(self.life.exit(old))
+        self.life.complete(new,launched=True)
+        self.assertIs(self.life.active,new)
+    def test_suspend_pending(self):
+        t=self.start()
+        self.assertTrue(self.life.suspend(1))
+        self.assertEqual(self.life.complete(t,launched=True),"stale")
+        self.assertIsNone(self.start())
+        self.assertTrue(self.life.release(1))
+        self.assertIsNotNone(self.start())
+    def test_crash(self):
+        t=self.start()
+        self.life.complete(t,launched=True)
+        self.assertTrue(self.life.exit(t,crashed=True))
+        self.assertIs(self.life.state,LifecycleState.FAILED)
+    def test_failure(self):
+        t=self.start()
+        self.life.complete(t,launched=False)
+        self.assertIs(self.life.state,LifecycleState.FAILED)
+    def test_stale_generation(self):
+        t=self.start()
+        self.assertFalse(self.life.suspend(True))
+        self.assertFalse(self.life.detach(2))
+        self.assertTrue(self.life.detach(1))
+        self.assertEqual(self.life.complete(t,launched=True),"stale")
+    def test_repeated_switches(self):
+        for i in range(1000):
+            t=self.start(tuple(App)[i%5])
+            self.assertIsNotNone(t)
+            self.life.complete(t,launched=True)
+            self.assertTrue(self.life.exit(t))
