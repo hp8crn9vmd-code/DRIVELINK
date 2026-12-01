@@ -62,6 +62,11 @@ class Decoder:
             self.failed = True
             raise
 
+    def close(self):
+        """Discard unfinished input and permanently retire this decoder."""
+        self.buffer.clear()
+        self.closed = True
+
     def finish(self):
         if self.failed:
             raise ProtocolError("decoder failed")
@@ -91,6 +96,7 @@ class Session:
         self.deadline = None
         self.now = 0
         self.decoder = Decoder()
+        self.decoder.close()
         self.geometry = None
         self.reason = None
 
@@ -103,12 +109,13 @@ class Session:
         self.state, self.reason = state, reason
         self.deadline = None
         self.geometry = None
-        self.decoder = Decoder()
+        self.decoder.close()
 
     def attach(self, now):
         self._time(now)
         self.generation += 1
         self._end(State.VERSION, None)
+        self.decoder = Decoder()
         self.deadline = now + 1000
         return self.generation
 
