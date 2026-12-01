@@ -53,6 +53,9 @@ class LabState:
             self._state=replace(s,phase=Phase.FAULT,protocol=False,sequence=stamp.sequence)
             return
         if signal==Signal.OEM_INTERRUPT:
+            if s.oem:
+                self._state=replace(s,phase=Phase.FAULT,protocol=False,sequence=stamp.sequence)
+                return Error.UNAVAILABLE
             self._state=replace(s,phase=Phase.SUSPENDED,oem=True,sequence=stamp.sequence)
             return
         if signal==Signal.OEM_RELEASE and s.oem:
