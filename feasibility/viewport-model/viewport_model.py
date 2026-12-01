@@ -59,7 +59,7 @@ class Evidence:
     generation: int
     revision: int
     physical_panel: Size | None = None
-    reservations_known: bool = True
+    reservations_known: bool = False
     def __post_init__(self):
         if type(self.reservations_known) is not bool:
             raise ValueError("invalid reservation evidence")
