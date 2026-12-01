@@ -1,5 +1,5 @@
 """Host-only bridge; caller serializes all OEM and app events."""
-from policy import App, Action, AppLifecycle, LifecycleState
+from policy import App, Action, AppLifecycle, DiscoveryReport
 
 class RecoveryBridge:
     def __init__(self, coordinator):
@@ -9,7 +9,7 @@ class RecoveryBridge:
         self.pending=None
 
     def attach(self,report):
-        if not self.oem._current(report.generation) or not self.life.attach(report):
+        if type(report) is not DiscoveryReport or not self.oem._current(report.generation) or not self.life.attach(report):
             return False
         self.media=None
         self.pending=None
@@ -40,7 +40,9 @@ class RecoveryBridge:
     def request(self,app,action,**conditions):
         if not self.synchronize():
             return "blocked_display",None
-        result,ticket=self.life.request(self.life.engine.generation,app,action,**conditions)
+        if "display_granted" in conditions:
+            raise ValueError("display grant is owned by OEM coordinator")
+        result,ticket=self.life.request(self.life.engine.generation,app,action,display_granted=True,**conditions)
         if ticket is not None:
             self.pending=ticket
         return result,ticket
