@@ -34,6 +34,7 @@ class Origin(Enum):
     FRAME_DERIVATION = "derived-from-dls1-frame"
     MEDIA_FIXTURE = "independent-lab-fixture"
     LAB_COUNTER = "synthetic-counter-sample"
+    AREA_FIXTURE = "derived-from-synthetic-viewport"
     NONE = "none"
 
 
