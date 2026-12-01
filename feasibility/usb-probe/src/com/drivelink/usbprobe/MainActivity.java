@@ -22,6 +22,7 @@ import android.widget.TextView;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 /** Temporary, manual, stationary USB descriptor probe; no protocol I/O. */
 public final class MainActivity extends Activity {
@@ -34,7 +35,7 @@ public final class MainActivity extends Activity {
     private PendingIntent permissionIntent;
     private int requestSequence;
     private String activeRequestToken;
-    private boolean requesting, opening, registered, destroyed;
+    private boolean requesting, opening, registered, detachRegistered, destroyed;
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable permissionTimeout = () -> cancelRequest("PERMISSION_TIMEOUT");
     private final Runnable openTimeout = () -> { if (opening && !destroyed) log("OPEN_TIMEOUT pending worker; retry blocked until completion"); };
@@ -113,6 +114,7 @@ public final class MainActivity extends Activity {
         IntentFilter detachFilter = new IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(detachReceiver, detachFilter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(detachReceiver, detachFilter);
+        detachRegistered = true;
         report.setText(history);
         log("ACTIVITY_CREATED SCHEMA=1 PROBE=0.1 ANDROID_API=" + Build.VERSION.SDK_INT
             + " PHONE=" + ProbePolicy.clean(Build.MANUFACTURER) + "/" + ProbePolicy.clean(Build.MODEL));
@@ -182,7 +184,7 @@ public final class MainActivity extends Activity {
             requesting = false;
             if (permissionIntent != null) permissionIntent.cancel();
             permissionIntent = null;
-        activeRequestToken = null;
+            activeRequestToken = null;
             log("PERMISSION_REQUEST_ERROR=" + e.getClass().getSimpleName());
         }
         scan();
@@ -198,8 +200,9 @@ public final class MainActivity extends Activity {
         handler.postDelayed(openTimeout, 10000);
         log("OPEN_ATTEMPT manual; no protocol I/O");
         scan();
-        worker.execute(() -> {
-            String outcome;
+        try {
+            worker.execute(() -> {
+            String outcome = "OPEN_WORKER_ABORTED";
             long t = SystemClock.elapsedRealtime();
             try {
                 UsbAccessory[] current = usb.getAccessoryList();
@@ -214,23 +217,41 @@ public final class MainActivity extends Activity {
             } catch (Exception e) {
                 outcome = "OPEN_OR_CLOSE_ERROR=" + e.getClass().getSimpleName();
             }
-            finally { OPEN_LEASE.release(lease); }
-            final String result = outcome + " elapsed_ms=" + (SystemClock.elapsedRealtime()-t);
-            runOnUiThread(() -> {
-                log(result);
-                log("PROTOCOL_HANDSHAKE=NOT_TESTED DISPLAY=NOT_TESTED");
-                if (destroyed) return;
-                opening = false;
-                handler.removeCallbacks(openTimeout);
-                scan();
+            finally {
+                final String result = outcome + " elapsed_ms=" + (SystemClock.elapsedRealtime()-t);
+                // Publish completion before releasing the process-wide lease.
+                // A recreated Activity can then refresh without missing the result.
+                runOnUiThread(() -> {
+                    try {
+                        log(result);
+                        log("PROTOCOL_HANDSHAKE=NOT_TESTED DISPLAY=NOT_TESTED");
+                    } finally {
+                        opening = false;
+                        handler.removeCallbacks(openTimeout);
+                        OPEN_LEASE.release(lease);
+                    }
+                    if (!destroyed) scan();
+                });
+            }
             });
-        });
+        } catch (RejectedExecutionException e) {
+            opening = false;
+            handler.removeCallbacks(openTimeout);
+            OPEN_LEASE.release(lease);
+            log("OPEN_WORKER_REJECTED");
+            if (!destroyed) scan();
+        }
     }
     @Override protected void onDestroy() {
         destroyed = true;
+        if (requesting) log("PERMISSION_CANCELLED activity destroyed");
+        requesting = false;
+        activeRequestToken = null;
         if (permissionIntent != null) permissionIntent.cancel();
+        permissionIntent = null;
         handler.removeCallbacksAndMessages(null);
-        if (registered) { unregisterReceiver(receiver); unregisterReceiver(detachReceiver); }
+        if (registered) unregisterReceiver(receiver);
+        if (detachRegistered) unregisterReceiver(detachReceiver);
         // Do not discard a queued open: its finally block owns lease release.
         worker.shutdown();
         super.onDestroy();
