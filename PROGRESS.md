@@ -1,7 +1,11 @@
 # Engineering progress
 
-Phase 01 approved and merged in PR #8 at `0ee980b82fb80b744ae1d3bcf4731f4458dd03ef`. Main CI 46462192146 succeeded.
+Plan V3.0 / target V1.0. Tasks 01.01–01.08 approved (owner acceptance 2026-12-01). PR #8 merged at `0ee980b82fb80b744ae1d3bcf4731f4458dd03ef`; PR Source audit run 46459788494 succeeded.
 
-Approved tasks: 8/160; phases: 1/20; weighted progress: 5%.
+Approved tasks: 8/160. Approved phases: 1/20. Weighted progress: 5%. Phase 01: 100% (static audit scope only).
 
-Task 02.01: diagnostic build verified at `29a4558b986df50f6ee91e8abaf779c2f389ebac`; eight host assertions and four final workflow runs succeeded. Physical verification deferred at owner request (Android phone unavailable). See DEFERRED_TESTS.md. Task remains pending, PR #9 remains draft. Offline preparation of later feasibility work is permitted, subject to explicit approval to continue; hardware-dependent claims and phase 02 completion remain blocked. No protocol handshake or actual USB result claimed. Full Master Plan V3.0 verbatim copy pending. Tablet excluded.
+Phase 02 feasibility NOT PROVEN; no device tests or code imports approved. Full verbatim Master Plan and APK byte review pending. Tablet excluded. PRs #9–#33 remain open and require sequential review; their existence is not acceptance.
+
+Next: task 02.01, review PR #9 and USB feasibility evidence. Physical receiver compatibility remains unverified.
+
+Project Control V1.4.9: separate tooling milestone 02.04 complete, PR #34 merged; not counted in Android task progress.
