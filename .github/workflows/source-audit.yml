@@ -45,3 +45,7 @@ jobs:
         run: python3 tools/verify_settings_audit.py --remote
       - name: Verify consolidated phase 01 diagnosis
         run: python3 tools/verify_phase01.py
+      - name: Verify provisional protocol catalog evidence
+        env:
+          DRIVELINK_AUDIT_TOKEN: ${{ github.token }}
+        run: python3 -W error tools/verify_protocol_reference.py --remote
