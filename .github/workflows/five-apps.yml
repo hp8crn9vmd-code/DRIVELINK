@@ -19,4 +19,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: python3 -m unittest discover -s feasibility/five-apps -p 'test_*.py' -v
+      - env:
+          PYTHONPATH: feasibility/oem-coexistence:feasibility/display-negotiation
+        run: python3 -m unittest discover -s feasibility/five-apps -p 'test_*.py' -v
