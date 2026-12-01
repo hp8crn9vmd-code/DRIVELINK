@@ -14,6 +14,10 @@ public final class ProbePolicyTest {
         eq(ProbePolicy.clean(null),"(unknown)");
         eq(ProbePolicy.clean("a\nb"),"a?b");
         eq(ProbePolicy.clean("a".repeat(100)).length()+"","80");
+        eq(""+ProbePolicy.matchesToken("new","old"),"false");
+        eq(""+ProbePolicy.matchesToken("new","new"),"true");
+        eq(""+ProbePolicy.matchesToken(null,"old"),"false");
+        eq(""+ProbePolicy.matchesToken("new",null),"false");
         System.out.println("Probe policy assertions passed: " + count);
     }
 }
