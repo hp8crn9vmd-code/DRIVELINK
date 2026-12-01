@@ -25,3 +25,19 @@ Permission wait expires after 30 seconds; detach cancels pending request; unique
 
 ## Node 24 migration evidence
 USB probe run 46659984544 passed all 12 host assertions, APK signature verification and artifact upload (15493098622), using checkout 3d3c42e5aac5ba805825da76410c181273ba90b1 and upload-artifact cf430e030ddbb5b0abf93d22962f4752f3646cd9. No Node 20 deprecation warning observed in that job. Source audit checkout migration committed separately at 7b6e6f0a821dc0da24b3351af833e46e2c62a9a3; validation pending. Other workflows not exhaustively inventoried.
+
+## Lifecycle verification gate (2026-12-01)
+CI run 46660555144 tested commit 49ae077f78a3aaed54ea48dfc94199c8ef08067c in synthetic merge e1e3656: 25 host assertions passed, APK signature verified, artifact 15493244079 uploaded. Source audit run 46660555374 succeeded. The host tests cover exclusive lease ownership, stale release and token matching; they do not execute Android callbacks.
+
+| ID | On-device scenario | Required observation | Status |
+| --- | --- | --- | --- |
+| LC-01 | Ignore permission prompt for 30 seconds | PERMISSION_TIMEOUT; controls recover; late callback cannot consume a new token | NOT RUN |
+| LC-02 | Detach while permission is pending | Cancellation and fresh enumeration; stale callback ignored | NOT RUN |
+| LC-03 | Deny then request again | No descriptor open without current permission | NOT RUN |
+| LC-04 | Recreate Activity during open | No overlapping descriptor opens; new UI refreshes after lease release | NOT RUN |
+| LC-05 | Open call exceeds 10 seconds | Timeout logged; no retry until worker actually returns | NOT RUN |
+| LC-06 | Detach during open | Descriptor closed if acquired; error or abort reported; fresh enumeration | NOT RUN |
+| LC-07 | Destroy Activity during open | No destroyed UI update; lease released only after worker completes | NOT RUN |
+| LC-08 | Reconnect after completion | Manual rescan and permission recheck; no automatic protocol traffic | NOT RUN |
+
+Record Android version, device, receiver, exact APK SHA256 and sanitized timestamped report for each case. Test only while stationary. If an open remains blocked, do not force another open; stop testing and record the failure. No protocol/display compatibility or phase acceptance inferred from CI.
