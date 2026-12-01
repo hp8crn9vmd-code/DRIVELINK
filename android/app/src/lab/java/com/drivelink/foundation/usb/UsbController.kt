@@ -11,9 +11,9 @@ internal class UsbController(capacity: Int = 65536) {
     val queued get() = transport.queued
     fun scan(sequence: Long, candidates: List<Candidate>, now: Long = sequence): DiscoveryResult {
         val old = snapshot
-        if (sequence != Long.MAX_VALUE && (now < retryClock || now > Long.MAX_VALUE-1000)) return DiscoveryResult.INVALID
-        val result = discovery.scan(sequence,candidates)
-        if (result != DiscoveryResult.STALE && sequence != Long.MAX_VALUE) retryClock = now
+        val validTime = now >= retryClock && now <= Long.MAX_VALUE-1000
+        val result = if (validTime) discovery.scan(sequence,candidates) else discovery.invalidate(sequence)
+        if (validTime && result != DiscoveryResult.STALE && sequence != Long.MAX_VALUE) retryClock = now
         if (result != DiscoveryResult.STALE && result != DiscoveryResult.DUPLICATE) {
             retry.detach(old.generation)
             permission.detach(old.generation)

@@ -8,3 +8,5 @@ undefined
 04.04 verified Android #76 (46705006237) and audit #471; 04.05 audit #473 passed, Android #78 initially pending. 04.06 reconciled from 66d7b6eb9cddde4fdce59275e221a706f1aa30ee; terminal faults cancel retry despite invalid timestamp, exact deadline overflow checks, three regressions. LAB only; CI pending.
 
 04.05 verified Android #78 (46705330445) and audit #473; 04.06 audit #475 passed, Android #80 initially pending. 04.07 reconciled from edade574c793c1cd1a61686cef8ad0088c864def; retry integrated, FIFO empty-copy optimization, stale scan clock fix and terminal revocation priority, eight optimization tests. CI pending; LAB only.
+
+04.06 verified Android #80 (46705727305) and audit #475; 04.07 audit #477 passed, Android #82 initially pending. 04.08 reconciled from 5e5df7c022178d69b25ac4b6ed57d8daaf23cc24; invalid-time newer observations revoke selection and resources in the model, stale observations ignored, three new final gate regressions (six total). 80 USB JVM test methods, CI pending. LAB only, physical gates unchanged.

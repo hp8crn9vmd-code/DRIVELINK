@@ -37,6 +37,14 @@ internal class UsbDiscovery(private val lifecycle: UsbLifecycle = UsbLifecycle()
         return DiscoveryResult.SELECTED
     }
 
+    // A newer observation with invalid time cannot establish or retain authorization.
+    fun invalidate(sequence: Long): DiscoveryResult {
+        if (sequence <= lastSequence) return DiscoveryResult.STALE
+        lastSequence = sequence
+        clear()
+        return if (sequence == Long.MAX_VALUE) DiscoveryResult.EXHAUSTED else DiscoveryResult.INVALID
+    }
+
     fun restart(old: Long,next: Long): UsbResult {
         if (selected==null || snapshot.generation!=old || next<=old || snapshot.phase!=UsbPhase.FAULT) return UsbResult.INVALID
         check(lifecycle.detach(old)==UsbResult.ACCEPTED)
