@@ -72,3 +72,9 @@ class ApkIndependenceTests(unittest.TestCase):
         with self.assertRaises(ValueError): inspect_manifest(self.permissions,self.xml.replace("0x23","0x22"))
     def test_missing_exported_rejected(self):
         with self.assertRaises(ValueError): inspect_manifest(self.permissions,self.xml.replace("android:exported","android:other"))
+    def test_aapt2_attribute_spacing(self):
+        xml = self.xml.replace('android:name=".MainActivity"', 'android:name (0x01010003) = ".MainActivity" (Raw: ".MainActivity")')
+        inspect_manifest(self.permissions, xml)
+    def test_spaced_wrong_activity_rejected(self):
+        xml = self.xml.replace('android:name=".MainActivity"', 'android:name (0x01010003) = ".Wrong" (Raw: ".Wrong")')
+        with self.assertRaises(ValueError): inspect_manifest(self.permissions, xml)
