@@ -11,6 +11,7 @@ HEADER = struct.Struct(">4sBI")
 MAX_PAYLOAD = 256
 MAX_CHUNK = 4096
 MAX_ID = 2**63-1
+TIMEOUT_MS = 1000
 MAX_RETAINED = HEADER.size + MAX_PAYLOAD - 1
 
 class ProtocolError(ValueError):
@@ -105,7 +106,7 @@ class Session:
         self.reason = None
 
     def _time(self, now):
-        if type(now) is not int or not self.now <= now <= MAX_ID-1000:
+        if type(now) is not int or not self.now <= now <= MAX_ID:
             raise ValueError("non-monotonic clock")
         self.now = now
 
@@ -118,11 +119,14 @@ class Session:
     def attach(self, now):
         if self.generation >= MAX_ID:
             raise ValueError("generation exhausted")
+        # A new session must have a representable full initial interval.
+        if type(now) is not int or now > MAX_ID - TIMEOUT_MS:
+            raise ValueError("initial deadline outside clock range")
         self._time(now)
         self.generation += 1
         self._end(State.VERSION, None)
         self.decoder = Decoder()
-        self.deadline = now + 1000
+        self.deadline = min(now + TIMEOUT_MS, MAX_ID)
         return self.generation
 
     def _current(self, generation):
@@ -156,7 +160,7 @@ class Session:
             self._end(State.BLOCKED, "authorization unavailable")
             return
         self.state = State.CAPABILITY
-        self.deadline = now + 1000
+        self.deadline = min(now + TIMEOUT_MS, MAX_ID)
 
     def receive(self, generation, now, chunk):
         if not self._current(generation) or self.state in TERMINAL:
@@ -190,7 +194,7 @@ class Session:
             pass
         else:
             raise ProtocolError("unexpected message or payload")
-        self.deadline = self.now + 1000
+        self.deadline = min(self.now + TIMEOUT_MS, MAX_ID)
 
     def eof(self, generation, now):
         if not self._current(generation) or self.state in TERMINAL:
