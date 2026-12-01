@@ -6,6 +6,79 @@ class Mode(Enum):
     SHARED = auto()
     FULL = auto()
 
+MAX_DIM = 16384
+MAX_FPS = 240
+MAX_PROFILES = 128
+MAX_ID = 2**63-1
+
+def bounded_int(value, low, high):
+    if type(value) is not int or not low <= value <= high:
+        raise ValueError("invalid capability value")
+    return value
+
+class Support(Enum):
+    UNKNOWN = auto()
+    UNSUPPORTED = auto()
+    SUPPORTED = auto()
+
+@dataclass(frozen=True)
+class VideoProfile:
+    """Explicitly advertised stream parameters, not a physical panel size."""
+    width: int
+    height: int
+    fps: int
+    rotation: int
+    def __post_init__(self):
+        bounded_int(self.width,1,MAX_DIM)
+        bounded_int(self.height,1,MAX_DIM)
+        bounded_int(self.fps,1,MAX_FPS)
+        if type(self.rotation) is not int or self.rotation not in (0,90,180,270):
+            raise ValueError("invalid advertised rotation")
+
+@dataclass(frozen=True)
+class ModeCapability:
+    mode: Mode
+    status: Support
+    profiles: tuple = ()
+    def __post_init__(self):
+        if type(self.mode) is not Mode or type(self.status) is not Support:
+            raise ValueError("invalid capability status")
+        if type(self.profiles) is not tuple or len(self.profiles)>MAX_PROFILES:
+            raise ValueError("invalid profile list")
+        if any(type(p) is not VideoProfile for p in self.profiles):
+            raise ValueError("invalid profile")
+        if len(set(self.profiles))!=len(self.profiles):
+            raise ValueError("duplicate profile")
+        if self.status is not Support.SUPPORTED and self.profiles:
+            raise ValueError("profiles without support")
+        if self.status is Support.SUPPORTED and not self.profiles:
+            raise ValueError("supported mode requires explicit profiles")
+
+@dataclass(frozen=True)
+class CapabilityReport:
+    """Session-scoped evidence. Support is not authorization or readiness."""
+    generation: int
+    modes: tuple
+    def __post_init__(self):
+        bounded_int(self.generation,1,MAX_ID)
+        if type(self.modes) is not tuple or len(self.modes)>len(Mode):
+            raise ValueError("invalid mode list")
+        if any(type(m) is not ModeCapability for m in self.modes):
+            raise ValueError("invalid mode evidence")
+        if len({m.mode for m in self.modes})!=len(self.modes):
+            raise ValueError("duplicate mode evidence")
+    def status(self,mode):
+        if type(mode) is not Mode:
+            raise ValueError("unknown mode")
+        return next((m.status for m in self.modes if m.mode is mode),Support.UNKNOWN)
+    def profiles(self,mode):
+        if type(mode) is not Mode:
+            raise ValueError("unknown mode")
+        return next((m.profiles for m in self.modes if m.mode is mode),())
+    @property
+    def supported_modes(self):
+        return frozenset(m.mode for m in self.modes if m.status is Support.SUPPORTED)
+
 class State(Enum):
     IDLE = auto()
     WAITING = auto()
@@ -27,6 +100,7 @@ class Negotiator:
         self.revision=0
         self.state=State.IDLE
         self.supported=frozenset()
+        self.capabilities=None
         self.pending=None
         self.grant=None
         self.active=None
@@ -54,9 +128,18 @@ class Negotiator:
             raise ValueError("unknown mode")
         self.generation=generation
         self.supported=modes
+        self.capabilities=None
         self.revision=0
         self.oem=False
         self._clear(State.IDLE)
+        return True
+
+    def attach_capabilities(self,report,now):
+        if type(report) is not CapabilityReport:
+            raise ValueError("explicit capability report required")
+        if not self.attach(report.generation,report.supported_modes,now):
+            return False
+        self.capabilities=report
         return True
 
     def propose(self,now,prefer_full=True):
@@ -134,6 +217,7 @@ class Negotiator:
         if not self.revoke(generation,now):
             return False
         self.supported=frozenset()
+        self.capabilities=None
         self.oem=True
         self._clear(State.SUSPENDED)
         return True
