@@ -119,6 +119,7 @@ def inspect_manifest(permissions, xmltree):
         if element:
             current = element.group(1)
             nodes[current] = {}
+        line = line.replace("A: http://schemas.android.com/apk/res/android:", "A: android:", 1)
         attr = re.match(r"^\s*A:\s+([\w:-]+)\s*(?:\(0x[0-9a-fA-F]+\))?\s*=\s*(.*)$", line)
         if attr and current:
             key, value = attr.groups()
