@@ -50,6 +50,27 @@ with sync_playwright() as p:
     assert page.locator('[autofocus]').count()==0
     assert page.locator('#content img').count()==0
     assert not errors,errors
+    # Simulate a quota failure on the real primary storage write.
+    page.reload()
+    before=page.evaluate('localStorage.getItem(KEY)')
+    count=page.evaluate('state.tests.length')
+    page.evaluate("""()=>{window.originalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===KEY)throw new DOMException('Synthetic quota failure','QuotaExceededError');return window.originalSetItem.call(this,k,v)}}""")
+    page.locator('[data-page=tests]').click()
+    form=page.locator('#testForm')
+    for name,value in [('device','Quota fixture'),('method','Storage failure test'),('evidence','Synthetic quota fixture')]:
+        form.locator(f'[name={name}]').fill(value)
+    form.locator('button[type=submit],button:not([type])').first.click()
+    assert page.evaluate('state.tests.length')==count
+    assert page.evaluate('localStorage.getItem(KEY)')==before
+    assert page.evaluate('JSON.parse(pendingDraft).tests.length')==count+1
+    with page.expect_download() as draft:
+        page.get_by_text('تصدير المسودة غير المحفوظة',exact=True).click()
+    assert len(json.loads(Path(draft.value.path()).read_bytes())['tests'])==count+1
+    page.evaluate('Storage.prototype.setItem=window.originalSetItem')
+    page.reload()
+    assert page.evaluate('state.tests.length')==count
+    assert page.evaluate('localStorage.getItem(KEY)')==before
+    print('Storage quota failure: rollback, unchanged persisted data, draft export and reload passed.')
     page.screenshot(path='browser-acceptance.png',full_page=True)
     b.close()
     print('Browser acceptance passed: navigation, forms, persistence, export/import, escaping. Synthetic data only.')
