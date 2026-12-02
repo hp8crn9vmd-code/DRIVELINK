@@ -1,0 +1,10 @@
+fixed-policy	0	1	0	0	0	fixed
+read-only	0	1	0	0	0	read-only
+request-candidate	0	1	0	0	0	unverified
+request-candidate	0	1	1	0	1	no-adapter
+request-candidate	1	0	0	0	0	stale
+request-candidate	1	1	1	0	0	session-active
+request-candidate	1	1	0	1	0	record-present
+request-candidate	1	1	0	0	0	local-ready
+request-candidate	1	1	1	1	1	session-active
+request-candidate	0	0	1	0	1	stale

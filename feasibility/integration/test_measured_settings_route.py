@@ -131,3 +131,12 @@ class MeasuredSettingsTests(unittest.TestCase):
             key,num,den,expected=line.split("\t")
             value=None if num=="-" else (Fraction(int(num),int(den)) if key in ("video.presented_fps","performance.payload_rate") else int(num))
             self.assertEqual(lab_display(key,value),expected)
+
+    def test_rebased_long_gap_retires_previous_rate_not_short_gap(self):
+        self.start()
+        self.assertTrue(self.call(self.route.begin_rate_monitor,1001))
+        self.assertIsNotNone(self.call(self.route.sample_rate_window,1005))
+        self.assertIsNone(self.call(self.route.sample_rate_window,1006))
+        self.assertIsNotNone(self.read("video.presented_fps",1006))
+        self.assertIsNone(self.call(self.route.sample_rate_window,1026))
+        self.assertIsNone(self.read("video.presented_fps",1026))

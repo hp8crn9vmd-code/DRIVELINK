@@ -80,12 +80,14 @@ class MeasuredSettingsRoute(AppliedSettingsRoute):
 
     def sample_rate_window(self,ticket,requests,now_ms,stream,**evidence):
         current=self.coordinator.allowed(ticket)
+        baseline=self._rate_baseline
         result=super().sample_rate_window(ticket,requests,now_ms,stream,**evidence)
         if result is not None:
             self._record(Source.RATE_WINDOW,{"video.produced_fps":result.produced_fps,
                 "video.delivered_fps":result.delivered_fps,"video.presented_fps":result.presented_fps},
                 ticket,result.start_ms,result.end_ms,result.end_ms,result.attempt)
-        elif current and self._rate_baseline is None:
+        elif current and (self._rate_baseline is None or
+                          self._rate_baseline is not baseline):
             self._forget_source(Source.RATE_WINDOW)
         return result
 
