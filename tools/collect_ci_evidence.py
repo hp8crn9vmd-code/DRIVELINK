@@ -9,6 +9,8 @@ import argparse
 import csv
 import datetime as dt
 import json
+import hashlib
+import sqlite3
 import os
 from pathlib import Path
 import re
@@ -57,9 +59,10 @@ def api_get(repo, run_id, page, token):
             with opener.open(req, timeout=30) as response:
                 return json.load(response)
         except urllib.error.HTTPError as e:
+            delay = e.headers.get("Retry-After", "")
+            e.close()
             if e.code not in (429, 500, 502, 503, 504) or attempt == 2:
                 raise
-            delay = e.headers.get("Retry-After", "")
             if delay.isdigit() and int(delay) > 60:
                 raise
             time.sleep(max(2 ** attempt, int(delay) if delay.isdigit() else 0))
@@ -127,6 +130,8 @@ def collect(ids, get_page):
             seen.update(j["job_id"] for j in batch)
             jobs.extend(batch)
         except (OSError, ValueError, KeyError, TypeError, RuntimeError) as e:
+            if isinstance(e, urllib.error.HTTPError):
+                e.close()
             # Never serialize request headers or token.
             errors.append({"run_id": run_id, "error_type": type(e).__name__,
                            "http_status": getattr(e, "code", None)})
@@ -151,18 +156,113 @@ def write_output(out, ids, jobs, errors):
     return summary
 
 
+def checkpoint_collect(out, repo, ids, get_page, limit=100, resume=False):
+    """Single-process collection; SQLite commits each completed run atomically."""
+    if limit < 1 or not ids or len(set(ids)) != len(ids):
+        raise ValueError("invalid batch size or run IDs")
+    out = Path(out)
+    db_path = out / "checkpoint.sqlite3"
+    if resume:
+        if not db_path.is_file():
+            raise ValueError("checkpoint missing")
+    else:
+        out.mkdir(parents=True, exist_ok=False)
+    fingerprint = hashlib.sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest()
+    identity = json.dumps({"version": 1, "repo": repo, "ids_sha256": fingerprint},
+                          sort_keys=True)
+    conn = sqlite3.connect(db_path, timeout=5)
+    try:
+        # Exclusive write transaction prevents concurrent collectors from
+        # fetching and committing conflicting batches. Commit per run.
+        conn.execute("CREATE TABLE IF NOT EXISTS meta (identity TEXT NOT NULL)")
+        conn.execute("CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, state TEXT NOT NULL, error TEXT)")
+        conn.execute("CREATE TABLE IF NOT EXISTS jobs (id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL, payload TEXT NOT NULL)")
+        if not resume:
+            with conn:
+                conn.execute("INSERT INTO meta VALUES (?)", (identity,))
+                conn.executemany("INSERT INTO runs VALUES (?, 'pending', NULL)", ((i,) for i in ids))
+        if conn.execute("SELECT identity FROM meta").fetchall() != [(identity,)]:
+            raise ValueError("checkpoint input or repository differs")
+        if set(x[0] for x in conn.execute("SELECT id FROM runs")) != set(ids):
+            raise ValueError("checkpoint ledger differs")
+        attempted = 0
+        for rid in ids:
+            if attempted >= limit:
+                break
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                state = conn.execute("SELECT state FROM runs WHERE id=?", (rid,)).fetchone()[0]
+                if state == "done":
+                    conn.commit()
+                    continue
+                attempted += 1
+                try:
+                    batch = collect_run(rid, get_page)
+                    # SAVEPOINT rolls back the entire batch if any ID collides.
+                    conn.execute("SAVEPOINT batch")
+                    try:
+                        conn.executemany("INSERT INTO jobs VALUES (?, ?, ?)",
+                                         ((j["job_id"], rid, json.dumps(j)) for j in batch))
+                    except sqlite3.IntegrityError as e:
+                        conn.execute("ROLLBACK TO batch")
+                        conn.execute("RELEASE batch")
+                        raise ValueError("duplicate job across runs") from e
+                    conn.execute("RELEASE batch")
+                    conn.execute("UPDATE runs SET state='done', error=NULL WHERE id=?", (rid,))
+                    conn.commit()
+                except (OSError, ValueError, KeyError, TypeError, RuntimeError) as e:
+                    if isinstance(e, urllib.error.HTTPError):
+                        e.close()
+                    error = json.dumps({"error_type": type(e).__name__,
+                                        "http_status": getattr(e, "code", None)})
+                    conn.execute("UPDATE runs SET state='failed', error=? WHERE id=?", (error, rid))
+                    conn.commit()
+                    if getattr(e, "code", None) in (401, 403, 429):
+                        break
+            except BaseException:
+                conn.rollback()
+                raise
+        # Export a consistent snapshot, including zero-job successful runs.
+        conn.execute("BEGIN IMMEDIATE")
+        ledger = conn.execute("SELECT id,state,error FROM runs ORDER BY id").fetchall()
+        jobs = [json.loads(x[0]) for x in conn.execute("SELECT payload FROM jobs ORDER BY id")]
+        done = [i for i, state, _ in ledger if state == "done"]
+        failed = [{"run_id": i, **json.loads(err)} for i, state, err in ledger if state == "failed"]
+        pending = [i for i, state, _ in ledger if state == "pending"]
+        summary = dict(requested_runs=len(ids), completed_runs=len(done),
+                       completed_run_ids=done, failed_runs=failed, pending_run_ids=pending,
+                       jobs=len(jobs), unknown_duration_jobs=sum(j["seconds"] is None for j in jobs),
+                       observed_job_seconds=sum(j["seconds"] or 0 for j in jobs),
+                       complete=len(done) == len(ids), billing_reconciled=False,
+                       snapshot_note="Completed runs are not refreshed; later reruns require a new inventory.")
+        with (out / "jobs.csv.tmp").open("w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=FIELDS)
+            writer.writeheader()
+            writer.writerows(jobs)
+        os.replace(out / "jobs.csv.tmp", out / "jobs.csv")
+        (out / "summary.json.tmp").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        os.replace(out / "summary.json.tmp", out / "summary.json")
+        conn.commit()
+        return summary
+    finally:
+        conn.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", required=True)
     parser.add_argument("--runs", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--batch-size", type=int, default=100)
+    parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
     ids = load_ids(args.runs)
     token = os.environ.get("GH_TOKEN", "")
-    if args.out.exists():
-        parser.error("output directory must not already exist")
-    jobs, errors = collect(ids, lambda run_id, page: api_get(args.repo, run_id, page, token))
-    summary = write_output(args.out, ids, jobs, errors)
+    if args.batch_size < 1:
+        parser.error("batch size must be positive")
+    summary = checkpoint_collect(args.out, args.repo, ids,
+                                 lambda run_id, page: api_get(args.repo, run_id, page, token),
+                                 limit=args.batch_size, resume=args.resume)
     print(json.dumps(summary, indent=2))
     return 0 if summary["complete"] else 1
 
