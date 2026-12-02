@@ -28,7 +28,7 @@
 | 19 | اختبارات التوافق والاعتمادية | 4% | 8 |
 | 20 | التحقق النهائي والإصدار | 2% | 8 |
 
-**نقطة المتابعة للدفعة 06** — المرحلة 16 مختبرياً 8/8؛ 1751 تحققاً للمضيف والمسبار سابقاً. المهمة 17.01: نجحت إجراءات التحقق الثلاثة على الالتزام 2323df4، بما فيها بناء Android واختبارات Kotlin والموارد. 129/160 مهمة مرتبطة بطلبات تنفيذ، الاعتماد الرسمي 8/160، الميدان 0/7. المهمة التالية 17.02 ضمن المختبر؛ دون اعتماد ميداني. [PR #149](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/149) · [الهوية البصرية](VISUAL_IDENTITY_17_01.md)
+**نقطة المتابعة للدفعة 06** — المرحلة 16 مختبرياً 8/8؛ 1751 تحققاً للمضيف والمسبار سابقاً. المهمة 17.01: نجحت إجراءات التحقق الثلاثة على الالتزام 2323df4، بما فيها بناء Android واختبارات Kotlin والموارد. 130/160 مهمة مرتبطة بطلبات تنفيذ، الاعتماد الرسمي 8/160، الميدان 0/7. المهمة التالية 17.02 ضمن المختبر؛ دون اعتماد ميداني. [PR #149](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/149) · [الهوية البصرية](VISUAL_IDENTITY_17_01.md)
 
 ## 01. تعريف المشروع
 
@@ -345,7 +345,7 @@ D02-01 اكتشاف USB والإذن وفتح/إغلاق descriptor؛ D02-02 ا�
 | المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
 |---|---|---|---|---|
 | 17.01 | تصميم الهوية البصرية الجديدة | هوية أصلية، typography وأيقونات وألوان وتباين وRTL | design tokens ودليل هوية لا نسخ Android Auto أو OEM | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY؛ [PR #149](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/149) |
-| 17.02 | تصميم واجهة الهاتف | واجهة الهاتف onboarding/connection/diagnostics/settings | اختبار حالات empty/denied/error/reconnect وإمكانية الوصول | مستعاد؛ RECOVERED_NOT_STARTED |
+| 17.02 | تصميم واجهة الهاتف | واجهة الهاتف onboarding/connection/diagnostics/settings | اختبار حالات empty/denied/error/reconnect وإمكانية الوصول | مستعاد؛ LAB_IMPLEMENTED_CI_PENDING؛ [PR #150](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/150) |
 | 17.03 | تصميم تجربة الإعداد الأول | رحلة إعداد أول USB وإذن وتحديد شاشة وauto-config | عدم طلب صلاحيات غير لازمة؛ خطوات واضحة دون Wi-Fi/root | مستعاد؛ RECOVERED_NOT_STARTED |
 | 17.04 | تصميم واجهة السيارة | واجهة السيارة بخمسة تطبيقات فقط ومواضع لمس مناسبة | عدم إخفاء OEM؛ فيديو عند التوقف فقط؛ مراجعة تشتيت | مستعاد؛ RECOVERED_NOT_STARTED |
 | 17.05 | تصميم الواجهة للشاشات الطولية | تخطيط portrait ومناطق Honda المسموحة | اختبار 15.1 بوصة ونسب مختلفة وRTL دون افتراض full screen | مستعاد؛ RECOVERED_NOT_STARTED |
@@ -397,3 +397,6 @@ D02-01 اكتشاف USB والإذن وفتح/إغلاق descriptor؛ D02-02 ا�
 | 20.06 | إعداد دليل الاستخدام | دليل اتصال USB والإعدادات والاستعادة والمخاطر | خطوات قابلة للتكرار ولقطات واقعية ودليل troubleshooting | مستعاد؛ RECOVERED_NOT_STARTED |
 | 20.07 | توثيق التوافق والقيود ونتائج الاختبارات | نشر مصفوفة توافق وإصدارات وقيود ونتائج القياس | لا تسويق دعم لم يُختبر؛ توثيق كل unknown | مستعاد؛ RECOVERED_NOT_STARTED |
 | 20.08 | اعتماد الإصدار المستقر DRIVELINK V1.0 | اعتماد المالك للإصدار V1.0 بعد كل البوابات | إصدار موقع قابل للتثبيت بلا أخطاء حرجة معروفة؛ لا اعتماد من LAB | مستعاد؛ RECOVERED_NOT_STARTED |
+
+
+**Batch 07 / 17.02 checkpoint:** native offline LAB phone UI and pure Kotlin presentation tests submitted in [PR #150](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/150), code commit `45df7e1c1598b07ee38fc0d5d32d5bbc4ff07edc`. CI pending; no real USB operation, field evidence or formal approval. 130/160 linked (81.25%); formal 8/160; field 0/7. Keep ROAD disabled and do not merge main. Next gate: Android build, lint, tests and security verification.

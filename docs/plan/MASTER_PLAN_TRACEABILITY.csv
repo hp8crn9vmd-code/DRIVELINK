@@ -128,7 +128,7 @@
 "16.07","تطوير الوضع التلقائي واليدوي والآمن","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","https://github.com/hp8crn9vmd-code/DRIVELINK/pull/147","VERIFIED_LAB_FIXTURE_ONLY","NOT_APPROVED"
 "16.08","اختبار التأثير الفعلي لكل إعداد","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","https://github.com/hp8crn9vmd-code/DRIVELINK/pull/148","VERIFIED_LAB_FIXTURE_ONLY","NOT_APPROVED"
 "17.01","تصميم الهوية البصرية الجديدة","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","https://github.com/hp8crn9vmd-code/DRIVELINK/pull/149","VERIFIED_LAB_FIXTURE_ONLY","NOT_APPROVED"
-"17.02","تصميم واجهة الهاتف","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","","RECOVERED_NOT_STARTED","NOT_APPROVED"
+"17.02","تصميم واجهة الهاتف","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","https://github.com/hp8crn9vmd-code/DRIVELINK/pull/150","LAB_IMPLEMENTED_CI_PENDING","NOT_APPROVED"
 "17.03","تصميم تجربة الإعداد الأول","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","","RECOVERED_NOT_STARTED","NOT_APPROVED"
 "17.04","تصميم واجهة السيارة","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","","RECOVERED_NOT_STARTED","NOT_APPROVED"
 "17.05","تصميم الواجهة للشاشات الطولية","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","","RECOVERED_NOT_STARTED","NOT_APPROVED"

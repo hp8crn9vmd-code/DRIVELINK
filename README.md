@@ -11,7 +11,7 @@ Project Control V1.4.9 is separate project-management tooling, not Android task 
 
 ## Engineering master plan — start here
 
-The working plan covers 20 phases and 160 tasks. PRs link to 129 task IDs. 17.01 visual identity passed LAB CI on 2323df4; next offline task 17.02 phone UI. [PR #149](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/149). [Master plan](MASTER_PLAN.md) · [Execution matrix](docs/plan/EXECUTION_MATRIX.csv) · [Traceability](docs/plan/MASTER_PLAN_TRACEABILITY.csv) · [Continuation checkpoint](docs/plan/CONTINUATION.md).
+The working plan covers 20 phases and 160 tasks. PRs link to 130 task IDs. 17.01 visual identity passed LAB CI on 2323df4; next offline task 17.02 phone UI. [PR #149](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/149). [Master plan](MASTER_PLAN.md) · [Execution matrix](docs/plan/EXECUTION_MATRIX.csv) · [Traceability](docs/plan/MASTER_PLAN_TRACEABILITY.csv) · [Continuation checkpoint](docs/plan/CONTINUATION.md).
 
 ## CI efficiency and cost control — Engineering plan addendum
 
@@ -50,3 +50,6 @@ References: [Actions billing](https://docs.github.com/en/billing/managing-billin
 
 ## Parallel readiness programme (2026-12-02)
 The seven workstreams continue on the review branch. Batch 05 recorded 1751 host and probe checks, including 801 integration tests. [Parallel workstreams](docs/plan/PARALLEL_READINESS.md).
+
+
+**Batch 07 / 17.02 checkpoint:** native offline LAB phone UI and pure Kotlin presentation tests submitted in [PR #150](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/150), code commit `45df7e1c1598b07ee38fc0d5d32d5bbc4ff07edc`. CI pending; no real USB operation, field evidence or formal approval. 130/160 linked (81.25%); formal 8/160; field 0/7. Keep ROAD disabled and do not merge main. Next gate: Android build, lint, tests and security verification.
