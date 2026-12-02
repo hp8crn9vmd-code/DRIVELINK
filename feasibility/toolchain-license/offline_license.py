@@ -23,20 +23,28 @@ def load_pom(path,key,digest):
         raise ValueError("POM verification failed")
     if b"<!DOCTYPE" in data.upper() or b"<!ENTITY" in data.upper():
         raise ValueError("unexpected POM declaration")
-    node=ET.fromstring(data)
-    if node.tag!=NS+"project":
-        raise ValueError("unexpected POM namespace")
-    parent=node.find(NS+"parent")
+    try:
+        # Reject non-UTF-8 input rather than allow alternate encodings to hide XML declarations.
+        decoded=data.decode("utf-8-sig")
+        if "\x00" in decoded:
+            raise ValueError("embedded NUL")
+        node=ET.fromstring(decoded)
+    except (ET.ParseError, UnicodeError, ValueError):
+        return {"status":"POM_XML_UNSUPPORTED","licenses":[],"parent":None}
+    if node.tag not in (NS+"project","project"):
+        return {"status":"POM_NAMESPACE_UNSUPPORTED","licenses":[],"parent":None}
+    ns=NS if node.tag==NS+"project" else ""
+    parent=node.find(ns+"parent")
     def field(name):
-        return node.findtext(NS+name) or (parent.findtext(NS+name) if parent is not None and name!="artifactId" else None)
+        return node.findtext(ns+name) or (parent.findtext(ns+name) if parent is not None and name!="artifactId" else None)
     actual=tuple(field(x) for x in ("groupId","artifactId","version"))
     if actual!=key:
         return {"status":"POM_IDENTITY_UNRESOLVED","licenses":[],"parent":None}
-    licenses=[{"name":(el.findtext(NS+"name") or "").strip(),"url":(el.findtext(NS+"url") or "").strip()}
-              for el in node.findall(NS+"licenses/"+NS+"license")]
+    licenses=[{"name":(el.findtext(ns+"name") or "").strip(),"url":(el.findtext(ns+"url") or "").strip()}
+              for el in node.findall(ns+"licenses/"+ns+"license")]
     p=None
     if parent is not None:
-        raw=tuple(parent.findtext(NS+x) or "" for x in ("groupId","artifactId","version"))
+        raw=tuple(parent.findtext(ns+x) or "" for x in ("groupId","artifactId","version"))
         try:
             if any("$" in x for x in raw):
                 raise ValueError("unresolved property")
@@ -55,7 +63,7 @@ def trace(key,poms):
         if row is None:
             status="NO_PINNED_POM" if len(chain)==1 else "PARENT_POM_NOT_PINNED"
             break
-        if row["status"]=="POM_IDENTITY_UNRESOLVED":
+        if row["status"] in ("POM_IDENTITY_UNRESOLVED","POM_XML_UNSUPPORTED","POM_NAMESPACE_UNSUPPORTED"):
             status=row["status"]
             break
         if row["licenses"]:

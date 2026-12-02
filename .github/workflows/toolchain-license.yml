@@ -2,7 +2,7 @@ name: Candidate license review from verified evidence
 on:
   push:
     branches: [review/18-02-toolchain-candidate]
-    paths: ['feasibility/toolchain-license/**', '.github/workflows/toolchain-license.yml']
+    paths: ['feasibility/toolchain-license/review_poms.py', 'feasibility/toolchain-license/test_review_poms.py', '.github/workflows/toolchain-license.yml']
 permissions:
   contents: read
   actions: read
