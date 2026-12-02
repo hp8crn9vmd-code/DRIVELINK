@@ -15,8 +15,8 @@ internal object AdaptiveViewport {
         if(layout.status!=LayoutStatus.READY) return null
         return layout.tiles.singleOrNull { tile ->
             val a=tile.bounds
-            tile.previewEligible && a.valid() && x>=a.x && y>=a.y &&
+            a.valid() && x>=a.x && y>=a.y &&
                 x.toLong()<a.x.toLong()+a.w && y.toLong()<a.y.toLong()+a.h
-        }?.app
+        }?.takeIf { it.previewEligible }?.app
     }
 }

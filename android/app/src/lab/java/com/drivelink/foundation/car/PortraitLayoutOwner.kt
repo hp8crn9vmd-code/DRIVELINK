@@ -27,8 +27,10 @@ internal class PortraitLayoutOwner {
         return true
     }
     fun update(next:Grant):Boolean {
-        if(!attached || oem || next.generation!=generation || next.revision<=revision) return false
+        if(!attached || next.generation!=generation || next.revision<=revision) return false
+        // Remember observed revisions even during OEM ownership; replay after release is not fresh.
         revision=next.revision
+        if(oem) return false
         // Copy mutable caller collection; a bad new observation replaces the old grant.
         grant=next.copy(reserved=next.reserved.toList())
         invalidate()
