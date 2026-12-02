@@ -42,13 +42,8 @@ jobs:
           mkdir "$work/project"
           cp feasibility/toolchain-upgrade/metadata.build.gradle "$work/project/build.gradle"
           printf "rootProject.name = 'metadata-only'\n" > "$work/project/settings.gradle"
-          status=0
-          "$work/gradle-9.5.0/bin/gradle" -p "$work/project" --no-daemon --no-build-cache --no-configuration-cache -PreviewSecurityConstraints=true observeGraph > "$RUNNER_TEMP/candidate-resolution.log" 2>&1 || status=$?
-          cat "$RUNNER_TEMP/candidate-resolution.log"
-          if test -f "$work/project/resolution-diagnostics.json"; then
-            cp "$work/project/resolution-diagnostics.json" "$RUNNER_TEMP/candidate-resolution-diagnostics.json"
-          fi
-          if test "$status" != 0; then exit "$status"; fi
+          python3 -W error -m unittest discover -s feasibility/toolchain-upgrade -p 'test_retry_resolution.py' -v
+          python3 -W error feasibility/toolchain-upgrade/retry_resolution.py "$work/project" "$RUNNER_TEMP" "$work/gradle-9.5.0/bin/gradle" -p "$work/project" --no-daemon --no-build-cache --no-configuration-cache -PreviewSecurityConstraints=true observeGraph
           cp "$work/project/observed-graph.json" "$RUNNER_TEMP/candidate-graph.json"
           # Isolated project only: generate candidate evidence, never load candidate plugins.
           "$work/gradle-9.5.0/bin/gradle" -p "$work/project" --no-daemon --no-build-cache --no-configuration-cache -PreviewSecurityConstraints=true --write-verification-metadata sha256 observeArtifacts
@@ -68,7 +63,7 @@ jobs:
             ${{ runner.temp }}/candidate-artifacts.json
             ${{ runner.temp }}/candidate-verification.xml
             ${{ runner.temp }}/candidate-artifact-comparison.json
-            ${{ runner.temp }}/candidate-resolution-diagnostics.json
-            ${{ runner.temp }}/candidate-resolution.log
+            ${{ runner.temp }}/candidate-resolution-diagnostics-attempt-*.json
+            ${{ runner.temp }}/candidate-resolution-attempt-*.log
           if-no-files-found: error
           retention-days: 14
