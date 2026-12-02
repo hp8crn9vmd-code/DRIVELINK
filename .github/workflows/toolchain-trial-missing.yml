@@ -1,0 +1,43 @@
+name: Observe missing Android trial dependencies
+on:
+  push:
+    branches: [review/18-02-toolchain-candidate]
+    paths: ['feasibility/toolchain-android-trial/missing.build.gradle', 'feasibility/toolchain-android-trial/compare_missing.py', 'feasibility/toolchain-android-trial/test_compare_missing.py', '.github/workflows/toolchain-trial-missing.yml']
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -W error -m unittest discover -s feasibility/toolchain-android-trial -p 'test_compare_missing.py' -v
+      - name: Observe only missing components with pinned Gradle
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/missing.XXXXXXXX")
+          export GRADLE_USER_HOME="$work/gradle-home"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.5.0-bin.zip -o "$work/gradle.zip"
+          echo "553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746  $work/gradle.zip" | sha256sum -c -
+          unzip -q "$work/gradle.zip" -d "$work"
+          mkdir "$work/project"
+          cp feasibility/toolchain-android-trial/missing.build.gradle "$work/project/build.gradle"
+          printf "rootProject.name = 'observe-missing'\n" > "$work/project/settings.gradle"
+          "$work/gradle-9.5.0/bin/gradle" -p "$work/project" --no-daemon --no-build-cache --no-configuration-cache --write-verification-metadata sha256 observeMissing
+          cp "$work/project/missing-observation.json" "$RUNNER_TEMP/missing-observation.json"
+          cp "$work/project/gradle/verification-metadata.xml" "$RUNNER_TEMP/missing-verification.xml"
+      - name: Independent comparison and advisory scan
+        run: python3 -W error feasibility/toolchain-android-trial/compare_missing.py "$RUNNER_TEMP/missing-observation.json" "$RUNNER_TEMP/missing-verification.xml" "$RUNNER_TEMP/missing-comparison.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: missing-trial-dependencies-not-approved
+          path: |
+            ${{ runner.temp }}/missing-observation.json
+            ${{ runner.temp }}/missing-verification.xml
+            ${{ runner.temp }}/missing-comparison.json
+          if-no-files-found: warn
+          retention-days: 14
