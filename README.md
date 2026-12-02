@@ -46,3 +46,7 @@ User-provided December 2026 billing snapshot: 2,000 Linux Actions minutes ($12.0
 - Stop and investigate any unexpected charge, missing required check, security regression or unexplained test-count reduction. Account billing controls require owner verification.
 
 References: [Actions billing](https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions), [GitHub Actions documentation](https://docs.github.com/en/actions).
+
+
+## Parallel readiness programme (2026-12-02)
+Owner-directed [parallel readiness](docs/plan/PARALLEL_READINESS.md) supplements the original 160 tasks, prioritizing strength reinforcement and weakness remediation in parallel independent LAB workstreams before real implementation. PR #143 passed 1706 distinct checks, 756 integration; Phase 16 LAB 4/8. No actual vehicle acceptance; main unchanged pending approved merge.

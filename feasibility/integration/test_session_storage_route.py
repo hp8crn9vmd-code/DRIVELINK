@@ -195,3 +195,21 @@ class SessionStorageTests(unittest.TestCase):
         self.assertTrue(target.exists())
         with self.assertRaises(ValueError):
             SessionStore(target,self.key,self.anchor)
+
+    def test_accepted_revoke_with_ahead_storage_clock_retires_hint(self):
+        self.saved()
+        self.anchor.tick(1010)
+        self.assertTrue(self.route.revoke_application_authority(1,1006))
+        self.assertEqual(self.anchor._now,1010)
+        self.assertFalse(self.path.exists())
+        self.assertIsNone(self.store.consume(1011))
+
+    def test_ahead_clock_revoke_delete_failure_still_retires_hint(self):
+        self.saved()
+        self.anchor.tick(1010)
+        with patch.object(self.store,"_delete",side_effect=OSError("fixture failure")):
+            with self.assertRaises(StorageError):
+                self.route.revoke_application_authority(1,1006)
+        self.assertEqual(self.anchor._now,1010)
+        self.assertIsNone(self.route._apps)
+        self.assertIsNone(self.store.consume(1011))

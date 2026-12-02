@@ -254,5 +254,9 @@ class SessionStorageRoute(SessionStateRoute):
             return False
         # Current permission revocation also retires the historical app hint.
         # Storage errors are explicit; no live hint remains in this owner.
-        self._session_store.clear(now_ms)
+        # Revocation is already accepted by the route. The storage owner may
+        # have observed a newer time in the same serialized clock domain.
+        # Retire the hint without rolling that clock back; deletion failure
+        # still leaves no live serial, and is reported to the caller.
+        self._session_store.clear(max(now_ms,self._session_store._anchor._now))
         return True

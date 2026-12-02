@@ -122,7 +122,7 @@
 "16.01","تعريف الإعدادات ونطاقاتها","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","https://github.com/hp8crn9vmd-code/DRIVELINK/pull/140","VERIFIED_LAB_FIXTURE_ONLY","NOT_APPROVED"
 "16.02","ربط الإعدادات بالمحركات الفعلية","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","https://github.com/hp8crn9vmd-code/DRIVELINK/pull/141","VERIFIED_LAB_FIXTURE_ONLY","NOT_APPROVED"
 "16.03","تطوير عرض القيم المطلوبة","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","https://github.com/hp8crn9vmd-code/DRIVELINK/pull/142","VERIFIED_LAB_FIXTURE_ONLY","NOT_APPROVED"
-"16.04","تطوير عرض القيم المطبقة","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","","LAB_IMPLEMENTED_CI_PENDING","NOT_APPROVED"
+"16.04","تطوير عرض القيم المطبقة","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","https://github.com/hp8crn9vmd-code/DRIVELINK/pull/143","VERIFIED_LAB_FIXTURE_ONLY","NOT_APPROVED"
 "16.05","تطوير عرض القيم المقاسة","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","","RECOVERED_NOT_STARTED","NOT_APPROVED"
 "16.06","إخفاء أو تعطيل الخيارات غير المدعومة","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","","RECOVERED_NOT_STARTED","NOT_APPROVED"
 "16.07","تطوير الوضع التلقائي واليدوي والآمن","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","","RECOVERED_NOT_STARTED","NOT_APPROVED"
