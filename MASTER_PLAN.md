@@ -28,7 +28,7 @@
 | 19 | اختبارات التوافق والاعتمادية | 4% | 8 |
 | 20 | التحقق النهائي والإصدار | 2% | 8 |
 
-**نقطة المتابعة:** الدفعة 03 و16.06 بانتظار CI؛ 16.05 اجتاز جميع الفحوص. 1718 تحققاً مختبرياً مختلفاً؛ الاعتماد الرسمي 8/160؛ 0/7 ميدانياً. [المسارات](docs/plan/PARALLEL_READINESS.md).
+**نقطة المتابعة:** 16.06 اجتاز التحقق المصحح عند 40f30d7601272871ae49907eb7b625305d6c0c58؛ 16.07 والدفعة 04 بانتظار CI. 1730 تحققاً مختلفاً؛ الاعتماد الرسمي 8/160؛ 0/7 ميدانياً. [المسارات](docs/plan/PARALLEL_READINESS.md).
 
 ## 01. تعريف المشروع
 
@@ -334,8 +334,8 @@ D02-01 اكتشاف USB والإذن وفتح/إغلاق descriptor؛ D02-02 ا�
 | 16.03 | تطوير عرض القيم المطلوبة | عرض Requested منفصل مع مصدر المستخدم/auto | لا تحوّل الطلب إلى applied؛ تحقق تحديثات متزامنة | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #142](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/142) |
 | 16.04 | تطوير عرض القيم المطبقة | عرض Applied من ack حديث مطابق generation/config | رفض stale/mismatch؛ فشل الإعداد لا يخفي الحالة السابقة | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #143](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/143) |
 | 16.05 | تطوير عرض القيم المقاسة | عرض Measured بوحدة وفترة ومصدر قياس | missing ≠ zero؛ لا استخدام fixture كقياس حقيقي | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #145](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/145) |
-| 16.06 | إخفاء أو تعطيل الخيارات غير المدعومة | تعطيل unsupported/unknown وإظهار السبب | لا أزرار وظيفية بلا adapter؛ اختبارات capability changes | مستعاد؛ LAB_IMPLEMENTED_CI_PENDING |
-| 16.07 | تطوير الوضع التلقائي واليدوي والآمن | auto/manual/safe مع قفل السلامة وأولوية OEM | لا تجاوز guard يدوي؛ rollback واختبار تضارب الأنماط | مستعاد؛ RECOVERED_NOT_STARTED |
+| 16.06 | إخفاء أو تعطيل الخيارات غير المدعومة | تعطيل unsupported/unknown وإظهار السبب | لا أزرار وظيفية بلا adapter؛ اختبارات capability changes | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #146](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/146) |
+| 16.07 | تطوير الوضع التلقائي واليدوي والآمن | auto/manual/safe مع قفل السلامة وأولوية OEM | لا تجاوز guard يدوي؛ rollback واختبار تضارب الأنماط | مستعاد؛ LAB_IMPLEMENTED_CI_PENDING |
 | 16.08 | اختبار التأثير الفعلي لكل إعداد | مصفوفة كل إعداد وقيمة وأثره المتوقع والفعلي | اختبار حقيقي يثبت الأثر أو يوسم غير مدعوم؛ لا إعدادات وهمية | مستعاد؛ RECOVERED_NOT_STARTED |
 
 ## 34. المرحلة 17 — التصميم وتجربة الاستخدام

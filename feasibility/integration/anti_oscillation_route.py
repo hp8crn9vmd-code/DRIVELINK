@@ -13,6 +13,7 @@ class Stability(Enum):
     COOLDOWN = "proposal-cooldown"
     LIMIT = "generation-proposal-budget-exhausted"
     PROPOSED = "stable-lower-advice"
+    MODE_BLOCKED = "mode-disallows-automatic-advice"
 
 
 @dataclass(frozen=True)
@@ -79,6 +80,9 @@ class AntiOscillationRoute(DynamicQualityRoute):
             self._reset_confirmation()
         return window
 
+    def _allow_quality_advice(self,ticket,now_ms):
+        return True
+
     def finish_optimization(self, window, ticket, requests, now_ms, stream, *,
                             samples=(), telemetry=(), **evidence):
         try:
@@ -99,6 +103,9 @@ class AntiOscillationRoute(DynamicQualityRoute):
         if base.state is not Advice.LOWER:
             self._reset_confirmation()
             return result(Stability.UNCHANGED)
+        if not self._allow_quality_advice(ticket,now_ms):
+            self._reset_confirmation()
+            return result(Stability.MODE_BLOCKED,suppressed=True)
         # The inherited result is generated from the current exact observation,
         # never accepted from an external caller as an optimization instruction.
         key = (base.current,base.proposed,base.step,base.proposed_layout,base.reasons)
