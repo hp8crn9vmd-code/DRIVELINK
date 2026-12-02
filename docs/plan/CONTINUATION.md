@@ -16,3 +16,7 @@ Task ID / requirement / provenance / changes and files / commit+PR / test run ID
 
 ## 15.02 candidate
 PR #132 source audit 46909255077 passed. 15.02 host-only authenticated storage candidate; 16 new test methods awaiting exact-head CI, no formal approval. Baseline 1550 distinct checks; expected 1566 if all pass. Next verify 15.02 before 15.03. Plan remains on successor of docs/master-plan-v3; no main merge.
+
+
+## 15.03 candidate — 2026-12-02
+PR #133 exact head 78b3ed1b220146c2937e87f6276dec9e18626b79: [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46910135873), [consolidated](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46910135544) passed; 16/16 storage tests, 616 integration, 1566 distinct checks. 15.02 VERIFIED_LAB_FIXTURE_ONLY. 15.03 serialized detach candidate and 16 regressions awaiting CI; expected 1582 distinct checks if all pass. Next verify 15.03 before 15.04; 114 linked IDs before candidate linkage, formal 8/160, D02-01–07 NOT RUN. No actual USB listener, main merge or runtime acceptance.
