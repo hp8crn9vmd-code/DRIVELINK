@@ -2,7 +2,7 @@ name: Merged candidate license evidence
 on:
   push:
     branches: [review/18-02-toolchain-candidate]
-    paths: ['feasibility/toolchain-merged-license/**', '.github/workflows/toolchain-merged-license.yml']
+    paths: ['feasibility/toolchain-merged-license/review_merged.py', 'feasibility/toolchain-merged-license/test_review_merged.py', '.github/workflows/toolchain-merged-license.yml']
 permissions:
   contents: read
   actions: read
