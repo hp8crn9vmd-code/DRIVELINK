@@ -1,0 +1,11 @@
+# 08.07 — Configuration validation and safe fallback (offline LAB)
+Date: 2026-12-02.
+
+## Verified prerequisite
+PR #72 revision 5af394bc6776451085d13f0650cf0967f9c612da: session 46861243082 passed 335 tests including ten codec selection tests; source audit 46861243128 passed 107; consolidated 46861243161 host and probe passed, including APK independence and repeat-build. Distinct 839 checks.
+
+## Contract
+Recompute prior selection from raw bounded inputs. Search all eligible exact video modes at matching orientation, ordered by existing geometry score, logical DPI preference, FPS/bitrate preference and codec policy. Skip geometries without a valid density declaration or positive raster, and candidates outside any upstream filter or explicit rate/codec policy. No relaxation of constraints and no invented modes. Search iteratively without materializing the geometry/density/video Cartesian product. Require explicit generation, stream, revision and maximum age for trial evidence, and current resource snapshot within explicit age. Trial reports are synthetic and caller supplied, not live execution. Exact plan key includes complete request, canonical encoder, implementation, logical DPI and viewport size. Any current matching FAIL (including PASS/FAIL conflict) skips that plan; first remaining candidate without a current exact PASS needs a trial; exact PASS marks LAB_VALIDATED only. No trial is actually run by this module; no actual configuration application, rollback transaction, live adaptation, physical permission or ROAD activation. Caller must advance revision on material changes; no trusted runtime revision source exists. Audio/touch coexistence and physical viewport authority remain separate. BLOCKED means global evidence or resource age is insufficient; EXHAUSTED also covers no eligible policy-compliant plans. No arbitrary memory or bandwidth defaults. Trial and resource ages are explicit policy inputs, not calibrated defaults.
+
+## Acceptance
+Ten new acceptance methods; expected 345 session methods and 849 distinct checks pending CI. Phase 08 verified 6/8 (75%), implemented 7/8 (87.5%). Formal acceptance 8/160 unchanged, stacked draft PRs unmerged, D02-01–D02-07 NOT RUN. Next 08.08 integrated auto-selection testing after verification.
