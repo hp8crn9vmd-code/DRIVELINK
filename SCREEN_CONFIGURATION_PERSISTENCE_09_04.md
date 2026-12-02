@@ -1,0 +1,11 @@
+# 09.04 — Best verified configuration persistence (offline LAB)
+Date: 2026-12-02.
+
+## Verified prerequisite
+PR #78 revision 549c552896e49a43b520f76aa454379f32298c04: session 46870984760 passed 393 methods including ten capability-store tests; audit 46870984697 passed 107; consolidated 46870984899 host and probe passed, including repeat-build and APK independence. Distinct 897 checks.
+
+## Contract
+ConfigurationStore extends CapabilityStore with an optional versioned plan_hints_v1 table in the same local SQLite database. It stores one most recently policy-selected synthetic PASS per profile, not an empirically proven optimum. Recompute validation from raw current LAB fixtures before any write; no caller-built validation result accepted. Require unique exact class match, explicit profile/revision, exact capture scope, and positive exact video and geometry declarations in stored snapshot. Canonical plan includes complete format, encoder name, reported implementation, logical DPI and viewport. HMAC binds profile ID, capability revision, class digest, snapshot hash and plan payload. A changed capability record invalidates the old hint; no automatic promotion even if contents are unchanged. Corrupt existing hint is not overwritten silently. No actual device trial, applied configuration or live measurement is saved. Historical hint assessment compares with fresh upstream policy preference and supplies an empty trial list; an exact match still needs a new trial. A different or blocked preference cannot return the old plan for use. Does not prioritize old hints over current policies or bypass TrialLedger; assessment is advisory and is not a concurrent runtime authorization. Current snapshot and trial provenance remain caller-provided LAB evidence, not authenticated hardware capture. No raw receiver serial or secret stored. HMAC is not encryption or rollback/deletion protection. Optional table design preserves original database version; broader migrations/recovery/key lifecycle remain later work. No physical compatibility proof.
+
+## Acceptance
+Ten new acceptance methods expected; 403 session tests and 907 distinct checks pending CI. Phase 09 verified 3/8 (37.5%), implemented 4/8 (50%). Formal 8/160 unchanged, stacked drafts unmerged, D02-01–D02-07 NOT RUN. Next 09.05 screen software change detection after verification.
