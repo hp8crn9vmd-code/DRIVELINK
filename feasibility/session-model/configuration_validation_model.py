@@ -189,6 +189,10 @@ class TrialLedger:
     def remaining_attempts(self):
         return self._budget-self._attempts
 
+    @property
+    def pending_attempt_id(self):
+        return None if self._pending is None else self._pending[2]
+
     def _check_clock(self,now_ms):
         bounded(now_ms,0,MAX_TIME)
         if self._last_ms is not None and now_ms<self._last_ms:
@@ -207,17 +211,18 @@ class TrialLedger:
                 if not self.remaining_attempts:
                     return replace(result,state=ValidationState.RETRY_LIMIT,proposed_plan=None)
                 self._attempts+=1
-                self._pending=(result.proposed_plan,now_ms)
+                self._pending=(result.proposed_plan,now_ms,self._attempts)
         else:
             self._pending=None
         return result
 
-    def record(self,report,now_ms):
+    def record(self,report,now_ms,*,attempt_id):
         """Consume exactly one matching pending attempt; reject replay or stale scope."""
         self._check_clock(now_ms)
+        bounded(attempt_id,1,64)
         if type(report) is not TrialReport:
             raise ValueError("invalid trial report")
-        if (self._pending is None
+        if (self._pending is None or attempt_id!=self._pending[2]
                 or (report.generation,report.stream,report.revision)!=
                    (self._generation,self._stream,self._revision)
                 or report.plan!=self._pending[0]
