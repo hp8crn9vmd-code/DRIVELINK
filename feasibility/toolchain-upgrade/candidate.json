@@ -1,0 +1,26 @@
+{
+  "status": "UNAPPROVED_METADATA_ONLY",
+  "gradle": {
+    "version": "9.5.0",
+    "binary_sha256": "553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746",
+    "source": "https://gradle.org/release-checksums/"
+  },
+  "roots": [
+    {
+      "coordinate": "com.android.application:com.android.application.gradle.plugin:9.3.1",
+      "repository": "google"
+    },
+    {
+      "coordinate": "com.android.tools.build:gradle:9.3.1",
+      "repository": "google"
+    },
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21",
+      "repository": "central"
+    }
+  ],
+  "jdk": 17,
+  "compile_sdk": 35,
+  "target_sdk": 35,
+  "min_sdk": 29
+}
