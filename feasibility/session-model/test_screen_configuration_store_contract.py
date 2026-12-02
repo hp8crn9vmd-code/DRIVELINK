@@ -35,7 +35,7 @@ class ConfigurationStoreTests(unittest.TestCase):
         with CapabilityStore(self.path,SECRET) as db:
             db.save(ID,SCOPE,(REPORT,),self.snapshot,expected_revision=0)
         self.plan=validate_configuration(1,self.requests,1000,"fixture",revision=1,**self.kw).proposed_plan
-        self.passed=trial(self.plan,TrialOutcome.PASS)
+        self.passed=trial(self.plan,TrialOutcome.PASS,capture_id=SCOPE.capture_id)
 
     def store(self):
         return ConfigurationStore(self.path,SECRET)
