@@ -7,6 +7,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 from urllib.request import Request, build_opener
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/"android"),str(ROOT/"feasibility/toolchain-coverage")]
 from verify_dependency_coverage import read_metadata, verify_missing, PIN
@@ -81,6 +83,7 @@ def validate_netty(model,observation,pins):
 
 PARTIAL_SHA="4f016627ab308c571e3afbfb0ef9dd5bcac4bcb9498fd62d9feb8b85ef8e2fd5"
 CENTRAL="https://repo.maven.apache.org/maven2/"
+CENTRAL_ALTERNATE="https://repo1.maven.org/maven2/"
 GOOGLE="https://dl.google.com/dl/android/maven2/"
 
 def official_url(key,root):
@@ -112,25 +115,37 @@ def reuse_partial(archive,pins,known):
     return report["new_evidence"]
 
 def verify_direct(key,expected,opener=None):
-    # Kotlin publisher artifacts are hosted on Central; do not probe unrelated repos.
-    # Other coordinates retain the existing independent verifier.
+    # Both Central TLS endpoints are documented by Sonatype.
+    # Never follow a redirect; request the exact artifact on the second
+    # canonical endpoint only after a redirect response from the first.
     if key[0]!="org.jetbrains.kotlin":
         return verify_missing(key,expected)
-    url=official_url(key,CENTRAL)
     opener=opener or build_opener(NoRedirect())
-    with opener.open(Request(url,headers={"User-Agent":"DRIVELINK-dependency-audit"}),timeout=60) as response:
-        if response.status!=200 or response.geturl()!=url:
-            raise ValueError("unexpected Kotlin publisher response")
-        h=hashlib.sha256()
-        size=0
-        for chunk in iter(lambda:response.read(1024*1024),b""):
-            size+=len(chunk)
-            if size>512*1024*1024:
-                raise ValueError("artifact too large")
-            h.update(chunk)
-    if size==0 or h.hexdigest()!=expected:
-        raise ValueError("Kotlin artifact digest mismatch: "+":".join(key))
-    return {"coordinate":list(key),"sha256":expected,"source":url,"bytes":size}
+    urls=[official_url(key,root) for root in (CENTRAL,CENTRAL_ALTERNATE)]
+    for index,url in enumerate(urls):
+        try:
+            with opener.open(Request(url,headers={"User-Agent":"DRIVELINK-dependency-audit"}),timeout=60) as response:
+                if response.status!=200 or response.geturl()!=url:
+                    raise ValueError("unexpected Kotlin publisher response")
+                h=hashlib.sha256()
+                size=0
+                for chunk in iter(lambda:response.read(1024*1024),b""):
+                    size+=len(chunk)
+                    if size>512*1024*1024:
+                        raise ValueError("artifact too large")
+                    h.update(chunk)
+            if size==0 or h.hexdigest()!=expected:
+                raise ValueError("Kotlin artifact digest mismatch: "+":".join(key))
+            return {"coordinate":list(key),"sha256":expected,"source":url,"bytes":size}
+        except HTTPError as exc:
+            code=exc.code
+            # Log hostname only, not arbitrary redirect URLs or query strings.
+            target=urlsplit(exc.headers.get("Location","") if exc.headers else "").hostname
+            exc.close()
+            print("Publisher HTTP status:",code,"redirect host:",target or "(none)",flush=True)
+            if index!=0 or code not in (301,302,303,307,308):
+                raise
+    raise AssertionError("unreachable")
 
 def main():
     spec,obs,xml,gaps,previous,baseline,partial,out=map(Path,sys.argv[1:])

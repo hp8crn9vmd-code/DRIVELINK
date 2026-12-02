@@ -72,3 +72,27 @@ class DeltaTests(unittest.TestCase):
                 evidence[0]["source"]="https://example.org/not-trusted.jar"
                 with self.assertRaises(ValueError):
                     reuse_partial(archive,pins,{})
+
+    def test_redirect_uses_only_exact_second_canonical_endpoint(self):
+        import hashlib
+        import io
+        from urllib.error import HTTPError
+        from unittest.mock import MagicMock
+        from compare_delta import verify_direct, official_url, CENTRAL, CENTRAL_ALTERNATE
+        key=("org.jetbrains.kotlin","kotlin-compiler-embeddable","2.4.0","kotlin-compiler-embeddable-2.4.0.jar")
+        first=official_url(key,CENTRAL)
+        second=official_url(key,CENTRAL_ALTERNATE)
+        data=b"example"
+        class Response(io.BytesIO):
+            status=200
+            def geturl(self): return second
+        opener=MagicMock()
+        opener.open.side_effect=[HTTPError(first,301,"redirect",{"Location":"https://unknown.example/untrusted"},None),Response(data)]
+        result=verify_direct(key,hashlib.sha256(data).hexdigest(),opener)
+        self.assertEqual(result["source"],second)
+        self.assertEqual([c.args[0].full_url for c in opener.open.call_args_list],[first,second])
+        opener.reset_mock()
+        opener.open.side_effect=HTTPError(first,429,"rate limited",{},None)
+        with self.assertRaises(HTTPError):
+            verify_direct(key,hashlib.sha256(data).hexdigest(),opener)
+        self.assertEqual(opener.open.call_count,1)
