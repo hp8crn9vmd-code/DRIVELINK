@@ -3,7 +3,13 @@
 ## Decision and scope
 Owner requested simultaneous strengthening and weakness remediation, including when physical tests are unavailable, followed by actual implementation. This operational addendum supersedes strictly serial scheduling in sections 14–15 of MASTER_PLAN.md only. Original 20 phases / 160 tasks, constraints, approval requirements, safety and field acceptance remain unchanged. No new credit in that denominator. Parallel means independent workstreams advance in the same review batches wherever dependency ordering allows; not autonomous/background execution or mandatory concurrent CI. Each batch produces code/tests or concrete review evidence; planning alone does not close a track.
 
-## Current batch — 05
+## Current batch — 06
+
+17.01: LAB code and vector resources verified at `2323df4c7a18e9d12814633aec086bc3b5ab92ff`; [Android build/lint/unit tests](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46934779369), [strict dependency verification](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46934779434), [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46934779395) all passed. 129/160 linked, formal 8/160, field 0/7. Next: 17.02 offline phone UI. No main merge.
+
+P02/P04: pure JVM palette, RTL edge and icon policy, explicit Arabic and English labels; no live UI. P06: local source-identity check and standalone Kotlin execution, CI not observed. P01/P03/P05/P07: no engine changes, no new field evidence; preserve previous gates.
+
+## Prior batch — 05
 
 All seven tracks are in progress. Phase 16 has eight LAB-verified tasks following PRs #147 and #148. The 16.08 code revision is `37b34e2481d337d3d9864fa45c780e22c5482117`.
 
@@ -15,7 +21,7 @@ All seven tracks are in progress. Phase 16 has eight LAB-verified tasks followin
 | P06 | Four CI workflows passed on the same code revision. The integration job ran 801 tests. |
 | P07 | Five LAB viewports exercised, including a three-section split. The matrix maps all 30 IDs to field prerequisites. |
 
-The next original task is 17.01. Device and vehicle effects await field evidence. [Settings report and CI](../../SETTINGS_EFFECTS_16_08.md) · [Per-setting matrix](SETTINGS_EFFECTS_16_08.csv)
+The next task after Batch 05 was 17.01. Device and vehicle effects await field evidence. [Settings report and CI](../../SETTINGS_EFFECTS_16_08.md) · [Per-setting matrix](SETTINGS_EFFECTS_16_08.csv)
 
 ## Tracks
 | ID | Track | Linked work | Deliverable and gate | State |

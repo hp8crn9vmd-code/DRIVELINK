@@ -2,7 +2,7 @@
 
 ## Current checkpoint — 2026-12-02
 
-Phase 16 passed all eight tasks in the LAB. PR #148 covers the 30 settings and five display fixtures at `37b34e2481d337d3d9864fa45c780e22c5482117`. Four workflows passed, including Android and strict dependency verification. Formal approval is 8/160. Physical gates passed are 0/7. The next preparation task is 17.01. [Phase 16 report](SETTINGS_EFFECTS_16_08.md) · [Master plan](MASTER_PLAN.md)
+Phase 16 passed all eight tasks in the LAB. PR #148 covers the 30 settings and five display fixtures at `37b34e2481d337d3d9864fa45c780e22c5482117`. Four workflows passed, including Android and strict dependency verification. Formal approval is 8/160. Physical gates passed are 0/7. 17.01: LAB code and vector resources verified at `2323df4c7a18e9d12814633aec086bc3b5ab92ff`; [Android build/lint/unit tests](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46934779369), [strict dependency verification](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46934779434), [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46934779395) all passed. 129/160 linked, formal 8/160, field 0/7. Next: 17.02 offline phone UI. No main merge. [PR #149](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/149). [Phase 16 report](SETTINGS_EFFECTS_16_08.md) · [Master plan](MASTER_PLAN.md)
 
 ## Historical checkpoint — 2026-12-01
 
