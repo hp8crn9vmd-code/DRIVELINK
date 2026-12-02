@@ -24,6 +24,7 @@ jobs:
           set -euo pipefail
           work=$(mktemp -d "$RUNNER_TEMP/coverage.XXXXXXXX")
           export GRADLE_USER_HOME="$work/gradle-home"
+          echo "COVERAGE_CACHE=$GRADLE_USER_HOME/caches/modules-2/files-2.1" >> "$GITHUB_ENV"
           export JAVA_HOME="$JAVA_HOME_17_X64"
           curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.5.0-bin.zip -o "$work/gradle.zip"
           echo "553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746  $work/gradle.zip" | sha256sum -c -
@@ -40,6 +41,21 @@ jobs:
           exit "$rc"
       - name: Compare delta and scan all observed pinned coordinates
         run: python3 -W error feasibility/toolchain-coverage/compare_coverage.py feasibility/toolchain-coverage/coverage.json "$RUNNER_TEMP/coverage-observation.json" "$RUNNER_TEMP/verification-metadata.xml" "$RUNNER_TEMP/prior-comparison.zip" android/gradle/verification-metadata.xml "$RUNNER_TEMP/coverage-comparison.json"
+      - name: Test candidate repository materialization
+        run: python3 -W error -m unittest discover -s feasibility/toolchain-coverage -p 'test_materialize_coverage.py' -v
+      - name: Preserve exact observed artifact bytes only after clean advisory result
+        run: python3 -W error feasibility/toolchain-coverage/materialize_coverage.py "$RUNNER_TEMP/verification-metadata.xml" "$RUNNER_TEMP/coverage-comparison.json" "$COVERAGE_CACHE" "$RUNNER_TEMP/coverage-maven" "$RUNNER_TEMP/coverage-manifest.json"
+      - name: Publish isolated candidate raw repository
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: unified-verified-maven-not-approved
+          path: |
+            ${{ runner.temp }}/coverage-maven/
+            ${{ runner.temp }}/coverage-manifest.json
+            ${{ runner.temp }}/verification-metadata.xml
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

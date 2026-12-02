@@ -43,6 +43,11 @@ def validate(spec,obs,pins,known):
             seen.add(key)
         if not seen:
             raise ValueError("empty artifact scope: "+name)
+    if "lintTools" in obs["scopes"]:
+        required={"org.apache.httpcomponents:httpclient:4.5.14","org.apache.httpcomponents:httpmime:4.5.14"}
+        actual=set(obs["scopes"]["lintTools"]["components"])
+        if not required<=actual or any(c.startswith(("org.apache.httpcomponents:httpclient:","org.apache.httpcomponents:httpmime:")) and c not in required for c in actual):
+            raise ValueError("patched HTTP versions not selected in lint")
     return sorted(pins.items())
 
 def main():
@@ -75,5 +80,8 @@ def main():
     report["advisory_status"]="REVIEW_REQUIRED" if report["flagged"] else "NO_MATCHES_REPORTED"
     save()
     print("Coverage comparison:",report["known_matches"],"known +",report["new_matches"],"new /",report["total"],"flagged:",len(report["flagged"]),"; NOT APPROVED")
+    if report["flagged"]:
+        raise SystemExit("Unresolved advisories; do not publish candidate repository")
+
 if __name__=="__main__":
     main()
