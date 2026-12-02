@@ -1,0 +1,11 @@
+# 09.02 — Screen compatibility identification (offline LAB)
+Date: 2026-12-02.
+
+## Verified prerequisite
+PR #76 revision d949edf83aebcc4973b3592d36eaf4c91d9ce693: session 46870061321 passed 373 tests including ten screen-profile tests; source audit 46870061357 passed 107; consolidated 46870061331 host and probe passed, including APK independence and repeat-build. 877 distinct checks.
+
+## Contract
+Reviewed 06.01 screen identity, USB enumeration and protocol analysis; they expose session-scoped opaque fixture labels, not stable physical identity. Never derive a cross-session key from those tokens, geometry, USB VID/PID or DLS1 geometry/version alone. Require explicit synthetic class descriptor: family, variant, software build, protocol family and version, scoped by exact local CaptureScope. All fields required, bounded, exact case-sensitive tokens. Versioned canonical JSON array with domain separator, HMAC-SHA256 using caller-supplied 32-byte nonzero local secret. No raw descriptor in key/binding, repr redaction for descriptor values, digest and local profile IDs. No claim of encryption, anonymity, random secret generation, secure key storage or authenticated descriptor; no production adapter. Separate immutable binding of profile ID and key; max 256 input bindings, 32 descriptor reports. Deduplicate exact observations and bindings, ignore foreign capture/generation/revision, refuse conflicting descriptors, multiple matching profiles or inconsistent one-profile/multiple-key index. Exact class match is only a historical candidate and cannot authorize reuse; same class may represent different physical screens. No exact match under a different key/secret means no candidate, not proof of a new physical device. No automatic configuration retrieval, applied settings, I/O or persistent key management. Build changes currently change the key; update detection belongs to 09.05. Integration with actual profile storage belongs to 09.03 onwards.
+
+## Acceptance
+Ten new methods expected; 383 session tests and 887 distinct checks pending CI. Phase 09 verified 1/8, implemented 2/8. Formal 8/160 unchanged; stacked drafts unmerged; D02-01–D02-07 NOT RUN. Next 09.03 capability persistence after verification.
