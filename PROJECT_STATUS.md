@@ -2,7 +2,7 @@
 
 ## Current checkpoint — 2026-12-02
 
-Phase 16 passed all eight tasks in the LAB. PR #148 covers the 30 settings and five display fixtures at `37b34e2481d337d3d9864fa45c780e22c5482117`. Four workflows passed, including Android and strict dependency verification. Formal approval is 8/160. Physical gates passed are 0/7. The next preparation task is 17.01. [Phase 16 report](SETTINGS_EFFECTS_16_08.md) · [Master plan](MASTER_PLAN.md)
+Phase 16 passed all eight tasks in the LAB. PR #148 covers the 30 settings and five display fixtures at `37b34e2481d337d3d9864fa45c780e22c5482117`. Four workflows passed, including Android and strict dependency verification. Formal approval is 8/160. Physical gates passed are 0/7. The current preparation task is 17.01. 17.01: local standalone Kotlin/JVM verification passed 106 assertions on source blob `bcc8dd782ad07ee6c42e3fe6117f11866e93a3fd` from `5614609dd48d2c80addb9ca5f44e1a4a009ba6a9`. GitHub Actions queries for push, pull_request and synthetic merge returned no runs; no Android build or JUnit CI result available. 129/160 linked, formal 8/160, field 0/7. Keep 17.01 pending before 17.02. No main merge. [PR #149](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/149). [Phase 16 report](SETTINGS_EFFECTS_16_08.md) · [Master plan](MASTER_PLAN.md)
 
 ## Historical checkpoint — 2026-12-01
 

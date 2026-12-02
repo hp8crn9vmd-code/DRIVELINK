@@ -11,7 +11,7 @@ Project Control V1.4.9 is separate project-management tooling, not Android task 
 
 ## Engineering master plan — start here
 
-The working plan covers 20 phases and 160 tasks. PRs link to 128 task IDs. The next LAB task is 17.01, visual identity. [Master plan](MASTER_PLAN.md) · [Execution matrix](docs/plan/EXECUTION_MATRIX.csv) · [Traceability](docs/plan/MASTER_PLAN_TRACEABILITY.csv) · [Continuation checkpoint](docs/plan/CONTINUATION.md).
+The working plan covers 20 phases and 160 tasks. PRs link to 129 task IDs. The current LAB candidate is 17.01, visual identity: 106 local Kotlin assertions passed; CI pending. [PR #149](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/149). [Master plan](MASTER_PLAN.md) · [Execution matrix](docs/plan/EXECUTION_MATRIX.csv) · [Traceability](docs/plan/MASTER_PLAN_TRACEABILITY.csv) · [Continuation checkpoint](docs/plan/CONTINUATION.md).
 
 ## CI efficiency and cost control — Engineering plan addendum
 

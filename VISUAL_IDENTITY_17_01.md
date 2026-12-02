@@ -1,7 +1,7 @@
 # DRIVELINK — Visual identity 17.01
 Connect. Adapt. Resume.
 
-Status: offline implementation candidate; CI and review pending. No claim of device or vehicle rendering.
+Status: offline implementation candidate; independent local Kotlin/JVM checks passed; CI and review pending. No claim of device or vehicle rendering.
 
 ## Identity
 Original restrained, high-contrast charcoal/teal system, with a daylight variant. No copied Android Auto or OEM layouts, icons, or assets. The brand wordmark is DRIVELINK in uppercase system sans-serif. Use system Arabic fallback and scalable sp typography; no added font or runtime dependency. Proposed design choices are reviewable, not owner-approved.
@@ -19,3 +19,10 @@ Respect only the granted viewport: portrait, landscape, square, ultrawide, split
 
 ## Acceptance
 Kotlin JVM tests check both palettes against 4.5:1 text and 3:1 outline contrast, reference contrast, invalid RGB, RTL/LTR edges, selective icon mirroring, distinct localized status and design dimensions. CI required at the exact head. Actual Arabic shaping, clipping, font scale, accessibility, icon artwork and five-viewport rendering remain subsequent UI/field checks. No formal acceptance or field gate is advanced by this candidate.
+
+## Local evidence — 2026-12-02
+- Source blob matched GitHub: `bcc8dd782ad07ee6c42e3fe6117f11866e93a3fd` at `5614609dd48d2c80addb9ca5f44e1a4a009ba6a9`.
+- Kotlin 1.9.0 / JRE 21.0.12: compiled exact source with a standalone assertion harness, executed 106 assertions successfully. This is not the Android Gradle/JUnit suite.
+- Minimum text contrast: dark 8.4626431375, light 6.0177200347. On-accent: dark 9.1410980363, light 6.4181249526. Outline >= 3.0 on both surfaces. Checked ar, ar-JO, en, en-US; four invalid-RGB cases; icon and status matrices; dimensions.
+- GitHub Actions queries returned no runs for the observed head (push/pull_request) or synthetic merge. No CI pass or field acceptance is claimed.
+- Reproduce: `kotlinc android/app/src/main/java/com/drivelink/foundation/design/VisualIdentity.kt docs/plan/VisualIdentityLocalCheck.kt -include-runtime -d /tmp/drivelink-identity-check.jar && java -jar /tmp/drivelink-identity-check.jar`.
