@@ -1,0 +1,61 @@
+{
+  "status": "UNAPPROVED_PASSIVE_COVERAGE",
+  "scopes": {
+    "gap01": [
+      "org.jetbrains.kotlin:kotlin-build-tools-compat:2.4.21"
+    ],
+    "gap02": [
+      "org.jetbrains.kotlin:kotlin-build-tools-impl:2.4.0"
+    ],
+    "gap03": [
+      "com.android.tools.utp:android-device-provider-ddmlib:32.3.1"
+    ],
+    "gap04": [
+      "com.android.tools.utp:android-test-plugin-host-additional-test-output:32.3.1"
+    ],
+    "gap05": [
+      "com.android.tools.utp:android-test-plugin-host-apk-installer:32.3.1"
+    ],
+    "gap06": [
+      "com.android.tools.utp:android-test-plugin-host-coverage:32.3.1"
+    ],
+    "gap07": [
+      "com.android.tools.utp:android-test-plugin-host-device-info:32.3.1"
+    ],
+    "gap08": [
+      "com.android.tools.utp:android-test-plugin-host-emulator-control:32.3.1"
+    ],
+    "gap09": [
+      "com.android.tools.utp:android-test-plugin-host-logcat:32.3.1"
+    ],
+    "gap10": [
+      "com.android.tools.utp:android-test-plugin-result-listener-gradle:32.3.1"
+    ],
+    "gap11": [
+      "com.android.tools.utp:gradle-work-action:32.3.1"
+    ],
+    "gap12": [
+      "com.google.testing.platform:android-driver-instrumentation:0.0.9-alpha04"
+    ],
+    "gap13": [
+      "com.google.testing.platform:android-test-plugin:0.0.9-alpha04"
+    ],
+    "gap14": [
+      "com.google.testing.platform:core:0.0.9-alpha04"
+    ],
+    "gap15": [
+      "com.google.testing.platform:launcher:0.0.9-alpha04"
+    ]
+  },
+  "constraints": [
+    "com.google.guava:guava:33.7.2-jre",
+    "org.apache.commons:commons-lang3:3.18.0",
+    "org.bitbucket.b_c:jose4j:0.9.6",
+    "org.bouncycastle:bcpkix-jdk18on:1.85",
+    "org.bouncycastle:bcprov-jdk18on:1.85",
+    "org.bouncycastle:bcutil-jdk18on:1.85",
+    "org.jdom:jdom2:2.0.6.1",
+    "org.apache.httpcomponents:httpclient:4.5.14",
+    "org.apache.httpcomponents:httpmime:4.5.14"
+  ]
+}

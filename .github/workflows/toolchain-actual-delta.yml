@@ -1,0 +1,70 @@
+name: Actual Android dependency delta
+on:
+  push:
+    branches: [review/18-02-toolchain-candidate]
+    paths: ['feasibility/toolchain-actual-delta/**', '.github/workflows/toolchain-actual-delta.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  delta:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -W error -m unittest discover -s feasibility/toolchain-actual-delta -p 'test_compare_delta.py' -v
+      - name: Retrieve pinned actual gap and prior comparison evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/artifacts/15652037102/zip > "$RUNNER_TEMP/gaps.zip"
+          gh api repos/${{ github.repository }}/actions/artifacts/15651641897/zip > "$RUNNER_TEMP/previous.zip"
+      - name: Observe the fifteen missing roots without applying candidate plugins
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/actual-delta.XXXXXXXX")
+          export GRADLE_USER_HOME="$work/gradle-home"
+          echo "DELTA_CACHE=$GRADLE_USER_HOME/caches/modules-2/files-2.1" >> "$GITHUB_ENV"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.5.0-bin.zip -o "$work/gradle.zip"
+          echo "553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746  $work/gradle.zip" | sha256sum -c -
+          unzip -q "$work/gradle.zip" -d "$work"
+          mkdir "$work/project"
+          cp feasibility/toolchain-actual-delta/coverage.build.gradle "$work/project/build.gradle"
+          cp feasibility/toolchain-actual-delta/coverage.json "$work/project/coverage.json"
+          printf "rootProject.name = 'actual-delta'\n" > "$work/project/settings.gradle"
+          rc=0
+          "$work/gradle-9.5.0/bin/gradle" -p "$work/project" --no-daemon --no-build-cache --no-configuration-cache --write-verification-metadata sha256 observeCoverage 2>&1 | tee "$RUNNER_TEMP/delta.log" || rc=$?
+          for f in coverage-observation.json gradle/verification-metadata.xml; do
+            if test -f "$work/project/$f"; then cp "$work/project/$f" "$RUNNER_TEMP/$(basename "$f")"; fi
+          done
+          exit "$rc"
+      - name: Compare delta against unchanged baseline and prior reviewed set; scan advisories
+        run: python3 -W error feasibility/toolchain-actual-delta/compare_delta.py feasibility/toolchain-actual-delta/coverage.json "$RUNNER_TEMP/coverage-observation.json" "$RUNNER_TEMP/verification-metadata.xml" "$RUNNER_TEMP/gaps.zip" "$RUNNER_TEMP/previous.zip" android/gradle/verification-metadata.xml "$RUNNER_TEMP/delta-comparison.json"
+      - name: Prepare only exact verified delta artifacts
+        run: python3 -W error feasibility/toolchain-coverage/materialize_coverage.py "$RUNNER_TEMP/verification-metadata.xml" "$RUNNER_TEMP/delta-comparison.json" "$DELTA_CACHE" "$RUNNER_TEMP/delta-maven" "$RUNNER_TEMP/delta-manifest.json"
+      - name: Preserve raw delta repository
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: actual-verified-delta-not-approved
+          path: |
+            ${{ runner.temp }}/delta-maven/
+            ${{ runner.temp }}/delta-manifest.json
+            ${{ runner.temp }}/verification-metadata.xml
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: actual-delta-evidence-not-approved
+          path: |
+            ${{ runner.temp }}/delta.log
+            ${{ runner.temp }}/coverage-observation.json
+            ${{ runner.temp }}/verification-metadata.xml
+            ${{ runner.temp }}/delta-comparison.json
+          if-no-files-found: warn
+          retention-days: 14
