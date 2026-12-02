@@ -1,0 +1,399 @@
+# DRIVELINK — Engineering Master Plan V3.0
+## المرجع التشغيلي الموحد — 2026-12-02
+
+**Connect. Adapt. Resume.** Target V1.0. **Status: consolidated working reference, not an authenticated verbatim archive.** تم تجميع 20 مرحلة و160 مهمة؛ 139 عنواناً من مقتطفات مسجلة، و21 عنواناً تنفيذياً من طلبات الدمج عند غياب النص الأصلي. التفاصيل ومعايير قبول المهام المضافة إرشادات تشغيلية جديدة. الأقسام الـ37 أدناه تنظيم جديد لا ادعاء باستعادة الصياغة الأصلية. لا يغير هذا الملف اعتماد المهام أو أوزاناً مجهولة أو البوابات الأصلية. [مصادر الاسترجاع](docs/plan/RECOVERY_SOURCES.md).
+
+## فهرس المراحل
+
+| المرحلة | الاسم | الوزن المستعاد | المهام |
+|---|---|---:|---:|
+| 01 | تحليل المستودعات | 5% | 8 |
+| 02 | إثبات الجدوى | 7% | 8 |
+| 03 | التصميم وتأسيس المشروع | 4% | 8 |
+| 04 | محرك USB | 7% | 8 |
+| 05 | تطوير محرك البروتوكول | غير مستعاد | 8 |
+| 06 | التعرف التلقائي على الشاشات | غير مستعاد | 8 |
+| 07 | تحليل إمكانيات الهاتف والشاشة | 5% | 8 |
+| 08 | تطوير محرك الضبط التلقائي | 6% | 8 |
+| 09 | قاعدة بيانات توافق الشاشات | 4% | 8 |
+| 10 | محرك العرض والشاشة الكاملة | 8% | 8 |
+| 11 | محرك الفيديو واللمس | 5% | 8 |
+| 12 | التحسين الديناميكي | 5% | 8 |
+| 13 | محرك الصوت والميكروفون | 4% | 8 |
+| 14 | دمج التطبيقات الخمسة | 5% | 8 |
+| 15 | استعادة الجلسات | 5% | 8 |
+| 16 | محرك الإعدادات الحقيقية | 4% | 8 |
+| 17 | التصميم وتجربة الاستخدام | 4% | 8 |
+| 18 | الأمان وتحسين الموارد | 3% | 8 |
+| 19 | اختبارات التوافق والاعتمادية | 4% | 8 |
+| 20 | التحقق النهائي والإصدار | 2% | 8 |
+
+**نقطة المتابعة:** 15.02 بعد مراجعة هذا الرفع؛ 15.01 اجتاز CI عند b3559f9513fffde0c1533327984353f95f3b7bad. الاعتماد الرسمي 8/160 (5%)؛ 113 مهمة مرتبطة بطلبات تنفيذ؛ 1550 تحققاً مختبرياً مختلفاً؛ 0/7 بوابات ميدانية. لا مساواة بين هذه المؤشرات.
+
+## 01. تعريف المشروع
+
+DRIVELINK — Connect. Adapt. Resume. الإصدار المستهدف V1.0. تطبيق هاتف Android مستقل للعرض والتفاعل مع شاشة السيارة الأصلية عبر USB فقط. هذه وثيقة تشغيلية مجمعة من V3.0 وليست نسخاً حرفياً للأقسام الـ37 الأصلية.
+
+## 02. هدف المنتج ونطاقه
+
+الاتصال التلقائي السريع، إعادة الاتصال، ضبط الشاشة آلياً، إعدادات حقيقية، واستعادة الوظائف المدعومة. الهدف الأول Honda e:NS1 2023، شاشة أصلية طولية 15.1 بوصة مقسمة، دون استبدال الشاشة أو تعطيل وظائف OEM. تطوير التابلت مستبعد.
+
+## 03. القيود غير القابلة للتجاوز
+
+USB فقط؛ لا Android Auto، لا Wi-Fi Debugging، لا root، لا خادم خارجي مضاف، لا عتاد إضافي، لا تغيير firmware أو تجاوز تفويض OEM. التطبيقات الخارجية تعمل ضمن خدماتها المعتادة عند الحاجة؛ لا تبعية لخادم DRIVELINK. لا ادعاء وصول خاص أو استضافة تطبيقات غير مدعومة.
+
+## 04. ترتيب الأولويات
+
+السلامة > التوافق > الاستقرار > صحة العرض واللمس > الاستجابة > جودة العرض > استهلاك الموارد. التعارض يحسم لصالح الأولوية الأعلى. لا فيديو تفاعلي عند الحركة أو حالة مجهولة، ولا تجاوز قيود النظام أو DRM.
+
+## 05. التطبيقات الخمسة
+
+Phone، WhatsApp، YouTube، Google Maps، Google Assistant فقط على واجهة السيارة. اعرض المتاح فعلياً؛ لا استنتاج القدرة من التثبيت. لا إرسال/اتصال تلقائي أو تسجيل/قراءة محتوى دون موافقة وصلاحية. لا ضمان embedding أو استعادة تطبيقات غير متعاونة.
+
+## 06. المراجع والتراخيص
+
+استخدم HeadSwap وmyproject ومراجع CarLife وغيرها كمصادر دراسة مثبتة بالـ SHA؛ [sources](references/sources.json)، [license audit](LICENSE_AUDIT.md). لا استيراد قبل قرار رخصة ومراجعة الحقوق؛ GPL لا يزول بإعادة صياغة التعبير؛ مصدر بلا رخصة ليس إذناً. القرار النهائي للمالك، ولا فرض ترخيص جديد هنا.
+
+## 07. البنية الهندسية
+
+USB Engine → Protocol Engine → Screen Discovery → Capability Analyzer → Smart Auto Configuration → Adaptive Display / Video / Input / Audio → Five Apps → Session Recovery. Verified Settings وSmart Screen Profiles محليان، Dynamic Optimization وDiagnostics يعتمدان على الأدلة. مالك جلسة واحد وعقود وحدات منفصلة، UI لا يملك الموارد.
+
+## 08. حالات الجلسة والموارد
+
+generation/revision/request/epoch، ترتيب monotonic، إلغاء أحداث قديمة، bounded queues/retries/timeouts، close حتمي، إبطال كامل عند detach أو revoke. لا تخزين live grants أو permissions أو handles؛ إعادة اكتشاف وتفويض جديد بعد تغير النطاق.
+
+## 09. اكتشاف الشاشة والتوافق
+
+تمييز physical panel عن negotiated canvas وvisible viewport وtouch domain. دعم portrait/landscape/square/ultrawide/split، النسب 4:3، 5:4، 16:9، 16:10، 18:9، 19.5:9، 20:9، 21:9، 32:9 والطولية ضمن الإمكانيات. الملف المحلي غير الشخصي يحتفظ بالمصدر والعمر والإصدار؛ unknown ليس دعماً.
+
+## 10. ضبط العرض والإعدادات الحقيقية
+
+تقاطع قدرات الهاتف والمستقبل؛ المرشح لا يصبح مطبقاً دون إقرار وتجربة، ولا مقاساً دون قياس. Requested/Supported/Applied/Measured منفصلة مع وحدات ووقت ومصدر، auto/manual/safe، إخفاء الخيارات غير المدعومة. fallback مثبت فقط؛ لا وعود بالشاشة الكاملة.
+
+## 11. الصوت والفيديو واللمس والسلامة
+
+MediaCodec/MediaProjection وpublic APIs حيث مصرح. لا تجاوز FLAG_SECURE/DRM؛ لا inject privileged input. ربط اللمس بالحدود والإطار والجيل. الحفاظ على أولوية OEM والقوائم المؤقتة فقط إن ثبت الدعم، وإلغاء الوسائط عند فقد التفويض. أولوية CALL ثم NAVIGATION ثم ASSISTANT ثم MEDIA.
+
+## 12. الاستعادة والخصوصية
+
+فصل قصير/طويل، إغلاق app، kill، reboot للهاتف/المستقبل، شاشة أو إعدادات مختلفة، low memory. استعادة advisory لآخر تطبيق ومحتوى/وجهة عند الدعم وموافقة حديثة؛ لا إعادة إرسال رسائل أو إعادة اتصال تلقائي. تخزين محلي محدود ومنقح، TTL ومسح عند سحب الصلاحيات، لا بيانات حساسة في logs.
+
+## 13. الأداء والمقاييس
+
+FPS لكل مرحلة، dropped frames، latency، USB throughput/stability، CPU/RSS/thermal/power، encoder، buffer fill، A/V sync وreconnect. وحدات ومصدر وفترة ونسخة عتاد، missing مقابل zero. القياس الحقيقي على حمل مماثل فقط؛ لا أرقام سرعة أو توافق مختلقة.
+
+## 14. نظام العمل والجودة
+
+نفّذ المهام بالترتيب وراجع المدخلات والمخاطر، أعد استخدام الموجود بعد التحقق، اكتب اختباراً سلبياً وإيجابياً وحدودياً، ثبت SHA وسجل CI والدليل، اعرض التقرير والمهمة التالية واطلب موافقة المالك قبل الانتقال. لا shortcuts أو علامة اعتماد بغياب دليل. سجل المطلوب والمنجز والمفقود. لا تعديل لفرع main أو دمج أو release دون قرار واضح.
+
+## 15. مسارا التنفيذ وقرار المالك
+
+قرار المالك 2026-12-02: إكمال الخطة 01–20 والنماذج/عقود LAB أولاً ثم التنفيذ الواقعي. في المهام الواقعية المحضة مثل 10.08 و19 و20، يعد deliverable المختبري خطة اختبار وأداة/حزمة تحقق لا نتيجة اختبار أو release. بعد إغلاق الخطة يعود التنفيذ إلى D02-01 ثم بقية البوابات بالترتيب. شرط التوقف الأصلي يحكم تنفيذ ROAD؛ السماح بتجهيز LAB ليس إلغاء له. لا نشر ROAD أو ادعاء منتج جاهز.
+
+## 16. بوابات القبول الميداني
+
+D02-01 اكتشاف USB والإذن وفتح/إغلاق descriptor؛ D02-02 استقلال runtime؛ D02-03 handshake CarLife مصرح مستقل؛ D02-04 geometry/touch؛ D02-05 grant؛ D02-06 OEM؛ D02-07 تطبيقات. جميعها NOT RUN عند هذا checkpoint. راجع [التشخيص](PHASE_01_DIAGNOSTIC_REPORT.md) و[حالة المشروع](PROJECT_STATUS.md). توقف عند غموض الجهاز أو تعطل OEM أو عدم دعم أو فقد الإذن، ولا تجاوز شروط السلامة.
+
+## 17. المرجعية والتتبع والتكاليف
+
+هذه الوثيقة 37 قسماً تنظيمياً جديداً: 17 قسماً عاماً + 20 مرحلة، 160 مهمة. العناوين المأخوذة من مقتطفات ليست إثباتاً حرفياً لكل الرسالة الأصلية؛ 21 عنواناً من PR فقط. لا اختلاق وزن 05/06؛ المجموع الموثق 87% والباقي 13% غير موزع حتى الاسترجاع. [CSV التتبع](docs/plan/MASTER_PLAN_TRACEABILITY.csv)، [تفاصيل المهام](docs/plan/EXECUTION_MATRIX.csv)، [المصادر](docs/plan/RECOVERY_SOURCES.md)، [دليل المتابعة](docs/plan/CONTINUATION.md). CI-01–10 ملحق منفصل لا يغير 160 مهمة؛ تجميع تعديل منطقي، cache/paths/concurrency بعد إثبات، لا إلغاء تحقق لازم ولا موارد مدفوعة بلا إذن.
+
+## 18. المرحلة 01 — تحليل المستودعات
+
+**الوزن:** 5%؛ **معيار قبول المرحلة (معيار تشغيلي مضاف):** تقرير تدقيق مرجعي وتراخيص ومخاطر موثق؛ اعتماد نطاق التدقيق فقط.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 01.01 | تحديد المستودعات الأصلية وتثبيت الإصدارات المرجعية | تثبيت المستودعات والـ SHA وعلاقات forks والأصول؛ حصر الملفات المرجعية | إعادة جلب الـ SHA ومقارنة قائمة الأصول دون خلط الفروع أو عدّ forks كمشاريع مستقلة | مستعاد؛ APPROVED_PHASE_01; [PR #1](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/1) |
+| 01.02 | دراسة التراخيص وحقوق إعادة الاستخدام | مصفوفة حقوق كل مكون وملف وإصدار؛ قرار مستقل مقابل GPL | إثبات رخصة وحقوق كل استيراد؛ منع المجهول وGPL حتى قرار المالك | مستعاد؛ APPROVED_PHASE_01; [PR #2](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/2) |
+| 01.03 | تحليل الهيكل البرمجي كاملاً | رسم المكونات وتدفق الأحداث والموارد ومنافذ الاعتماد | ربط كل استنتاج بمسار وسطر وSHA؛ فصل الملاحظة عن الافتراض | مستعاد؛ APPROVED_PHASE_01; [PR #3](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/3) |
+| 01.04 | حصر الاعتماديات وتحليلها | جرد الإصدارات والاعتماديات والملفات الثنائية والمخاطر | جرد قابل لإعادة الإنتاج؛ تمييز الجرد الثابت عن SBOM محلول | مستعاد؛ APPROVED_PHASE_01; [PR #4](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/4) |
+| 01.05 | تحليل محرك USB والاتصال | تحليل AOA/host/permission/streams وإعادة الاتصال | تحديد المسارات الفعلية والمفوضة وقيود المنصة مع أدلة | مستعاد؛ APPROVED_PHASE_01; [PR #5](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/5) |
+| 01.06 | تحليل محركات العرض والفيديو والصوت واللمس | رصد مسارات الترميز والصوت واللمس والعرض | بيان كل قدرة ومصدرها وحدودها ومخاطرها دون ادعاء اختبار | مستعاد؛ APPROVED_PHASE_01; [PR #6](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/6) |
+| 01.07 | تحليل الإعدادات وتحديد الفعال وغير الفعال منها | تتبع القيمة من واجهة الإعداد إلى المحرك والقياس | تصنيف فعلي/شكلي/غير معروف مع رابط مصدر لكل إعداد | مستعاد؛ APPROVED_PHASE_01; [PR #7](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/7) |
+| 01.08 | إعداد تقرير تشخيص شامل ونقاط التحسين | تجميع تقرير المخاطر وخطة بوابات الجدوى | مطابقة 8 مهام ومصادر مثبتة واعتماد تدقيق مستقل فقط | مستعاد؛ APPROVED_PHASE_01; [PR #8](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/8) |
+
+## 19. المرحلة 02 — إثبات الجدوى
+
+**الوزن:** 7%؛ **معيار قبول المرحلة (معيار تشغيلي مضاف):** إثبات اتصال مستقل مرخص على الهاتف والسيارة وتحديد القيود لكل تطبيق؛ D02-01–07.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 02.01 | تحديد آلية USB الفعلية | مسبار UsbManager لعرض الملحقات وطلب إذن وفتح/إغلاق descriptor دون رسائل بروتوكول | D02-01: اتصال على سيارة متوقفة، deny/grant/detach/reconnect، سجل منقح؛ لا ادعاء جلسة | مستعاد؛ LAB_ONLY_FIELD_GATE_OPEN; [PR #9](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/9) |
+| 02.02 | اختبار الاتصال دون Wi‑Fi Debugging | تشغيل المسبار بلا wireless debugging أو Wi‑Fi fallback أو خادم؛ فحص تبعيات runtime | D02-02: بناء/تثبيت مستقل وفحص اتصال وسجل يثبت عدم اعتماد المسار على ADB | مستعاد؛ LAB_ONLY_FIELD_GATE_OPEN; [PR #10](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/10) |
+| 02.03 | إثبات عدم الاعتماد على Android Auto | تحديد handshake موثق ومسموح لبروتوكول CarLife دون AA أو root | D02-03: رد حقيقي من المستقبل وقناة مستقلة؛ عدم إرسال DLS1 الاختباري؛ توقف إن لم يُثبت | مستعاد؛ LAB_ONLY_FIELD_GATE_OPEN; [PR #11](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/11) |
+| 02.04 | Offline viewport and touch geometry model | تحديد الدقة والاتجاه والمناطق المسموحة ومجال اللمس | D02-04: مقارنة إعلان المستقبل والإطار المرمز والمظهر واللمس بقياس فعلي | عنوان تنفيذ PR؛ LAB_ONLY_FIELD_GATE_OPEN; [PR #12](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/12) |
+| 02.05 | Cooperative display negotiation model | نمذجة التفاوض؛ طلب مساحة مسموحة واستقبال رفض/قبول | D02-05: قبول حقيقي محدود؛ العودة للمساحة المشتركة عند الرفض | عنوان تنفيذ PR؛ LAB_ONLY_FIELD_GATE_OPEN; [PR #13](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/13) |
+| 02.06 | OEM coexistence coordinator | حفظ أولوية OEM وعودة العرض المصرح بعد المقاطعة | D02-06: قوائم السيارة تعمل ولا يبقى تصريح أو لمس قديم | عنوان تنفيذ PR؛ LAB_ONLY_FIELD_GATE_OPEN; [PR #14](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/14) |
+| 02.07 | Five-app feasibility policy | اختبار كل تطبيق وصلاحياته وقيود النظام مستقلًا | D02-07: مصفوفة مدعوم/غير مدعوم لكل وظيفة؛ لا واجهة وهمية | عنوان تنفيذ PR؛ LAB_ONLY_FIELD_GATE_OPEN; [PR #15](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/15) |
+| 02.08 | Consolidated feasibility gate | مراجعة نتائج F01–F08 والمخاطر الحرجة وقرار go/no-go | لا اعتماد مرحلة دون أدلة الهاتف والسيارة؛ تعذر الاتصال يوقف التنفيذ الميداني | عنوان تنفيذ PR؛ LAB_ONLY_FIELD_GATE_OPEN; [PR #16](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/16) |
+
+## 20. المرحلة 03 — التصميم وتأسيس المشروع
+
+**الوزن:** 4%؛ **معيار قبول المرحلة (معيار تشغيلي مضاف):** بنية قابلة للبناء وعقود واختبارات مع فصل LAB/ROAD.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 03.01 | Modular architecture contract | تقسيم الوحدات وفصل transport/protocol/media/policy/ui/storage | اختبار حدود الاعتماد وعدم دورات الاستيراد أو وصول UI للمقبض مباشرة | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #17](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/17) |
+| 03.02 | Core interfaces and event contracts | تعريف عقود typed events وerrors وcapability/evidence | اختبار الأنواع والحقول غير الصحيحة والتوافق بين الإصدارات | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #18](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/18) |
+| 03.03 | Central state reference | آلة حالات واحدة وgeneration/revision لكل اتصال | اختبار الانتقالات المسموحة ورفض القديم والحالات المستحيلة | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #19](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/19) |
+| 03.04 | Central event dispatcher | مالك متسلسل للأحداث وطوابير محدودة | اختبار ترتيب أحداث وoverflow وإلغاء callback قديم | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #20](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/20) |
+| 03.05 | Central error and recovery reference | أخطاء مصنفة وretry bounded وإيقاف عند فقد إذن | اختبار الجدول الزمني والحدود واستحالة إعادة فتح غير مصرح | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #21](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/21) |
+| 03.06 | Android project foundation | تأسيس Kotlin/Gradle مع LAB وROAD معزولَين | بناء APK تشخيصي وفحص manifest/signature؛ ROAD معطل قبل البوابات | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #22](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/22) |
+| 03.07 | Android quality infrastructure | تثبيت الأدوات والتبعيات والـ checksums وCI | بناء بارد صارم واختبار سلبي لتلاعب checksum وlint/tests | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #23](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/23) |
+| 03.08 | Provisional architecture validation | دمج عقود الوحدات وفحص التصميم قبل runtime | اختبار انحدار وواجهات وعزل؛ اعتماد التصميم منفصل عن السيارة | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #24](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/24) |
+
+## 21. المرحلة 04 — محرك USB
+
+**الوزن:** 7%؛ **معيار قبول المرحلة (معيار تشغيلي مضاف):** اكتشاف وأذونات وفتح وإغلاق وإعادة اتصال USB حقيقية دون قنوات بديلة.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 04.01 | USB engine architecture | تصميم ملكية USB single owner ومحددات الواجهة والنقل | اختبار حالة اتصال وفصل وفتح واحد؛ لا احتكار لمنافذ OEM | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #25](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/25) |
+| 04.02 | USB discovery model | اكتشاف UsbAccessory/UsbDevice حسب وضع الهاتف ودعم القناة | اختبار صفر/واحد/متعدد وتغير الجهاز؛ قائمة فعلية بعد D02-01 | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #26](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/26) |
+| 04.03 | USB permission policy | طلب إذن النظام ومطابقة callback للجيل الحالي | رفض denial/revoke/replay ومنع فتح قبل الإذن | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #27](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/27) |
+| 04.04 | Bounded USB transport model | نقل bounded read/write مع timeouts وbackpressure وإغلاق آمن | اختبار تجزئة/امتلاء/stall وقراءة/كتابة فعلية عند توفر القناة | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #28](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/28) |
+| 04.05 | Unified USB controller | ربط الاكتشاف والإذن والنقل بدورة حياة واحدة | اختبار detach أثناء open/permission وحظر callbacks القديمة | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #29](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/29) |
+| 04.06 | Bounded USB retry policy | إعادة المحاولة لأسباب قابلة للاسترداد بحدود وتأخير | رفض إعادة إذن تلقائية وloop غير محدود؛ قياس reconnect الحقيقي | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #30](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/30) |
+| 04.07 | LAB USB optimization | تقليل النسخ والذاكرة والعمليات غير اللازمة | مقارنة throughput وCPU وRSS على حمل مماثل؛ LAB لا يساوي قياس USB | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #31](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/31) |
+| 04.08 | Provisional USB quality gate | اختبار تراكمي للأخطاء والتشغيل المتكرر | مصفوفة واقعية وعدادات المقابض؛ لا تسرب ولا اتصال وهمي | عنوان تنفيذ PR؛ PROVISIONAL_LAB; [PR #32](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/32) |
+
+## 22. المرحلة 05 — تطوير محرك البروتوكول
+
+**الوزن:** غير مستعاد؛ **معيار قبول المرحلة (مقتطف مستعاد):** جلسات مستقرة ومعالجة صحيحة وآمنة للرسائل.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 05.01 | توثيق الرسائل والحقول المدعومة | قاموس رسائل وحقول من مرجع قانوني مع فصل بروتوكول fixture | أصل لكل حقل معروف؛ أي غير معروف يظل مجهولاً ولا يُرسل للسيارة | مستعاد؛ PROVISIONAL_LAB; [PR #36](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/36) |
+| 05.02 | تطوير ترميز الرسائل | ترميز بحدود endian/length/type/version | golden vectors وفحص حدود overflow؛ لا توافق حقيقي قبل قياس wire | مستعاد؛ PROVISIONAL_LAB; [PR #37](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/37) |
+| 05.03 | تطوير فك ترميز الرسائل | فك ترميز incremental مع معالجة fragmentation | اختبار round-trip وtruncation/coalescing وبيانات تالفة | مستعاد؛ PROVISIONAL_LAB; [PR #38](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/38) |
+| 05.04 | تطوير التفاوض على الاتصال | تفاوض إصدار/قناة/حالة ضمن جلسة مصرح بها | رفض timeout/version mismatch/duplicate وhandshake حقيقي عند D02-03 | مستعاد؛ PROVISIONAL_LAB; [PR #39](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/39) |
+| 05.05 | تطوير اكتشاف الإمكانيات المعلنة | تحليل القدرات المعلنة وعدم مساواة الإعلان بالدعم الفعلي | اختبار absent/conflict/unknown ومطابقة مصدر الدليل | مستعاد؛ PROVISIONAL_LAB; [PR #40](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/40) |
+| 05.06 | تطوير إدارة القنوات والجلسات | تخصيص قنوات التحكم والوسائط مع generation | اختبار ترتيب وإغلاق وعدم اختلاط قنوات أو جلسات | مستعاد؛ PROVISIONAL_LAB; [PR #41](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/41) |
+| 05.07 | تطوير معالجة البيانات غير الصحيحة | رفض طول أو نوع أو حالة غير صحيحة دون تخصيص غير محدود | fuzz bounded ومجموعة malformed input مع release آمن | مستعاد؛ PROVISIONAL_LAB; [PR #42](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/42) |
+| 05.08 | اختبار البروتوكول والأخطاء والحالات الحدية | دمج codec/parser/session/error ضمن harness | اختبارات متكررة وwire capture مصرح في المرحلة الواقعية | مستعاد؛ PROVISIONAL_LAB; [PR #43](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/43) |
+
+## 23. المرحلة 06 — التعرف التلقائي على الشاشات
+
+**الوزن:** غير مستعاد؛ **معيار قبول المرحلة (مقتطف مستعاد):** اكتشاف جميع الخصائص المتاحة دون معلومات مختلقة.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 06.01 | تطوير اكتشاف معرفات الشاشة | معرف توافق opaque دون serial أو VIN | اختبار collisions وتغير الهوية؛ عدم استنتاج نوع اللوحة من الأبعاد | مستعاد؛ PROVISIONAL_LAB; [PR #44](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/44) |
+| 06.02 | تطوير تحليل معلومات USB | استخراج descriptors وmode وأصل كل معلومة | رفض القيم غير الصالحة ومقارنة نتائج UsbManager الفعلية | مستعاد؛ PROVISIONAL_LAB; [PR #45](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/45) |
+| 06.03 | تطوير تحليل معلومات البروتوكول | ربط بيانات التفاوض بالجيل والطلب الحالي | اختبار غياب وتعارض وقدم البيانات مع trace قابل للمراجعة | مستعاد؛ PROVISIONAL_LAB; [PR #46](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/46) |
+| 06.04 | تطوير اكتشاف الدقة والاتجاه ونسبة الأبعاد | تحليل أبعاد واتجاه ونسبة العرض | اختبار portrait/landscape/square/ultrawide دون افتراض الدقة الفيزيائية | مستعاد؛ PROVISIONAL_LAB; [PR #47](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/47) |
+| 06.05 | تطوير اكتشاف مساحة العرض | فصل panel/canvas/viewport/reserved areas | حدود صحيحة وعدم دخول OEM؛ مقارنة القياس البصري الفعلي | مستعاد؛ PROVISIONAL_LAB; [PR #48](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/48) |
+| 06.06 | تطوير اكتشاف إمكانيات الفيديو والصوت واللمس | فصل video/audio/touch capabilities واتجاهات الصوت | اختبار المفقود والمتعارض وتحقق كل modality مستقل | مستعاد؛ PROVISIONAL_LAB; [PR #49](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/49) |
+| 06.07 | تصنيف المعلومات المعلنة والمقاسة والمستنتجة والمجهولة | تصنيف Declared/Measured/Inferred/Unknown مع الوحدة والأصل | لا ترقية inference إلى measured؛ اختبارات تناقض ودليل قديم | مستعاد؛ PROVISIONAL_LAB; [PR #50](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/50) |
+| 06.08 | اختبار محرك اكتشاف الشاشات | مصفوفة شاشة معروفة وجديدة ومتناقضة | سلوك آمن unknown وreconnect وإعادة اكتشاف | مستعاد؛ PROVISIONAL_LAB; [PR #51](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/51) |
+
+## 24. المرحلة 07 — تحليل إمكانيات الهاتف والشاشة
+
+**الوزن:** 5%؛ **معيار قبول المرحلة (مقتطف مستعاد):** وجود نموذج إمكانيات موثوق وقابل للتحقق.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 07.01 | تحليل إمكانيات الهاتف | جرد MediaCodec وموارد الهاتف المتاحة ضمن إصدار Android | اختبار حدود الذاكرة والحرارة ومعلومات مفقودة؛ تسجيل جهاز حقيقي لاحقاً | مستعاد؛ PROVISIONAL_LAB; [PR #54](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/54) |
+| 07.02 | فحص ترميزات الفيديو | ترميزات وprofiles/levels وsoftware/hardware المعلنة | تقاطع exact modes واختبار تشغيل encoder قبل اعتماد الأداء | مستعاد؛ PROVISIONAL_LAB; [PR #55](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/55) |
+| 07.03 | فحص الدقات المدعومة | تحليل الأبعاد والمحاذاة والحدود القصوى | استبعاد غير المدعوم واختبار دقات فعلية مختلفة | مستعاد؛ PROVISIONAL_LAB; [PR #60](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/60) |
+| 07.04 | فحص معدلات الإطارات | تحليل frame rate ومعدل بكسلات | فصل fps المطلوب عن encoder/display fps المقاس | مستعاد؛ PROVISIONAL_LAB; [PR #61](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/61) |
+| 07.05 | قياس سرعة نقل البيانات | نموذج bytes/interval/throughput بقنوات واتجاهات محددة | قياس حقيقي بساعة monotonic؛ لا تحويل معدل النقل إلى سعة مؤكدة | مستعاد؛ PROVISIONAL_LAB; [PR #62](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/62) |
+| 07.06 | فحص إمكانيات الصوت واللمس | تحليل اتجاهات PCM ومجالات اللمس | تقاطع exact mode وmapping صالح؛ رفض غياب audio/touch مستقل | مستعاد؛ PROVISIONAL_LAB; [PR #63](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/63) |
+| 07.07 | حساب الإمكانيات المشتركة | تقاطع قدرات الهاتف والمستقبل مع القيود | اختبار عدم اختراع ملف مشترك أو الخلط بين modalities | مستعاد؛ PROVISIONAL_LAB; [PR #64](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/64) |
+| 07.08 | اختبار اختلاف العتاد والإمكانيات | مصفوفة قدرات مختلفة وفشل كل طبقة | إثبات fallback وunknown ودليل متجدد عند تغيير الهاتف | مستعاد؛ PROVISIONAL_LAB; [PR #65](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/65) |
+
+## 25. المرحلة 08 — تطوير محرك الضبط التلقائي
+
+**الوزن:** 6%؛ **معيار قبول المرحلة (مقتطف مستعاد):** اختيار إعداد مستقر ومناسب تلقائياً بناءً على الإمكانيات والقياسات.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 08.01 | تطوير توليد الإعدادات المرشحة | توليد مرشحين من intersection فقط | مجموعة محدودة، deterministic، لا مرشح خارج الإعلان | مستعاد؛ PROVISIONAL_LAB; [PR #67](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/67) |
+| 08.02 | تطوير استبعاد الإعدادات غير المدعومة | فلترة الموارد والسلامة وحدود المستقبل | رفض low-memory/thermal/unsupported/no consent | مستعاد؛ PROVISIONAL_LAB; [PR #68](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/68) |
+| 08.03 | تطوير اختيار أفضل دقة | اختيار الدقة وفق تغطية المحتوى والكمون والموارد | ترتيب ثابت ورفض مرشح غير قابل للتطبيق؛ قياس حقيقي لاحقاً | مستعاد؛ PROVISIONAL_LAB; [PR #69](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/69) |
+| 08.04 | تطوير اختيار DPI والتحجيم ونسبة الأبعاد | حساب DPI/scale/aspect/rotation دون تشويه أو تجاوز viewport | اختبار نسب مختلفة وreserved regions ومطابقة touch | مستعاد؛ PROVISIONAL_LAB; [PR #70](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/70) |
+| 08.05 | تطوير اختيار FPS ومعدل البت | اختيار FPS/bitrate تحت حدود معلنة وقياس | عدم تجاوز مشتركات الدعم؛ لا ادعاء تطبيق قبل ack وقياس | مستعاد؛ PROVISIONAL_LAB; [PR #71](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/71) |
+| 08.06 | تطوير اختيار الترميز المناسب | اختيار الترميز من الملفات المشتركة والأجهزة المتاحة | اختبار عدم وجود تقاطع ورفض fallback غير مدعوم | مستعاد؛ PROVISIONAL_LAB; [PR #72](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/72) |
+| 08.07 | تطوير التحقق من الإعدادات والرجوع الآمن | trial محدد الجيل والمرشح؛ رجوع إلى مثبت سابق | رفض stale/failed trial وعودة آمنة؛ اختبار التطبيق الواقعي | مستعاد؛ PROVISIONAL_LAB; [PR #73](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/73) |
+| 08.08 | اختبار محرك الاختيار التلقائي | اختبارات selection/fallback/recovery متعددة العتاد | لا نجاح إذا كانت القيم applied/measured مجهولة في ROAD | مستعاد؛ PROVISIONAL_LAB; [PR #74](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/74) |
+
+## 26. المرحلة 09 — قاعدة بيانات توافق الشاشات
+
+**الوزن:** 4%؛ **معيار قبول المرحلة (مقتطف مستعاد):** حفظ واستعادة ملفات توافق صحيحة محلياً.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 09.01 | تصميم ملفات تعريف الشاشات | تعريف schema محلي محدود لإعدادات وإمكانات الشاشة | إصدار schema وvalidation round-trip وحقول مجهولة مرفوضة | مستعاد؛ PROVISIONAL_LAB; [PR #76](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/76) |
+| 09.02 | تحديد معرفات التوافق | معرف توافق غير شخصي ومدخلات معلنة | اختبار تغير firmware/هوية غير مؤكدة ومنع خلط الملفات | مستعاد؛ PROVISIONAL_LAB; [PR #77](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/77) |
+| 09.03 | تطوير حفظ الإمكانيات المكتشفة | حفظ الأدلة المحلية ومصدرها ووقت الصلاحية | لا حفظ grants أو raw identifiers؛ تحقق القراءة والكتابة | مستعاد؛ PROVISIONAL_LAB; [PR #78](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/78) |
+| 09.04 | تطوير حفظ أفضل ضبط مثبت | حفظ آخر ضبط مثبت لا مجرد requested | ربط plan وtrial والجيل؛ عدم تطبيق آلي دون اكتشاف جديد | مستعاد؛ PROVISIONAL_LAB; [PR #79](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/79) |
+| 09.05 | تطوير اكتشاف تغير نظام الشاشة | اكتشاف تغير نسخة النظام أو الإعلان أو geometry | إبطال الملف القديم عند اختلاف جوهري وإعادة تقييم | مستعاد؛ PROVISIONAL_LAB; [PR #80](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/80) |
+| 09.06 | تطوير إدارة إصدارات ملفات التعريف | إدارة إصدارات وترحيل schema موثق | اختبار forward/unknown version ورفض migration غير آمن | مستعاد؛ PROVISIONAL_LAB; [PR #81](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/81) |
+| 09.07 | تطوير الاستعادة عند فساد البيانات | معالجة corruption وpartial writes وrollback | اختبار نسخ ناقصة وفشل تخزين؛ لا resurrect authority | مستعاد؛ PROVISIONAL_LAB; [PR #82](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/82) |
+| 09.08 | اختبار الشاشات المعروفة والجديدة | اختبار profile matching على شاشة معروفة وجديدة | مصفوفة hit/miss/conflict وقياس ميداني لاختبار إعادة الاستخدام | مستعاد؛ PROVISIONAL_LAB; [PR #83](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/83) |
+
+## 27. المرحلة 10 — محرك العرض والشاشة الكاملة
+
+**الوزن:** 8%؛ **معيار قبول المرحلة (مقتطف مستعاد):** استغلال أقصى مساحة عرض مثبتة دون تعطيل وظائف السيارة الأصلية.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 10.01 | إنشاء مسار العرض | ربط display grant وviewport وconfig في مسار واحد | لا frame أو touch خارج grant صالح؛ اختبار revocation | مستعاد؛ PROVISIONAL_LAB; [PR #85](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/85) |
+| 10.02 | دعم الاتجاهات المختلفة | تحويل الاتجاهات الأربعة وتغيرها | اختبار 0/90/180/270 وإعادة الحصول على grant | مستعاد؛ PROVISIONAL_LAB; [PR #86](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/86) |
+| 10.03 | دعم نسب الأبعاد المختلفة | دعم نسب 4:3 إلى 32:9 والطولية دون stretch | مطابقة geometry وحواف المحتوى وtouch عبر matrix | مستعاد؛ PROVISIONAL_LAB; [PR #87](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/87) |
+| 10.04 | إدارة المساحات المحجوزة | تمثيل المناطق المسموحة والمحجوزة صراحة | منع دخول OEM ورفض تقاطع غير مدعوم | مستعاد؛ PROVISIONAL_LAB; [PR #88](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/88) |
+| 10.05 | التحجيم وتصحيح حدود العرض | letterbox/scale/clip وتحويل إحداثيات مطابق | اختبار نقاط الحواف وخارج العرض وعدم تشويه | مستعاد؛ PROVISIONAL_LAB; [PR #89](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/89) |
+| 10.06 | تنفيذ أفضل حل مثبت لتوسيع مساحة CarLife | تفاوض توسيع CarLife وفق دعم حقيقي فقط؛ fallback مشترك | 10.06 BLOCKED حتى تصريح/قياس فعلي؛ لا firmware أو override | مستعاد؛ LAB_SHARED_ONLY_EXPANSION_BLOCKED; [PR #90](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/90) |
+| 10.07 | تنفيذ القوائم المؤقتة عند توفر الدعم | مقاطعة مؤقتة OEM nested وإلغاء الوسائط واللمس | استعادة فقط بعد release وgrant جديد؛ دعم القوائم مشروط | مستعاد؛ PROVISIONAL_LAB; [PR #91](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/91) |
+| 10.08 | اختبار العرض الفعلي على Honda e:NS1 | خطة فحص Honda 15.1 بوصة عمودية ثلاث مناطق | 10.08 يتطلب اختبار سيارة متوقفة وصور/قياسات منقحة؛ NOT RUN حتى ذلك | مستعاد؛ FIELD_READINESS_ONLY_NOT_RUN; [PR #92](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/92) |
+
+## 28. المرحلة 11 — محرك الفيديو واللمس
+
+**الوزن:** 5%؛ **معيار قبول المرحلة (مقتطف مستعاد):** عرض مستقر واستجابة لمس دقيقة ضمن الإمكانيات المتاحة.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 11.01 | تطوير التقاط أو إنشاء محتوى العرض | مصدر إطارات fixture ثم MediaProjection/سطح مملوك بموافقة | اختبار إلغاء capture وعدم تجاوز DRM/FLAG_SECURE؛ لا ادعاء عرض دون قياس | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #95](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/95) |
+| 11.02 | تطوير الترميز العتادي عند توفره | عقد encoder MediaCodec وتهيئة وتجربة hardware | إقرار format/keyframe/stream حقيقي؛ لا ترميز وهمي | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #96](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/96) |
+| 11.03 | تطوير إدارة الإطارات والمخازن | طابور bounded frames/bytes/age مع ضغط رجعي | حساب produced/dropped/delivered وذاكرة محدودة | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #97](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/97) |
+| 11.04 | تطوير تحويل إحداثيات اللمس | ربط اللمس بإطار معروض وlayout حديث | رفض خارج viewport أو receipt قديم؛ قياس accuracy فعلي | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #98](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/98) |
+| 11.05 | معالجة اختلاف الدقة والاتجاه | تغيير الدقة والاتجاه بملكية جديدة | إلغاء media/input القديمة وإعادة setup | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #99](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/99) |
+| 11.06 | تطوير معالجة أحداث الإدخال المدعومة | أحداث DOWN/MOVE/UP/CANCEL وفق public APIs المدعومة | إلغاء gesture عند المقاطعة؛ لا injection مميز الصلاحيات | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #100](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/100) |
+| 11.07 | معالجة التأخير وفقدان الإطارات | قياس capture-to-delivery/presentation وفقد الإطارات | حفظ conservation وساعة monotonic؛ قياس طرفي فعلي | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #101](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/101) |
+| 11.08 | اختبار الفيديو واللمس | اختبار تكاملي للعرض واللمس والضغط والمقاطعات | اختبارات fixture + فيديو ولمس حقيقيان بعد التصريح | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #102](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/102) |
+
+## 29. المرحلة 12 — التحسين الديناميكي
+
+**الوزن:** 5%؛ **معيار قبول المرحلة (مقتطف مستعاد):** تحسين مستقر ومثبت بالقياسات دون التأثير السلبي على الاعتمادية.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 12.01 | تطوير مراقبة معدل الإطارات | نوافذ FPS متزامنة للإنتاج والتسليم والعرض | تمييز صفر عن missing وعدم خلط epochs | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #104](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/104) |
+| 12.02 | تطوير مراقبة سرعة الاتصال | قياس نقل bytes/payload لكل اتجاه ونطاق زمني | لا استنتاج bandwidth من throughput فقط | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #105](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/105) |
+| 12.03 | تطوير مراقبة زمن التأخير | قياس latency عبر مراحل ذات correlation | رفض الأزواج القديمة وغير المطابقة؛ end-to-end حقيقي لاحقاً | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #106](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/106) |
+| 12.04 | تطوير مراقبة حرارة الهاتف والموارد | رصد CPU/RSS/thermal/battery/power حسب API | حماية عند حرارة أو ذاكرة حرجة؛ missing يبقى مجهولاً | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #107](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/107) |
+| 12.05 | تطوير الضبط الديناميكي لمعدل البت | اقتراح خفض bitrate وفق بيانات متزامنة | لا تعديل فعلي بلا trial جديد وack؛ تحقق الاستقرار | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #108](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/108) |
+| 12.06 | تطوير الضبط الديناميكي لجودة العرض | تدرج bitrate ثم FPS ثم resolution ضمن المرشحين | حفظ aspect/viewport وعدم زيادة غير مثبتة | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #109](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/109) |
+| 12.07 | تطوير منع التذبذب والتغييرات المتكررة | hysteresis/cooldown/budget لكل جيل | اختبار oscillation ونوافذ متعارضة وسلامة فورية | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #110](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/110) |
+| 12.08 | اختبار التحسين الديناميكي والاستعادة | مقارنة الأداء قبل وبعد وتحقيق rollback عند الفشل | قياس واقعي على حمل متكافئ؛ لا ادعاء تحسين من fixture فقط | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #111](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/111) |
+
+## 30. المرحلة 13 — محرك الصوت والميكروفون
+
+**الوزن:** 4%؛ **معيار قبول المرحلة (مقتطف مستعاد):** صوت وميكروفون مستقران ضمن الإمكانيات المتاحة.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 13.01 | اكتشاف إمكانيات الصوت | اكتشاف mode واتجاهات الصوت المدعومة | تقاطع send/receive exact mode، missing/conflict واضح | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #113](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/113) |
+| 13.02 | تطوير توجيه الصوت | اختيار route وتأكيده وإيقافه | لا fallback للسماعة دون دليل؛ اختبار النقل الفعلي | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #114](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/114) |
+| 13.03 | تطوير إدارة الميكروفون | إذن microphone وforeground/privacy ومدة محدودة | إلغاء فوري عند revoke أو OEM أو app switch؛ لا تسجيل تلقائي | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #115](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/115) |
+| 13.04 | تطوير إدارة أولوية الصوت | أولوية CALL/NAVIGATION/ASSISTANT/MEDIA | اختبار preemption ولا auto-resume لتصريح قديم | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #116](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/116) |
+| 13.05 | تطوير معالجة صوت المكالمات | فصل حالة Telecom المعلنة من launch ومن route | اختبار مكالمة مصرح بها؛ لا تسجيل مكالمة أو تحكم خفي | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #117](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/117) |
+| 13.06 | تطوير مزامنة الصوت والفيديو | قياس A/V skew من timestamps correlated | اختبار sign/tolerance وresync؛ قياس صوت وصورة فعلي | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #118](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/118) |
+| 13.07 | تطوير معالجة المقاطعات الصوتية | nested blockers وoverflow وfresh grant | اختبار المقاطعات واستقلال الفيديو حيث مسموح | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #119](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/119) |
+| 13.08 | اختبار جميع مسارات الصوت | اختبار كل مسار وpermission/focus/sync | مصفوفة واقعية؛ duplex وAEC إن ثبت الدعم فقط | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #120](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/120) |
+
+## 31. المرحلة 14 — دمج التطبيقات الخمسة
+
+**الوزن:** 5%؛ **معيار قبول المرحلة (مقتطف مستعاد):** إثبات الوظائف المدعومة لكل تطبيق وعدم تقديم وظائف وهمية.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 14.01 | إنشاء طبقة إدارة التطبيقات | allowlist ثابتة وinventory لكل action/capability/permission | رفض app غير معروف، تضارب، بيانات قديمة وطلب بلا موافقة | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #122](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/122) |
+| 14.02 | دمج Phone | فتح واجهة الهاتف عبر public intent بعد تحقق الهدف | فصل dialer عن call؛ اختبار جهاز فعلي ولا حفظ الرقم | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #123](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/123) |
+| 14.03 | دمج WhatsApp | مشاركة نص مع موافقة وواجهة التطبيق المالك | لا إرسال تلقائي/قراءة محادثات؛ اختبار توقف وصلاحية | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #124](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/124) |
+| 14.04 | دمج YouTube | عرض YouTube المدعوم عند التوقف؛ checkpoint اختياري | رفض حالة حركة مجهولة؛ لا seek/playback ادعاء بلا إثبات | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #125](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/125) |
+| 14.05 | دمج Google Maps | وجهة وملاحة مدعومة وصوت navigation priority | موافقة جديدة للوجهة؛ اختبار خرائط فعلي دون GPS مختلق | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #126](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/126) |
+| 14.06 | دمج Google Assistant | المساعد المعلن وأذونات الميكروفون وأوامر محدودة | لا assistant آخر أو تعرّف فعلي دون دليل؛ لا فتح تلقائي | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #127](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/127) |
+| 14.07 | اختبار الصلاحيات والسلامة | مراجعة scopes/consent/safety والتبديل والإبطال | اختبار تسرب صلاحية أو بيانات عبر التطبيقات وrevoke | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #128](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/128) |
+| 14.08 | اختبار التنقل والتكامل والتحكم الصوتي | تكامل خمسة تطبيقات والتبديل والمقاطعة والاستعادة | اختبار مستقل لكل وظيفة في السيارة؛ fixture لا يعادل التكامل الحقيقي | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #129](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/129) |
+
+## 32. المرحلة 15 — استعادة الجلسات
+
+**الوزن:** 5%؛ **معيار قبول المرحلة (مقتطف مستعاد):** استعادة الحالات المدعومة بصورة مستقرة وموثقة.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 15.01 | تصميم نموذج حالة الجلسة | نموذج immutable للحالة من المالك الحالي | 12 اختبارات PR #131؛ لا live grants أو بيانات خاصة أو آلة مكررة | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #131](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/131) |
+| 15.02 | تطوير حفظ الحالة بصورة آمنة | schema حفظ bounded/versioned وatomic replace، تحقق فساد وexpiry | اختبارات malformed/partial write/unknown version/replay؛ لا استرجاع صلاحية | مستعاد؛ RECOVERED_NOT_STARTED |
+| 15.03 | تطوير معالجة فصل USB | إبطال الجيل عند فصل USB مع إلغاء الطلبات والوسائط | اختبار detach في كل مرحلة وcallbacks القديمة وإغلاق descriptor فعلي لاحقاً | مستعاد؛ RECOVERED_NOT_STARTED |
+| 15.04 | تطوير استعادة التطبيق السابق | اقتراح التطبيق السابق من allowlist فقط | fresh inventory/consent/display grant؛ لا تشغيل تلقائي غير مدعوم | مستعاد؛ RECOVERED_NOT_STARTED |
+| 15.05 | تطوير استعادة موضع الوسائط عند الدعم | استعادة موضع محتوى مطابق عند دعم API | content/position/duration/expiry؛ لا DRM bypass أو seek غير مؤكد | مستعاد؛ RECOVERED_NOT_STARTED |
+| 15.06 | تطوير استعادة الملاحة والمهام المدعومة | استعادة وجهة ومهمة مسموحة دون أوامر حساسة محفوظة | fresh consent؛ لا إعادة إرسال رسالة/اتصال؛ اختبارات وصول وغياب | مستعاد؛ RECOVERED_NOT_STARTED |
+| 15.07 | تطوير منع تسرب الموارد وتكرار الجلسات | مالك موارد واحد وجرد مقابض وjobs وحدود retry | إثبات no duplicate generation/no leak؛ قياس مقابض وذاكرة حقيقي لاحقاً | مستعاد؛ RECOVERED_NOT_STARTED |
+| 15.08 | اختبار الفصل والاستعادة وتوقف العمليات | مصفوفة فصل قصير/طويل وkill/reboot/change screen/low memory | اختبارات process death وفساد وإعادة تشغيل حقيقية بعد التنفيذ | مستعاد؛ RECOVERED_NOT_STARTED |
+
+## 33. المرحلة 16 — محرك الإعدادات الحقيقية
+
+**الوزن:** 4%؛ **معيار قبول المرحلة (مقتطف مستعاد):** عدم وجود أي إعداد وظيفي وهمي.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 16.01 | تعريف الإعدادات ونطاقاتها | سجل معرف ووحدة ونطاق ومصدر ومدة صلاحية لكل إعداد | schema ثابت، type/range واختبار unknown/out-of-range | مستعاد؛ RECOVERED_NOT_STARTED |
+| 16.02 | ربط الإعدادات بالمحركات الفعلية | عقد adapter لكل إعداد مع ack وفشل وrollback | لا قيمة Applied دون إقرار محرك حقيقي؛ no-op مرفوض | مستعاد؛ RECOVERED_NOT_STARTED |
+| 16.03 | تطوير عرض القيم المطلوبة | عرض Requested منفصل مع مصدر المستخدم/auto | لا تحوّل الطلب إلى applied؛ تحقق تحديثات متزامنة | مستعاد؛ RECOVERED_NOT_STARTED |
+| 16.04 | تطوير عرض القيم المطبقة | عرض Applied من ack حديث مطابق generation/config | رفض stale/mismatch؛ فشل الإعداد لا يخفي الحالة السابقة | مستعاد؛ RECOVERED_NOT_STARTED |
+| 16.05 | تطوير عرض القيم المقاسة | عرض Measured بوحدة وفترة ومصدر قياس | missing ≠ zero؛ لا استخدام fixture كقياس حقيقي | مستعاد؛ RECOVERED_NOT_STARTED |
+| 16.06 | إخفاء أو تعطيل الخيارات غير المدعومة | تعطيل unsupported/unknown وإظهار السبب | لا أزرار وظيفية بلا adapter؛ اختبارات capability changes | مستعاد؛ RECOVERED_NOT_STARTED |
+| 16.07 | تطوير الوضع التلقائي واليدوي والآمن | auto/manual/safe مع قفل السلامة وأولوية OEM | لا تجاوز guard يدوي؛ rollback واختبار تضارب الأنماط | مستعاد؛ RECOVERED_NOT_STARTED |
+| 16.08 | اختبار التأثير الفعلي لكل إعداد | مصفوفة كل إعداد وقيمة وأثره المتوقع والفعلي | اختبار حقيقي يثبت الأثر أو يوسم غير مدعوم؛ لا إعدادات وهمية | مستعاد؛ RECOVERED_NOT_STARTED |
+
+## 34. المرحلة 17 — التصميم وتجربة الاستخدام
+
+**الوزن:** 4%؛ **معيار قبول المرحلة (مقتطف مستعاد):** تصميم عصري واحترافي ومتجاوب ومتكامل وظيفياً.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 17.01 | تصميم الهوية البصرية الجديدة | هوية أصلية، typography وأيقونات وألوان وتباين وRTL | design tokens ودليل هوية لا نسخ Android Auto أو OEM | مستعاد؛ RECOVERED_NOT_STARTED |
+| 17.02 | تصميم واجهة الهاتف | واجهة الهاتف onboarding/connection/diagnostics/settings | اختبار حالات empty/denied/error/reconnect وإمكانية الوصول | مستعاد؛ RECOVERED_NOT_STARTED |
+| 17.03 | تصميم تجربة الإعداد الأول | رحلة إعداد أول USB وإذن وتحديد شاشة وauto-config | عدم طلب صلاحيات غير لازمة؛ خطوات واضحة دون Wi-Fi/root | مستعاد؛ RECOVERED_NOT_STARTED |
+| 17.04 | تصميم واجهة السيارة | واجهة السيارة بخمسة تطبيقات فقط ومواضع لمس مناسبة | عدم إخفاء OEM؛ فيديو عند التوقف فقط؛ مراجعة تشتيت | مستعاد؛ RECOVERED_NOT_STARTED |
+| 17.05 | تصميم الواجهة للشاشات الطولية | تخطيط portrait ومناطق Honda المسموحة | اختبار 15.1 بوصة ونسب مختلفة وRTL دون افتراض full screen | مستعاد؛ RECOVERED_NOT_STARTED |
+| 17.06 | تصميم الواجهة للشاشات الأفقية | تخطيط landscape responsive دون stretch | اختبار landscape وorientation changes وحفظ الحالة | مستعاد؛ RECOVERED_NOT_STARTED |
+| 17.07 | دعم الشاشات غير القياسية | square/ultrawide/split/unknown viewport وfallback | اختبار clipping وfont scaling وحدود لمس | مستعاد؛ RECOVERED_NOT_STARTED |
+| 17.08 | اختبار قابلية الاستخدام والسلامة | مصفوفة usability/accessibility/safety وتقييم الجهاز | معايير قابلة للقياس وصور حقيقية؛ عدم ادعاء تجربة ناجحة من mockup | مستعاد؛ RECOVERED_NOT_STARTED |
+
+## 35. المرحلة 18 — الأمان وتحسين الموارد
+
+**الوزن:** 3%؛ **معيار قبول المرحلة (مقتطف مستعاد):** اجتياز مراجعة الأمان واختبارات الموارد.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 18.01 | مراجعة الصلاحيات | مراجعة manifest/runtime permissions لكل flavor | أقل صلاحية واختبار denial/revoke/foreground؛ لا root/accessibility workaround | مستعاد؛ RECOVERED_NOT_STARTED |
+| 18.02 | مراجعة الاعتماديات | resolved SBOM ورخص وchecksums وفحص الثغرات | strict verification وعدم اعتماد مكون مجهول أو غير مصرح | مستعاد؛ RECOVERED_NOT_STARTED |
+| 18.03 | حماية البيانات المحلية | تقليل البيانات وحماية تخزين محلي وTTL وسياسة حذف | اختبار فساد وتلاعب ونسخ احتياطي؛ لا حفظ أسرار أو صلاحيات | مستعاد؛ RECOVERED_NOT_STARTED |
+| 18.04 | حماية سجلات التشخيص | سجلات allowlist fields وتنقيح payload/IDs/locations | اختبار لا تسرب أرقام/رسائل/وجهات/صوت أو tokens | مستعاد؛ RECOVERED_NOT_STARTED |
+| 18.05 | تحسين استهلاك الذاكرة | قياس allocations/heap/RSS/queue bounds وGC | مقارنة baseline وstress ورفض نمو غير محدود | مستعاد؛ RECOVERED_NOT_STARTED |
+| 18.06 | تحسين استهلاك المعالج والطاقة | قياس CPU/thermal/power على سيناريوهات متكافئة | تقرير منهجية وعينة ومدة؛ لا ضمان تحسين قبل القياس | مستعاد؛ RECOVERED_NOT_STARTED |
+| 18.07 | فحص تسرب الموارد | جرد الموارد وإغلاق حتمي وفحص handle/thread/coroutine leaks | اختبار lifecycle loops وprocess death وقياس فعلي | مستعاد؛ RECOVERED_NOT_STARTED |
+| 18.08 | مراجعة أمان شاملة | مراجعة threat model وnegative tests وrelease blockers | لا أخطاء حرجة مفتوحة؛ قرار واضح للمخاطر المتبقية | مستعاد؛ RECOVERED_NOT_STARTED |
+
+## 36. المرحلة 19 — اختبارات التوافق والاعتمادية
+
+**الوزن:** 4%؛ **معيار قبول المرحلة (مقتطف مستعاد):** وجود مصفوفة توافق ونتائج أداء واعتمادية موثقة.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 19.01 | اختبار Honda e:NS1 | تجهيز سيارة Honda متوقفة وهاتف وكابل بيانات موثق | تسجيل firmware/Android وD02 gates ونتيجة فعلية | مستعاد؛ RECOVERED_NOT_STARTED |
+| 19.02 | اختبار أجهزة Android متنوعة | مصفوفة Android versions/OEM/SoC/USB modes/permissions | أجهزة فعلية منفصلة؛ unsupported مسجل دون ادعاء universal | مستعاد؛ RECOVERED_NOT_STARTED |
+| 19.03 | اختبار دقات وأبعاد شاشات متعددة | مصفوفة portrait/landscape/square/ultrawide/resolution | قياس viewport/rotation/touch على المستقبل المدعوم | مستعاد؛ RECOVERED_NOT_STARTED |
+| 19.04 | اختبار الشاشات غير المعروفة | اختبار عدم معرفة هوية الشاشة وتغير firmware | آمن shared fallback ولا افتراض دعم | مستعاد؛ RECOVERED_NOT_STARTED |
+| 19.05 | اختبار أخطاء USB والبروتوكول | fault injection للتجزئة والقطع والإذن وtimeouts | لا crash/leak/unsafe retry؛ إعادة تحقق حقيقية | مستعاد؛ RECOVERED_NOT_STARTED |
+| 19.06 | اختبار الضغط والتشغيل المستمر | اختبار sustained load وحرارة وذاكرة وطاقة وlatency | مدة وحمل وشروط موثقة؛ إيقاف عند حرارة أو خلل | مستعاد؛ RECOVERED_NOT_STARTED |
+| 19.07 | مقارنة الأداء بالمستودعات الأصلية | مقارنة مرجع مرخص على نفس العتاد ونفس الحمل | نتائج قابلة لإعادة القياس، لا نسب 100x افتراضية | مستعاد؛ RECOVERED_NOT_STARTED |
+| 19.08 | إصلاح الأخطاء وإعادة الاختبارات الشاملة | triage وإصلاح وإعادة تشغيل مصفوفة الانحدار | ربط bug بالاختبار والإصلاح والنتيجة؛ لا إغلاق دون دليل | مستعاد؛ RECOVERED_NOT_STARTED |
+
+## 37. المرحلة 20 — التحقق النهائي والإصدار
+
+**الوزن:** 2%؛ **معيار قبول المرحلة (مقتطف مستعاد):** إصدار قابل للتثبيت ومختبر وموثق دون أخطاء حرجة معروفة.
+
+| المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
+|---|---|---|---|---|
+| 20.01 | مراجعة جميع المتطلبات | مراجعة 160 requirement IDs والدليل والاستثناءات | كل مهمة لها قرار ومصدر ومعيار؛ لا اعتماد بغياب دليل | مستعاد؛ RECOVERED_NOT_STARTED |
+| 20.02 | مراجعة الكود والتراخيص | مراجعة المصدر وSBOM والتراخيص والخصوصية | مراجعة مستقلة لكل استيراد ورخصة المنتج؛ لا أسرار | مستعاد؛ RECOVERED_NOT_STARTED |
+| 20.03 | إجراء اختبارات الانحدار النهائية | تشغيل regression host/device/receiver على candidate ثابت | CI+field logs للـ SHA نفسه؛ فشل حرج يمنع release | مستعاد؛ RECOVERED_NOT_STARTED |
+| 20.04 | اختبار تثبيت التطبيق وتحديثه وإزالته | install/update/uninstall/migration/rollback على Android | اختبار جهاز ونسخ مدعومة؛ لا فقد بيانات غير متوقع | مستعاد؛ RECOVERED_NOT_STARTED |
+| 20.05 | إعداد الإصدار الموقع وبناء APK | بناء APK release reproducible وتوقيع بمفتاح يملكه المالك | فحص signature/checksum/manifest؛ لا مفتاح في GitHub أو chat | مستعاد؛ RECOVERED_NOT_STARTED |
+| 20.06 | إعداد دليل الاستخدام | دليل اتصال USB والإعدادات والاستعادة والمخاطر | خطوات قابلة للتكرار ولقطات واقعية ودليل troubleshooting | مستعاد؛ RECOVERED_NOT_STARTED |
+| 20.07 | توثيق التوافق والقيود ونتائج الاختبارات | نشر مصفوفة توافق وإصدارات وقيود ونتائج القياس | لا تسويق دعم لم يُختبر؛ توثيق كل unknown | مستعاد؛ RECOVERED_NOT_STARTED |
+| 20.08 | اعتماد الإصدار المستقر DRIVELINK V1.0 | اعتماد المالك للإصدار V1.0 بعد كل البوابات | إصدار موقع قابل للتثبيت بلا أخطاء حرجة معروفة؛ لا اعتماد من LAB | مستعاد؛ RECOVERED_NOT_STARTED |

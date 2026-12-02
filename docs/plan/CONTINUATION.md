@@ -1,0 +1,14 @@
+# DRIVELINK — Continuation protocol
+
+Single entry: [MASTER_PLAN.md](../../MASTER_PLAN.md). [Task matrix](EXECUTION_MATRIX.csv) and [traceability](MASTER_PLAN_TRACEABILITY.csv) are indexed by immutable task ID. Start here in every new conversation; read current status and exact last PR head, not an old chat percentage.
+
+## Checkpoint
+- 15.01 verified LAB at b3559f9513fffde0c1533327984353f95f3b7bad, [PR #131](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/131), [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46907647123), [consolidated](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46907647011). 600 integration tests and 1550 distinct checks (56 architecture +131 tools +451 session +63 viewport +60 negotiation +38 OEM +65 five-app +600 integration +26 probe Python +60 Java; repeat excluded).
+- Formal 8/160 (5%), physical 0/7 NOT RUN, 113 linked IDs. 10.06 shared-only blocked, 10.08 readiness only. Later LAB passes do not make prior gates pass.
+- Next 15.02 secure session state storage. Work on the master-plan branch successor or explicitly reconcile this commit with latest LAB head; do not branch from a stale base and lose the plan. At each step read the task and related code, make the smallest coherent implementation/test/docs changes, verify CI on exact head and report before next task. Use existing owners, no duplicate engines. Update traceability with status, PR and actual evidence; do not invent passing results.
+
+## Owner decision
+Continue 01–20 LAB preparation before real execution. Real-only milestones remain NOT RUN and cannot be called complete merely because a harness exists. When plan preparation ends, return to D02-01; build/run real Android adapters and complete field gates sequentially. Release remains blocked until real acceptance, licensing and owner sign-off. Preserve main until explicit merge approval. No new code or tests added by this plan-only PR.
+
+## Report template
+Task ID / requirement / provenance / changes and files / commit+PR / test run IDs and actual outcomes / LAB status / formal acceptance / blockers and decisions / next task / ask owner to continue. Keep plan changes versioned, no silent renumbering. Only use measured metrics with source and unit. Keep CI costs bounded and do not disable required checks.

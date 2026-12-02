@@ -33,3 +33,7 @@ Phase 14 PRs #122–#129 cumulatively passed at c65163ae37e9a0e69e2c1a98ad7ba1c3
 
 ## Phase 15 recovery — 2026-12-02
 Two matching excerpts recovered from prior assistant outputs dated 2026-11-30T14:57:01Z and 2026-12-01T10:10:18Z. See PHASE_15_RECOVERED_PLAN.md. Earlier retrieval gap superseded; full archival plan remains unavailable. Ledger: 160 unique IDs, 88 recovered titles, 32 implementation labels, 40 unknown titles (16–20), 112 linked tasks, 8 formal approvals. 15.01 LAB implementation awaiting CI/PR linkage; other Phase 15 tasks recovered not started. Owner requests plan continuation before real implementation. No physical acceptance.
+
+
+## Consolidated operational reference — 2026-12-02
+Created root MASTER_PLAN.md, execution matrix and continuation guide. 160 IDs, 139 recovered-excerpt titles (including existing provenance), 21 implementation labels, 0 blank working titles, 113 linked task IDs, 8 formal approvals. 21 original task wordings, original 37-section text and weights for phases 05/06 remain unrecovered; known weight total 87%, 13% unallocated. Details and 37-section organization newly authored, not verbatim. See RECOVERY_SOURCES.md. PR #131 exact head verified 1550 distinct checks / 600 integration. Next 15.02; all field gates remain NOT RUN. This supersedes historical missing-title counts, not the acceptance gates.
