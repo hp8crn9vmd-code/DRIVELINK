@@ -94,3 +94,34 @@ Log download attempts for jobs 142946175409, 142946753378, 143184017633, 1429467
 
 ### Status and next steps
 CI-01 remains IN PROGRESS; 0/10 accepted. Split time windows below API cap and persist unique run/job IDs; sample expanded but full per-attempt baseline, branch inventory, artifact data, required checks and billing reconciliation outstanding. Need branch-protection evidence from owner or authorized endpoint. No workflow, cache, protection or billing changes; no measured savings. Next collect complete run metadata with stable UTC bounds and map active refs, then obtain job/attempt coverage. Do not change triggers before required-check review.
+
+## Complete bounded run metadata inventory — 2026-12-02 03:35 UTC
+Fixed creation window 2026-12-01 00:00:00Z through 2026-12-02 03:35:00Z inclusive. Partitions returned 155 (00:00–11:59:59 Dec 1), 770 (12:00–15:59:59), 640 (16:00–19:59:59), zero (20:00–23:59:59), and 2 (Dec 2). All 18 nonempty pages matched expected lengths. 1567 rows, 1567 unique run IDs. Raw metadata preserved in [CI-01-RUN-INVENTORY-2026-12-02.csv](CI-01-RUN-INVENTORY-2026-12-02.csv), commit b826f5712a0633fad037aac3e280f3a7a39fcfef; read-back verified 1567 unique valid IDs, blob cf62a129d4be29b51baa5dbcbb3fa7c60934f1f9. This is a bounded run inventory, not a full job-duration or billing export.
+- Events: 831 push, 736 pull_request.
+- Latest conclusions: 1508 success, 59 failure (96.23% success).
+- 48 distinct recorded head branch names; historical branches may no longer exist.
+- 5 runs with run_attempt > 1; sum of latest attempt counters = 1573. Not a job-attempt count.
+- 409 distinct (workflow name, head SHA) groups contain both push and PR, comprising 841 runs (53.67%). Candidate overlap, not validated duplication or estimated savings. PR merge SHA, base, inputs and required checks must be compared before changes.
+| Workflow name as returned | Runs |
+|---|---:|
+| Source audit | 521 |
+| Phase 02 consolidated feasibility | 206 |
+| USB feasibility probe | 144 |
+| Session model feasibility | 117 |
+| Five app feasibility | 93 |
+| OEM coexistence feasibility | 86 |
+| Display negotiation feasibility | 80 |
+| Viewport feasibility model | 76 |
+| Dependency Security Verification | 69 |
+| Android foundation | 68 |
+| Architecture contract | 29 |
+| Core contracts | 21 |
+| Central state | 19 |
+| Central events | 17 |
+| Central recovery | 15 |
+| DRIVELINK Control browser acceptance | 5 |
+| .github/workflows/dependency-security-verification.yml | 1 |
+| Total | 1567 |
+Top recorded branches: task/02-08-feasibility-gate 362 runs; task/04-09-ci-hardening 289 runs (together 651, 41.54% of inventory). Prioritize these for job-level and workflow evidence. The workflow-path label is kept separate in the raw inventory; name normalization needs verification.
+### Acceptance status
+Run metadata inventory for fixed period: complete. Job durations, full attempt/job ID coverage, artifact retention/size, active-ref workflow inventory, branch protection and owner billing reconciliation remain incomplete. CI-01 stays open; 0/10 accepted. No changes to workflows or security settings and no savings claimed. Next: collect detailed job evidence for highest-volume branches, then full job inventory and required checks.
