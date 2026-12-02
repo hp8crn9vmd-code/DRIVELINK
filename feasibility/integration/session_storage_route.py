@@ -78,10 +78,15 @@ class SessionStore:
         self._secret=secret
         self._anchor=anchor
         self._ttl=ttl_ms
+        self._ttl_revision=0
 
     @property
     def hint_ttl_ms(self):
         return self._ttl
+
+    @property
+    def hint_ttl_revision(self):
+        return self._ttl_revision
 
     def change_hint_ttl(self,expected,value,now):
         """Serialized host policy update for future records only.
@@ -101,8 +106,11 @@ class SessionStore:
             return "unchanged"
         if self._anchor._live is not None:
             return "record_present"
+        if self._ttl_revision>=MAX_TIME:
+            return "exhausted"
         self._anchor.tick(now)
         self._ttl=value
+        self._ttl_revision+=1
         return "changed"
 
     def _mac(self,payload):
