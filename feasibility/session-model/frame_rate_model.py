@@ -94,15 +94,19 @@ def rate_evidence(samples, stage):
                     next(iter(relevant)).rate, "frames/s")
 
 
-def analyze_rates(generation, request, now_ms, codecs=None, reports=(), samples=()):
+def analyze_rates(generation, request, now_ms, codecs=None, reports=(), samples=(), *, stream=None):
     """One exact request, independent complete LAB receiver lists, scoped counters.
 
     No range expansion, extrapolation, display refresh inference or activation.
     Caller provides the same monotonic time domain for current-generation samples.
+    When stream is supplied, only that exact stream is accepted; without it,
+    retain the original standalone diagnostic behavior.
     """
     validate_generation(generation)
     if type(request) is not Request or type(now_ms) is not int or not 0 <= now_ms <= MAX_MS:
         raise ValueError("invalid rate request or clock")
+    if stream is not None:
+        token(stream)
     for batch, kind in ((reports, ReceiverRateReport), (samples, CounterSample)):
         if type(batch) is not tuple or len(batch) > MAX_REPORTS or any(type(x) is not kind for x in batch):
             raise ValueError("invalid rate evidence batch")
@@ -117,7 +121,8 @@ def analyze_rates(generation, request, now_ms, codecs=None, reports=(), samples=
         receiver = Evidence(Classification.DECLARED, Status.PRESENT if modes else Status.EMPTY,
                             Origin.MEDIA_FIXTURE, request in modes)
     accepted = tuple(x for x in samples if x.generation == generation
-                     and x.request == request and x.end_ms <= now_ms)
+                     and x.request == request and x.end_ms <= now_ms
+                     and (stream is None or x.stream == stream))
     return RateAnalysis(generation, request, request.fps, result.inventory, result.assessments,
                         receiver, rate_evidence(accepted, Stage.ENCODER_OUTPUT),
                         rate_evidence(accepted, Stage.RECEIVER_RENDER),
