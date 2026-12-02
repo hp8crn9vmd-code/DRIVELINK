@@ -1,0 +1,13 @@
+workflow,run_id,event,job_id,job_name,attempt,conclusion,start,end,seconds,runner
+"Dependency Security Verification","46709442030","push","142864576926","verify","1","success","2026-12-01T17:59:08Z","2026-12-01T18:02:22Z","194","ubuntu-24.04"
+"Dependency Security Verification","46709453450","pull_request","142864617235","verify","1","success","2026-12-01T17:59:12Z","2026-12-01T18:03:20Z","248","ubuntu-24.04"
+"Android foundation","46709441919","push","142864576504","build","1","success","2026-12-01T17:59:09Z","2026-12-01T18:01:43Z","154","ubuntu-24.04"
+"Android foundation","46709453524","pull_request","142864617317","build","1","success","2026-12-01T17:59:14Z","2026-12-01T18:01:21Z","127","ubuntu-24.04"
+"Source audit","46711364994","push","142871443877","verify","1","success","2026-12-01T18:09:06Z","2026-12-01T18:09:21Z","15","ubuntu-latest"
+"Source audit","46711375680","pull_request","142871480504","verify","1","success","2026-12-01T18:09:10Z","2026-12-01T18:09:24Z","14","ubuntu-latest"
+"USB feasibility probe","46707329464","push","142856954360","build-probe","1","success","2026-12-01T17:47:58Z","2026-12-01T17:48:26Z","28","ubuntu-24.04"
+"USB feasibility probe","46707339713","pull_request","142856992943","build-probe","1","success","2026-12-01T17:48:02Z","2026-12-01T17:48:31Z","29","ubuntu-24.04"
+"Phase 02 consolidated feasibility","46710056906","push","142866744592","probe","1","success","2026-12-01T18:02:17Z","2026-12-01T18:02:33Z","16","ubuntu-24.04"
+"Phase 02 consolidated feasibility","46710056906","push","142866745175","host","1","success","2026-12-01T18:02:17Z","2026-12-01T18:02:24Z","7","ubuntu-24.04"
+"Phase 02 consolidated feasibility","46710068335","pull_request","142866784302","host","1","success","2026-12-01T18:02:21Z","2026-12-01T18:02:29Z","8","ubuntu-24.04"
+"Phase 02 consolidated feasibility","46710068335","pull_request","142866785000","probe","1","success","2026-12-01T18:02:21Z","2026-12-01T18:02:49Z","28","ubuntu-24.04"
