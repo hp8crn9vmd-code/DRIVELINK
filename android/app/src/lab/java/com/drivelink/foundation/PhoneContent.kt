@@ -20,6 +20,8 @@ import com.drivelink.foundation.car.PortraitLayoutOwner
 import com.drivelink.foundation.car.CarDiagram
 import com.drivelink.foundation.car.ScreenFixture
 import com.drivelink.foundation.car.Motion
+import com.drivelink.foundation.car.CarApp
+import com.drivelink.foundation.car.PreviewSelection
 
 // Native offline LAB screen. No USB manager, permissions, intents or live settings.
 internal object PhoneContent {
@@ -99,11 +101,13 @@ internal object PhoneContent {
         val motionButton = action("Change simulated motion", "تغيير الحركة المحاكاة")
         val oemButton = action("Toggle simulated OEM menu", "تبديل قائمة السيارة المحاكاة")
         val refresh=action("Simulate fresh display grant", "محاكاة منح مساحة جديدة")
-        listOf(shape,motionButton,oemButton,refresh).forEach { car.addView(it) }
+        val choose=action("Change preferred preview app", "تغيير التطبيق المفضل للمعاينة")
+        listOf(shape,motionButton,oemButton,refresh,choose).forEach { car.addView(it) }
         val diagram=CarDiagram(activity,palette)
         car.addView(diagram,LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(220)))
         val legend=label("",V.bodySp,palette.text)
         car.addView(legend)
+        var selection=PreviewSelection()
         var fixture=ScreenFixture.PORTRAIT
         var motion=Motion.UNKNOWN
         var oem=false
@@ -129,6 +133,11 @@ internal object PhoneContent {
                 ScreenFixture.HONDA_NARROW_FIXTURE -> local("Honda narrow synthetic fixture","نموذج هوندا ضيق محاكى")
                 ScreenFixture.HONDA_TALL_FIXTURE -> local("Honda tall synthetic fixture","نموذج هوندا طويل محاكى")
                 ScreenFixture.PORTRAIT_FULL_GRANT_FIXTURE -> local("Synthetic full portrait grant","مساحة طولية كاملة محاكاة")
+                ScreenFixture.LANDSCAPE_4_3 -> "4:3"
+                ScreenFixture.LANDSCAPE_16_9 -> "16:9"
+                ScreenFixture.LANDSCAPE_16_10 -> "16:10"
+                ScreenFixture.LANDSCAPE_21_9 -> "21:9"
+                ScreenFixture.LANDSCAPE_32_9 -> "32:9"
             }
             val motionName=when(motion) {
                 Motion.UNKNOWN -> local("Unknown","مجهولة")
@@ -142,9 +151,12 @@ internal object PhoneContent {
                     "${tile.app.ordinal+1}. "+CarInterface.label(tile.app,locale)+
                         if(tile.previewEligible) local(" — preview only"," — معاينة فقط") else local(" — blocked"," — محظور")
                 }
-            val description=header+"\n"+detail
+            val visible=selection.visible(layout)
+            val selected=local("Preferred preview: ","المعاينة المفضلة: ")+CarInterface.label(selection.preferred,locale)
+            val actual=visible?.let { CarInterface.label(it,locale) } ?: local("Unavailable","غير متاح")
+            val description=header+"\n"+detail+"\n"+selected+"\n"+local("Visible preview: ","المعاينة الظاهرة: ")+actual
             legend.text=description
-            diagram.update(fixture,layout,description)
+            diagram.update(fixture,layout,description,visible)
         }
         shape.setOnClickListener {
             fixture=ScreenFixture.values()[(fixture.ordinal+1)%ScreenFixture.values().size]
@@ -163,6 +175,10 @@ internal object PhoneContent {
             renderCar()
         }
         refresh.setOnClickListener { motion=Motion.UNKNOWN;refreshGrant();renderCar() }
+        choose.setOnClickListener {
+            selection=PreviewSelection(CarApp.values()[(selection.preferred.ordinal+1)%CarApp.values().size])
+            renderCar()
+        }
         renderCar()
         val scenario = Button(activity).apply {
             minHeight = dp(V.minTouchDp)

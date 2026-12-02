@@ -13,9 +13,12 @@ internal class CarDiagram(context:Context,private val palette:VisualIdentity.Pal
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
     private var fixture=ScreenFixture.PORTRAIT
     private var layout=CarLayout(LayoutStatus.NO_GRANT)
-    fun update(f:ScreenFixture,v:CarLayout,description:String) {
+    private var selected:CarApp?=null
+    private val rect=RectF()
+    fun update(f:ScreenFixture,v:CarLayout,description:String,visible:CarApp?=null) {
         fixture=f
         layout=v
+        selected=visible
         contentDescription=description
         invalidate()
     }
@@ -28,12 +31,16 @@ internal class CarDiagram(context:Context,private val palette:VisualIdentity.Pal
         val dy=(height-area.h*scale)/2
         fun draw(r:Area,rgb:Int) {
             paint.color=rgb or Color.BLACK
-            canvas.drawRect(RectF(dx+r.x*scale,dy+r.y*scale,dx+(r.x+r.w)*scale,dy+(r.y+r.h)*scale),paint)
+            rect.set(dx+r.x*scale,dy+r.y*scale,dx+(r.x+r.w)*scale,dy+(r.y+r.h)*scale)
+            canvas.drawRect(rect,paint)
         }
         draw(area,palette.outline)
         if(layout.status!=LayoutStatus.READY) return
         draw(fixture.grant,palette.background)
-        layout.content?.let { draw(it,palette.surface) }
+        layout.content?.let {
+            draw(it,palette.surface)
+            if(selected!=null) LandscapeLayout.fit(16,9,it)?.let { frame -> draw(frame,palette.background) }
+        }
         for(t in layout.tiles) {
             draw(t.bounds,if(t.previewEligible) palette.accent else palette.error)
             paint.color=(if(t.previewEligible) palette.onAccent else palette.background) or Color.BLACK

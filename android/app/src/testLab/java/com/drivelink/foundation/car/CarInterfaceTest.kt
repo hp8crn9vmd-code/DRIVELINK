@@ -21,7 +21,11 @@ class CarInterfaceTest {
             assertFalse(v.realAppLaunch || v.realProjection)
             for(i in v.tiles.indices) for(j in i+1 until v.tiles.size)
                 assertFalse(v.tiles[i].bounds.overlaps(v.tiles[j].bounds))
-            if(rtl) assertTrue(v.tiles[0].bounds.x>v.tiles[1].bounds.x)
+            if(v.rail==Rail.START) {
+                assertTrue(v.tiles[0].bounds.y<v.tiles[1].bounds.y)
+                if(rtl) assertTrue(v.tiles[0].bounds.x>content.x)
+                else assertTrue(v.tiles[0].bounds.x<content.x)
+            } else if(rtl) assertTrue(v.tiles[0].bounds.x>v.tiles[1].bounds.x)
             else assertTrue(v.tiles[0].bounds.x<v.tiles[1].bounds.x)
         }
     }
