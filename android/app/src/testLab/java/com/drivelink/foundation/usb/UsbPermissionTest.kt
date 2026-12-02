@@ -73,4 +73,25 @@ class UsbPermissionTest {
         assertEquals(PermissionStatus.BLOCKED,p.begin(1,7,Long.MAX_VALUE-1,true,false).status)
         assertFalse(p.mayOpen(1,7,true,true))
     }
+    @Test fun observedForegroundLossRetiresPendingRequest() {
+        val p=engine()
+        val ticket=p.begin(1,7,0,true,false).ticket!!
+        assertTrue(p.authorityLost(1,7))
+        assertEquals(PermissionStatus.STALE,p.complete(ticket,1,true,true))
+        assertFalse(p.mayOpen(1,7,true,true))
+        assertEquals(PermissionStatus.BLOCKED,p.begin(1,7,2,true,true).status)
+        assertTrue(p.bind(2,7))
+        assertEquals(PermissionStatus.GRANTED,p.begin(2,7,3,true,true).status)
+    }
+    @Test fun observedRevocationBlocksExistingGrantAndStaleLossDoesNot() {
+        val p=engine()
+        assertEquals(PermissionStatus.GRANTED,p.begin(1,7,0,true,true).status)
+        assertFalse(p.authorityLost(1,8))
+        assertTrue(p.mayOpen(1,7,true,true))
+        assertTrue(p.authorityLost(1,7))
+        assertFalse(p.mayOpen(1,7,true,true))
+        assertTrue(p.bind(2,8))
+        assertFalse(p.authorityLost(1,7))
+        assertTrue(p.mayOpen(2,8,true,true))
+    }
 }

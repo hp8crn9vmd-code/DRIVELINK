@@ -5,6 +5,7 @@ import re
 import subprocess
 import zipfile
 from quality import inspect_size
+from permission_manifest import verify_source_manifests
 
 def verify_archive(apk, own, other):
     with zipfile.ZipFile(apk) as z:
@@ -33,6 +34,7 @@ def verify_permissions(output, flavor):
 
 def main():
     root=pathlib.Path(__file__).resolve().parent
+    verify_source_manifests(root / "app/src")
     sdk=os.environ["ANDROID_SDK_ROOT"]
     aapt=pathlib.Path(sdk)/"build-tools/35.0.0/aapt2"
     for flavor,own,other in (("lab",b"DL_LAB_FIXTURE_ONLY",b"DL_ROAD_DISABLED"),("road",b"DL_ROAD_DISABLED",b"DL_LAB_FIXTURE_ONLY")):
