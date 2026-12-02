@@ -176,3 +176,30 @@ class HardwareVariationTests(unittest.TestCase):
         for i,v in enumerate(x.video):
             self.assertEqual(set(v.candidates),{"fixture-"+str(i),"fixture-"+str(i+64)})
         self.assert_no_activation(x)
+
+    def test_foreign_frame_stream_never_populates_selected_stream(self):
+        foreign=CounterSample(1,A,Stage.ENCODER_OUTPUT,"foreign",0,1000,60)
+        own=TransferSample(1,Direction.PHONE_TO_RECEIVER,"fixture",0,1000,100,100)
+        x=assess(A,frame_samples=(foreign,),transfer_samples=(own,))
+        self.assertIs(x.video[0].rates.encoder_counter_rate.status,Status.UNAVAILABLE)
+        self.assertEqual(x.video[0].rates.ignored_samples,1)
+        self.assertEqual(x.transfer.phone_to_receiver.payload_bps.value,800)
+        self.assert_no_activation(x)
+
+    def test_foreign_frame_stream_does_not_poison_current_stream(self):
+        a=CounterSample(1,A,Stage.ENCODER_OUTPUT,"fixture",0,1000,30)
+        b=CounterSample(1,A,Stage.ENCODER_OUTPUT,"foreign",0,1000,60)
+        c=CounterSample(1,A,Stage.RECEIVER_RENDER,"foreign",0,1000,20)
+        for samples in ((a,b,c),(c,b,a)):
+            x=assess(A,frame_samples=samples)
+            self.assertEqual(x.video[0].rates.encoder_counter_rate.value,30)
+            self.assertIs(x.video[0].rates.receiver_counter_rate.status,Status.UNAVAILABLE)
+            self.assertEqual(x.video[0].rates.ignored_samples,2)
+            self.assert_no_activation(x)
+
+    def test_same_stream_counter_conflict_preserved(self):
+        a=CounterSample(1,A,Stage.ENCODER_OUTPUT,"fixture",0,1000,30)
+        b=CounterSample(1,A,Stage.ENCODER_OUTPUT,"fixture",0,1000,31)
+        x=assess(A,frame_samples=(a,b))
+        self.assertIs(x.video[0].rates.encoder_counter_rate.status,Status.CONFLICT)
+        self.assert_no_activation(x)
