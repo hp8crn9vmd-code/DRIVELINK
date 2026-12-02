@@ -85,14 +85,16 @@ class ReservedAreaOwner:
         return assess_pipeline(self._coordinator,self._grant,self._display,
                                requests,now_ms,stream,**evidence)
 
-    def map_point(self,x,y,requests,now_ms,stream,**evidence):
+    def map_point(self,x,y,requests,now_ms,stream,*,scope,request_id,**evidence):
         """Recompute current LAB geometry before mapping a synthetic point.
 
         Never dispatch input. Generic coordinator readiness is still fixture
         evidence, not a plan-bound physical media/input authorization.
         """
+        if (self._display is None or scope!=self._display.scope
+                or type(request_id) is not int or request_id!=self._display.request_id):
+            return None
         result=self.assess(requests,now_ms,stream,**evidence)
         if result.state is not PipelineState.READY:
             return None
-        scope=self._display.scope
         return touch(result.layout,x,y,scope.generation,scope.revision)
