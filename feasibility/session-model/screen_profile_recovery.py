@@ -96,6 +96,7 @@ def _publish(staged,dest):
         raise StorageError("recovered database too large")
     if any(os.path.lexists(str(staged)+suffix) for suffix in ("-wal","-shm","-journal")):
         raise StorageError("staged database not self-contained")
+    os.chmod(staged,0o600)
     with staged.open("rb") as f:
         os.fsync(f.fileno())
     # Same-directory hard-link is atomic and refuses an existing target.
