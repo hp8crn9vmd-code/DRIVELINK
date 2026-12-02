@@ -1,0 +1,5 @@
+# DRIVELINK — 17.02 offline phone interface
+Status: implementation candidate, Android CI pending. Builds on verified LAB identity 17.01.
+Native Activity content with flavor-specific implementation: LAB scrollable bilingual onboarding, connection, four evidence levels of settings and diagnostics; ROAD retains disabled notice only. Scenario button cycles five explicit offline fixtures (empty, denied, error, reconnect, handshake ready), resets to empty on Activity recreation. No persistent or real connection claims. Unknown settings are not editable. No permission, transport, dependency, release or network changes.
+Design uses system font scaling, logical RTL, accessible headings, minimum 48dp control, dark/light palettes, system inset handling for API 29+. Actual layout, screen-reader, large text, contrast of native button, and rotation require device testing. The current mock settings and diagnostic rows are read-only; integration with measured settings engines remains a later adapter task. Tests cover the pure presentation contract, not UI instrumentation.
+Formal approval and field gates unchanged. No main merge.
