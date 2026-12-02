@@ -12,6 +12,9 @@ import android.widget.TextView
 import com.drivelink.foundation.design.VisualIdentity as V
 import com.drivelink.foundation.phone.PhoneFixture
 import com.drivelink.foundation.phone.PhonePresentation
+import com.drivelink.foundation.phone.FirstSetup
+import com.drivelink.foundation.phone.SetupState
+import com.drivelink.foundation.phone.SetupEvent
 
 // Native offline LAB screen. No USB manager, permissions, intents or live settings.
 internal object PhoneContent {
@@ -39,6 +42,47 @@ internal object PhoneContent {
             }
         content.addView(label("DRIVELINK", V.titleSp, palette.accent, true))
         content.addView(label(EnvironmentNotice.text, V.statusSp, palette.text))
+        fun local(en: String, ar: String) = if (rtl) ar else en
+        val setup = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(color(palette.surface))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        content.addView(setup)
+        setup.addView(label(local("First setup — simulation", "الإعداد الأول — محاكاة"), V.bodySp, palette.accent, true))
+        val setupTitle = label("", V.bodySp, palette.text, true)
+        val setupDetail = label("", V.bodySp, palette.text)
+        setup.addView(setupTitle)
+        setup.addView(setupDetail)
+        var setupState = SetupState()
+        fun action(en: String, ar: String): Button = Button(activity).apply {
+            text = local(en, ar)
+            isAllCaps = false
+            minHeight = dp(V.minTouchDp)
+        }
+        val advance = action("Simulate success", "محاكاة النجاح")
+        val fail = action("Simulate failure", "محاكاة الفشل")
+        val retry = action("Retry from USB discovery", "إعادة المحاولة من اكتشاف USB")
+        val detach = action("Reset simulated session", "إعادة ضبط الجلسة المحاكاة")
+        listOf(advance, fail, retry, detach).forEach { setup.addView(it) }
+        fun renderSetup() {
+            val view = FirstSetup.present(setupState, locale)
+            setupTitle.text = view.title
+            setupDetail.text = view.detail
+            advance.isEnabled = view.canAdvance
+            fail.isEnabled = view.canFail
+            retry.isEnabled = view.canRetry
+        }
+        fun send(event: SetupEvent) {
+            setupState = FirstSetup.reduce(setupState, event)
+            renderSetup()
+            setup.announceForAccessibility(setupTitle.text.toString() + ". " + setupDetail.text)
+        }
+        advance.setOnClickListener { send(SetupEvent.SUCCESS) }
+        fail.setOnClickListener { send(SetupEvent.FAILURE) }
+        retry.setOnClickListener { send(SetupEvent.RETRY) }
+        detach.setOnClickListener { send(SetupEvent.DETACH) }
+        renderSetup()
         val scenario = Button(activity).apply {
             minHeight = dp(V.minTouchDp)
             isAllCaps = false
