@@ -9,10 +9,10 @@ from display_area_model import analyze_area, AreaState
 from configuration_validation_model import validate_configuration, ValidationState, Plan
 from screen_profile_model import CaptureScope
 from screen_profile_version_store import VersionedProfileStore
-from resolution_model import Resolution
+from resolution_model import Resolution, MAX_RESOLUTIONS
 from resolution_selection_model import rotated_geometry
 from aspect_geometry_model import AspectFit, analyze_aspect
-from video_codec_model import bounded
+from video_codec_model import bounded, Request
 
 
 class PipelineState(Enum):
@@ -99,7 +99,17 @@ def assess_pipeline(coordinator,grant,display,requests,now_ms,stream,*,
         return blocked()
     # A scoped historical hint is informational only; never added to trials.
     history=None if store is None else store.lookup_hint(scope,descriptor_reports).state
-    result=validate_configuration(scope.generation,requests,now_ms,stream,
+    # Restrict the original exact queries to this grant before policy ranking.
+    # Never manufacture a format or discard conflicting raw evidence lists.
+    if (type(requests) is not tuple or not 1<=len(requests)<=MAX_RESOLUTIONS
+            or any(type(q) is not Request for q in requests)):
+        raise ValueError("invalid original format queries")
+    advertised=frozenset(display.capabilities.profiles(grant.mode))
+    eligible_queries=tuple(q for q in requests
+        if VideoProfile(q.width,q.height,q.fps,display.rotation) in advertised)
+    if not eligible_queries:
+        return blocked()
+    result=validate_configuration(scope.generation,eligible_queries,now_ms,stream,
                     revision=scope.revision,capture_id=scope.capture_id,rotation=display.rotation,**evidence)
     if result.state not in (ValidationState.NEEDS_TRIAL,ValidationState.LAB_VALIDATED):
         return blocked()
