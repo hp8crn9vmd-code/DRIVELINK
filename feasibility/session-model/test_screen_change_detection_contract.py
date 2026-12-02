@@ -112,7 +112,7 @@ class ScreenChangeTests(unittest.TestCase):
         plan=validate_configuration(1,self.requests,1000,"fixture",revision=1,**self.kw).proposed_plan
         with self.store() as db:
             db.save_validated(ID,S,(REPORT,),self.requests,1000,"fixture",expected_revision=1,
-                              trials=(trial(plan,TrialOutcome.PASS),),**self.kw)
+                              trials=(trial(plan,TrialOutcome.PASS,capture_id=S.capture_id),),**self.kw)
             for snap in (None,replace(self.snapshot,touch=Declaration(Status.EMPTY)),
                          replace(self.snapshot,audio=Declaration(Status.UNAVAILABLE))):
                 x=db.assess_hint(S,(REPORT,),self.requests,1000,"fixture",snapshot=snap,**self.kw)
