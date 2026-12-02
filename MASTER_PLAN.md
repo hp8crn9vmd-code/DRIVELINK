@@ -28,7 +28,7 @@
 | 19 | اختبارات التوافق والاعتمادية | 4% | 8 |
 | 20 | التحقق النهائي والإصدار | 2% | 8 |
 
-**نقطة المتابعة:** 15.02 بعد مراجعة هذا الرفع؛ 15.01 اجتاز CI عند b3559f9513fffde0c1533327984353f95f3b7bad. الاعتماد الرسمي 8/160 (5%)؛ 113 مهمة مرتبطة بطلبات تنفيذ؛ 1550 تحققاً مختبرياً مختلفاً؛ 0/7 بوابات ميدانية. لا مساواة بين هذه المؤشرات.
+**نقطة المتابعة:** 15.04 مرشح بانتظار CI؛ 15.03 اجتاز CI عند 373b5bf6479cab234fdfbf2688337edeb0cc3500. الاعتماد الرسمي 8/160 (5%)؛ 115 مهمة مرتبطة بطلبات تنفيذ؛ 1582 تحققاً مختبرياً مختلفاً؛ 0/7 بوابات ميدانية. لا مساواة بين هذه المؤشرات.
 
 ## 01. تعريف المشروع
 
@@ -316,8 +316,8 @@ D02-01 اكتشاف USB والإذن وفتح/إغلاق descriptor؛ D02-02 ا�
 |---|---|---|---|---|
 | 15.01 | تصميم نموذج حالة الجلسة | نموذج immutable للحالة من المالك الحالي | 12 اختبارات PR #131؛ لا live grants أو بيانات خاصة أو آلة مكررة | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #131](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/131) |
 | 15.02 | تطوير حفظ الحالة بصورة آمنة | schema حفظ bounded/versioned وatomic replace، تحقق فساد وexpiry | اختبارات malformed/partial write/unknown version/replay؛ لا استرجاع صلاحية | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #133](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/133) |
-| 15.03 | تطوير معالجة فصل USB | إبطال الجيل عند فصل USB مع إلغاء الطلبات والوسائط | اختبار detach في كل مرحلة وcallbacks القديمة وإغلاق descriptor فعلي لاحقاً | مستعاد؛ LAB_IMPLEMENTED_CI_PENDING |
-| 15.04 | تطوير استعادة التطبيق السابق | اقتراح التطبيق السابق من allowlist فقط | fresh inventory/consent/display grant؛ لا تشغيل تلقائي غير مدعوم | مستعاد؛ RECOVERED_NOT_STARTED |
+| 15.03 | تطوير معالجة فصل USB | إبطال الجيل عند فصل USB مع إلغاء الطلبات والوسائط | اختبار detach في كل مرحلة وcallbacks القديمة وإغلاق descriptor فعلي لاحقاً | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #134](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/134) |
+| 15.04 | تطوير استعادة التطبيق السابق | اقتراح التطبيق السابق من allowlist فقط | fresh inventory/consent/display grant؛ لا تشغيل تلقائي غير مدعوم | مستعاد؛ LAB_IMPLEMENTED_CI_PENDING |
 | 15.05 | تطوير استعادة موضع الوسائط عند الدعم | استعادة موضع محتوى مطابق عند دعم API | content/position/duration/expiry؛ لا DRM bypass أو seek غير مؤكد | مستعاد؛ RECOVERED_NOT_STARTED |
 | 15.06 | تطوير استعادة الملاحة والمهام المدعومة | استعادة وجهة ومهمة مسموحة دون أوامر حساسة محفوظة | fresh consent؛ لا إعادة إرسال رسالة/اتصال؛ اختبارات وصول وغياب | مستعاد؛ RECOVERED_NOT_STARTED |
 | 15.07 | تطوير منع تسرب الموارد وتكرار الجلسات | مالك موارد واحد وجرد مقابض وjobs وحدود retry | إثبات no duplicate generation/no leak؛ قياس مقابض وذاكرة حقيقي لاحقاً | مستعاد؛ RECOVERED_NOT_STARTED |

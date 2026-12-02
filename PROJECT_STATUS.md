@@ -60,3 +60,7 @@ PR #132 source audit 46909255077 passed. 15.02 host-only authenticated storage c
 
 ## 15.03 candidate — 2026-12-02
 PR #133 exact head 78b3ed1b220146c2937e87f6276dec9e18626b79: [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46910135873), [consolidated](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46910135544) passed; 16/16 storage tests, 616 integration, 1566 distinct checks. 15.02 VERIFIED_LAB_FIXTURE_ONLY. 15.03 serialized detach candidate and 16 regressions awaiting CI; expected 1582 distinct checks if all pass. Next verify 15.03 before 15.04; 114 linked IDs before candidate linkage, formal 8/160, D02-01–07 NOT RUN. No actual USB listener, main merge or runtime acceptance.
+
+
+## 15.04 candidate — 2026-12-02
+PR #134 exact head 373b5bf6479cab234fdfbf2688337edeb0cc3500: [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46911047890), [consolidated](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46911047720) passed; 16/16 disconnect tests, 632 integration, 1582 distinct checks. 15.03 VERIFIED_LAB_FIXTURE_ONLY. 15.04 one-use previous-app advice candidate with 16 regression methods; expected 1598 checks if all pass. Next verify 15.04 before 15.05; 115 linked IDs before candidate linkage; formal 8/160; D02-01–07 NOT RUN. No real app restoration, no main merge.
