@@ -1,4 +1,7 @@
 import io
+import pathlib
+import tempfile
+from permission_manifest import verify_manifest, verify_source_manifests
 import unittest
 import warnings
 import zipfile
@@ -51,3 +54,34 @@ class VariantGateTests(unittest.TestCase):
         for output in ("package: com.drivelink.foundation.road","package: com.drivelink.foundation.lab\nuses-permission: android.permission.INTERNET"):
             with self.assertRaises(ValueError):
                 verify_permissions(output,"lab")
+
+    def test_source_manifest_current_contract(self):
+        verify_source_manifests(pathlib.Path(__file__).resolve().parent / "app/src")
+
+    def test_source_manifest_rejects_new_privileges_and_components(self):
+        source=(pathlib.Path(__file__).resolve().parent / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+        for changed in (
+            source.replace("<application", '<uses-permission android:name="android.permission.INTERNET"/><application'),
+            source.replace("<application", '<uses-permission-sdk-23 android:name="android.permission.CAMERA"/><application'),
+            source.replace("</application>", '<service android:name=".Unexpected" android:exported="false"/></application>'),
+            source.replace("</application>", '<receiver android:name=".Unexpected" android:exported="true"/></application>'),
+            source.replace('android:allowBackup="false"', 'android:allowBackup="true"'),
+            source.replace('android:exported="true"', 'android:exported="false"'),
+            source.replace("</manifest>", '<queries><package android:name="other.app"/></queries></manifest>'),
+            source.replace("</activity>", '<intent-filter><action android:name="android.intent.action.VIEW"/></intent-filter></activity>'),
+            source.replace("</application>", '<provider android:name=".Unexpected" android:authorities="x"/></application>'),
+        ):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                verify_manifest(changed)
+
+    def test_source_manifest_rejects_flavor_overlay(self):
+        source=(pathlib.Path(__file__).resolve().parent / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as d:
+            src=pathlib.Path(d)
+            (src/"main").mkdir()
+            (src/"main/AndroidManifest.xml").write_text(source,encoding="utf-8")
+            verify_source_manifests(src)
+            (src/"lab").mkdir()
+            (src/"lab/AndroidManifest.xml").write_text(source,encoding="utf-8")
+            with self.assertRaises(ValueError):
+                verify_source_manifests(src)

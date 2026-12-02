@@ -20,6 +20,14 @@ internal class UsbPermission {
     fun detach(g: Long) {
         if (g == generation) { token = 0; pending = null; blocked = true }
     }
+    // Explicit lifecycle/revocation observation for a current synthetic binding.
+    // Fresh binding and consent are needed after loss; stale observations do nothing.
+    fun authorityLost(g: Long,t: Long): Boolean {
+        if (!current(g,t)) return false
+        pending = null
+        blocked = true
+        return true
+    }
     private fun current(g: Long,t: Long) = token > 0 && g == generation && t == token
     private fun time(now: Long): Boolean {
         if (now < clock) return false
