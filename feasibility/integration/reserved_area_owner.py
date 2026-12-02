@@ -96,12 +96,12 @@ class ReservedAreaOwner:
             return self._revoke(grant,now_ms)
         if self._grant is not grant:
             self._clear_binding()
+            self._last_ms=None
         self._grant,self._display=grant,display
         return True
 
     def _clear_binding(self):
         self._binding=self._bound_ticket=None
-        self._last_ms=None
 
     def assess(self,requests,now_ms,stream,**evidence):
         if not self._current(self._grant,now_ms):
@@ -110,16 +110,19 @@ class ReservedAreaOwner:
         if self._last_ms is not None and now_ms<self._last_ms:
             self._clear_binding()
             return PipelineResult(PipelineState.BLOCKED)
-        result=assess_pipeline(self._coordinator,self._grant,self._display,
-                               requests,now_ms,stream,**evidence)
+        self._last_ms=now_ms
+        try:
+            result=assess_pipeline(self._coordinator,self._grant,self._display,
+                                   requests,now_ms,stream,**evidence)
+        except Exception:
+            self._clear_binding()
+            raise
         if self._binding is not None:
             if (result.state is not PipelineState.READY
                     or result.configuration!=self._binding.configuration
                     or result.layout!=self._binding.layout
                     or self._bound_ticket is not self._coordinator.media):
                 self._clear_binding()
-            else:
-                self._last_ms=now_ms
         return result
 
     def bind_layout(self,requests,now_ms,stream,*,scope,request_id,configuration,layout,**evidence):
