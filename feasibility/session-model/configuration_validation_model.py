@@ -1,5 +1,5 @@
 """08.07: bounded offline joint search and exact synthetic trial validation."""
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 
 from codec_selection_model import select_codec
@@ -21,6 +21,7 @@ class ValidationState(Enum):
     EXHAUSTED="no-remaining-eligible-plan"
     NEEDS_TRIAL="synthetic-trial-required"
     LAB_VALIDATED="synthetic-trial-passed"
+    RETRY_LIMIT="lab-retry-budget-exhausted"
 
 
 @dataclass(frozen=True)
@@ -85,7 +86,8 @@ def validate_configuration(generation, requests, now_ms, stream, *, revision,
 
     Recompute raw evidence; never trust caller-built selection. Scope trial
     evidence to generation, stream, revision, exact plan and explicit age.
-    Contradictory or failed trials skip only that plan. First untested plan
+    Failures remain sticky within the current revision, even after PASS
+    freshness expires. Contradictory or failed trials skip only that plan. First untested plan
     needs a trial; never pretend to run one or apply a passed plan. No plan
     Cartesian materialization: iterate bounded geometry/density/candidate
     lists lazily and stop at first nonfailed plan.
@@ -107,7 +109,9 @@ def validate_configuration(generation, requests, now_ms, stream, *, revision,
     cp={p for p in codec_policies if p.generation==generation and p.stream==stream}
     rp={p for p in rate_policies if p.generation==generation and p.stream==stream}
     scoped=tuple(t for t in trials if t.generation==generation and t.stream==stream
-                 and t.revision==revision and 0<=now_ms-t.sampled_ms<=max_trial_age_ms)
+                 and t.revision==revision and t.sampled_ms<=now_ms
+                 and (t.outcome is TrialOutcome.FAIL
+                      or now_ms-t.sampled_ms<=max_trial_age_ms))
     outcomes={}
     for t in scoped:
         outcomes.setdefault(t.plan,set()).add(t.outcome)
@@ -153,3 +157,78 @@ def validate_configuration(generation, requests, now_ms, stream, *, revision,
                     return result(ValidationState.LAB_VALIDATED,plan,skipped)
                 return result(ValidationState.NEEDS_TRIAL,plan,skipped)
     return result(ValidationState.EXHAUSTED,skipped=skipped)
+
+
+class TrialLedger:
+    """Serialized, in-memory LAB attempt owner for one fixed scope.
+
+    Explicit attempt budget (1..64), including passed attempts. No history
+    eviction or implicit reset. A new scope requires a new owner; caller is
+    responsible for real connection identity, revision and clock. Not durable
+    across process death, not a concurrent or physical execution controller.
+    """
+    def __init__(self,generation,stream,revision,attempt_budget):
+        validate_generation(generation)
+        token(stream)
+        bounded(revision,1,MAX_TIME)
+        bounded(attempt_budget,1,64)
+        self._generation=generation
+        self._stream=stream
+        self._revision=revision
+        self._budget=attempt_budget
+        self._reports=[]
+        self._attempts=0
+        self._pending=None
+        self._last_ms=None
+
+    @property
+    def reports(self):
+        return tuple(self._reports)
+
+    @property
+    def remaining_attempts(self):
+        return self._budget-self._attempts
+
+    @property
+    def pending_attempt_id(self):
+        return None if self._pending is None else self._pending[2]
+
+    def _check_clock(self,now_ms):
+        bounded(now_ms,0,MAX_TIME)
+        if self._last_ms is not None and now_ms<self._last_ms:
+            raise ValueError("clock regression")
+
+    def propose(self,requests,now_ms,**evidence):
+        """Reserve one attempt per new pending proposal; cancellation costs budget."""
+        self._check_clock(now_ms)
+        result=validate_configuration(self._generation,requests,now_ms,self._stream,
+            revision=self._revision,trials=self.reports,**evidence)
+        self._last_ms=now_ms
+        if result.state is ValidationState.NEEDS_TRIAL:
+            # Preserve the reservation only for an unchanged pending plan.
+            if self._pending is None or self._pending[0]!=result.proposed_plan:
+                self._pending=None
+                if not self.remaining_attempts:
+                    return replace(result,state=ValidationState.RETRY_LIMIT,proposed_plan=None)
+                self._attempts+=1
+                self._pending=(result.proposed_plan,now_ms,self._attempts)
+        else:
+            self._pending=None
+        return result
+
+    def record(self,report,now_ms,*,attempt_id):
+        """Consume exactly one matching pending attempt; reject replay or stale scope."""
+        self._check_clock(now_ms)
+        bounded(attempt_id,1,64)
+        if type(report) is not TrialReport:
+            raise ValueError("invalid trial report")
+        if (self._pending is None or attempt_id!=self._pending[2]
+                or (report.generation,report.stream,report.revision)!=
+                   (self._generation,self._stream,self._revision)
+                or report.plan!=self._pending[0]
+                or not self._pending[1]<=report.sampled_ms<=now_ms):
+            return False
+        self._reports.append(report)
+        self._pending=None
+        self._last_ms=now_ms
+        return True
