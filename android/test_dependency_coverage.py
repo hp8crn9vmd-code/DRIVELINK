@@ -1,7 +1,10 @@
+import hashlib
 import tempfile
+from unittest.mock import MagicMock, patch
 import unittest
 from pathlib import Path
-from verify_dependency_coverage import read_metadata, missing_entries, check_url
+from verify_dependency_coverage import (read_metadata, missing_entries, check_url,
+    verify_missing, BlockedDownloadDestination, RestrictedRedirect, ROOTS)
 
 class CoverageTests(unittest.TestCase):
     def test_exact_and_subset(self):
@@ -24,3 +27,43 @@ class CoverageTests(unittest.TestCase):
             p.write_text('<verification-metadata xmlns="https://schema.gradle.org/dependency-verification"><configuration><verify-metadata>false</verify-metadata></configuration><components/></verification-metadata>')
             with self.assertRaises(ValueError):
                 read_metadata(p)
+
+    def test_redirect_rejection_uses_only_next_fixed_root(self):
+        key = ("g", "a", "1", "a-1.jar")
+        data = b"pinned artifact"
+        digest = hashlib.sha256(data).hexdigest()
+        with self.assertRaises(BlockedDownloadDestination):
+            RestrictedRedirect().redirect_request(None, None, 302, "", {}, "https://evil.test/a")
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.status = 200
+        response.geturl.return_value = ROOTS[1] + "g/a/1/a-1.jar"
+        response.read.side_effect = [data, b""]
+        with patch("verify_dependency_coverage.build_opener") as factory:
+            opener = factory.return_value
+            opener.open.side_effect = [BlockedDownloadDestination("blocked"), response]
+            result = verify_missing(key, digest)
+            self.assertEqual(result["sha256"], digest)
+            self.assertEqual([c.args[0].full_url for c in opener.open.call_args_list],
+                             [root + "g/a/1/a-1.jar" for root in ROOTS[:2]])
+
+    def test_all_blocked_redirects_fail_closed_with_coordinate(self):
+        with patch("verify_dependency_coverage.build_opener") as factory:
+            opener = factory.return_value
+            opener.open.side_effect = BlockedDownloadDestination("blocked")
+            with self.assertRaisesRegex(ValueError, "g:a:1:a-1.jar"):
+                verify_missing(("g", "a", "1", "a-1.jar"), "0" * 64)
+            self.assertEqual(opener.open.call_count, len(ROOTS))
+
+    def test_hash_mismatch_does_not_try_other_roots(self):
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.status = 200
+        response.geturl.return_value = ROOTS[0] + "g/a/1/a-1.jar"
+        response.read.side_effect = [b"wrong bytes", b""]
+        with patch("verify_dependency_coverage.build_opener") as factory:
+            opener = factory.return_value
+            opener.open.return_value = response
+            with self.assertRaisesRegex(ValueError, "download hash mismatch"):
+                verify_missing(("g", "a", "1", "a-1.jar"), "0" * 64)
+            self.assertEqual(opener.open.call_count, 1)

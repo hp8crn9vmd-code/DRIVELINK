@@ -76,10 +76,14 @@ def missing_entries(baseline, generated):
     return {key: digest for key, digest in baseline.items() if key not in generated}
 
 
+class BlockedDownloadDestination(ValueError):
+    """A redirect was rejected before the untrusted destination was contacted."""
+
+
 def check_url(url):
     u = urlsplit(url)
     if u.scheme != "https" or u.netloc not in HOSTS or u.fragment:
-        raise ValueError("unexpected download destination")
+        raise BlockedDownloadDestination("unexpected download destination: " + repr(u.hostname))
     return url
 
 
@@ -93,6 +97,7 @@ def verify_missing(key, expected):
     g,n,v,a = key
     relative = "/".join([g.replace(".", "/"),n,v,a])
     opener = build_opener(RestrictedRedirect())
+    blocked = []
     for root in ROOTS:
         url = check_url(root + relative)
         try:
@@ -113,10 +118,17 @@ def verify_missing(key, expected):
                 if digest.hexdigest() != expected:
                     raise ValueError("download hash mismatch: " + ":".join(key))
                 return {"coordinate": list(key), "sha256": expected, "source": response.geturl(), "bytes": total}
+        except BlockedDownloadDestination as exc:
+            # Do not follow the rejected redirect. Only try the next fixed,
+            # already-allowlisted repository with the same exact checksum.
+            blocked.append(f"{urlsplit(root).hostname}: {exc}")
+            print("Blocked redirect for " + ":".join(key) + " via " + blocked[-1], flush=True)
         except HTTPError as exc:
             if exc.code not in (404,410):
                 raise
             exc.close()
+    if blocked:
+        raise ValueError("missing pinned artifact after blocked redirects: " + ":".join(key) + "; " + "; ".join(blocked))
     raise ValueError("missing pinned artifact: " + ":".join(key))
 
 
