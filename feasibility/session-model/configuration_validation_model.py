@@ -5,6 +5,7 @@ from enum import Enum
 from codec_selection_model import select_codec
 from display_scaling_selection_model import contain_fit
 from resolution_model import Resolution
+from resolution_selection_model import rotated_geometry
 from screen_identity_model import validate_generation
 from screen_profile_model import local_id
 from video_codec_model import Request, Implementation, bounded, token
@@ -32,6 +33,7 @@ class Plan:
     implementation: Implementation
     dpi: int
     viewport: Resolution
+    rotation: int=0
 
     def __post_init__(self):
         if type(self.request) is not Request or type(self.viewport) is not Resolution:
@@ -40,6 +42,7 @@ class Plan:
         if type(self.implementation) is not Implementation or self.implementation is Implementation.CONFLICT:
             raise ValueError("invalid implementation")
         bounded(self.dpi,1,10000)
+        rotated_geometry(Resolution(self.request.width,self.request.height),self.rotation)
 
 
 @dataclass(frozen=True)
@@ -85,7 +88,7 @@ class ValidationResult:
 def validate_configuration(generation, requests, now_ms, stream, *, revision,
                            max_trial_age_ms, max_resource_age_ms, trials=(),
                            codec_policies=(), rate_policies=(), density_policy,
-                           density_reports=(), capture_id=None, **evidence):
+                           density_reports=(), capture_id=None, rotation=0, **evidence):
     """Joint search of exact eligible plans, preserving upstream policy order.
 
     Recompute raw evidence; never trust caller-built selection. Scope trial
@@ -109,7 +112,7 @@ def validate_configuration(generation, requests, now_ms, stream, *, revision,
         raise ValueError("invalid trial reports")
     upstream=select_codec(generation,requests,now_ms,stream,codec_policies=codec_policies,
                           rate_policies=rate_policies,density_policy=density_policy,
-                          density_reports=density_reports,**evidence)
+                          density_reports=density_reports,rotation=rotation,**evidence)
     geometry=upstream.rates.display.resolution
     phone=geometry.filtered.inventory.phone
     cp={p for p in codec_policies if p.generation==generation and p.stream==stream}
@@ -133,11 +136,11 @@ def validate_configuration(generation, requests, now_ms, stream, *, revision,
     skipped=0
     for score in geometry.scores:
         source=score.resolution
-        if contain_fit(source,viewport) is None:
+        if contain_fit(rotated_geometry(source,rotation),viewport) is None:
             continue
         declarations={frozenset(d.supported_dpi) for d in density_reports
                       if d.generation==generation and d.stream==stream
-                      and d.source==source and d.viewport==viewport}
+                      and d.source==source and d.viewport==viewport and d.rotation==rotation}
         if len(declarations)!=1:
             continue
         densities=sorted((d for d in next(iter(declarations))
@@ -154,7 +157,7 @@ def validate_configuration(generation, requests, now_ms, stream, *, revision,
                 cpolicy.mime_order.index(c.request.mime),c.encoder,c.request.profile or 0,c.request.level or 0))
         for dpi in densities:
             for c in candidates:
-                plan=Plan(c.request,c.encoder,c.implementation,dpi,viewport)
+                plan=Plan(c.request,c.encoder,c.implementation,dpi,viewport,rotation)
                 observed=outcomes.get(plan,set())
                 if TrialOutcome.FAIL in observed:
                     skipped+=1
