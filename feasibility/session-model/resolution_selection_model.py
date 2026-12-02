@@ -43,13 +43,20 @@ class GeometryScore:
         return (-self.coverage, self.upscale_factor, r.width*r.height, r.width, r.height)
 
 
-def score_geometry(source, viewport):
+def rotated_geometry(source, rotation=0):
+    if type(source) is not Resolution or type(rotation) is not int or rotation not in (0,90,180,270):
+        raise ValueError("invalid rotation or geometry")
+    return Resolution(source.height,source.width) if rotation in (90,270) else source
+
+
+def score_geometry(source, viewport, rotation=0):
     """Ideal aspect-preserving contain fit; not a real viewport transform."""
     if type(source) is not Resolution or type(viewport) is not Resolution:
         raise ValueError("invalid geometry")
-    scale = min(Fraction(viewport.width, source.width),
-                Fraction(viewport.height, source.height))
-    coverage = Fraction(source.width*source.height, viewport.width*viewport.height) * scale**2
+    oriented=rotated_geometry(source,rotation)
+    scale = min(Fraction(viewport.width, oriented.width),
+                Fraction(viewport.height, oriented.height))
+    coverage = Fraction(oriented.width*oriented.height, viewport.width*viewport.height) * scale**2
     return GeometryScore(source, coverage, max(Fraction(1), scale))
 
 
@@ -73,15 +80,16 @@ class ResolutionSelection:
         return False
 
 
-def select_resolution(generation, requests, now_ms, stream, *, viewports=(), **evidence):
+def select_resolution(generation, requests, now_ms, stream, *, viewports=(), rotation=0, **evidence):
     """Recompute filter decisions; rank only eligible exact orientations.
 
-    An explicit LAB viewport is not proof of OEM usable area. No rotation,
-    crop, new mode, fallback outside eligible set, FPS/codec ranking, or apply.
+    An explicit LAB viewport is not proof of OEM usable area. Explicit rotation
+    changes geometry ranking only; no crop, new mode, fallback outside eligible set, FPS/codec ranking, or apply.
     Keep all eligible exact candidates at the preferred geometry for 08.05/06.
     """
     validate_generation(generation)
     token(stream)
+    rotated_geometry(Resolution(1,1),rotation)
     if (type(viewports) is not tuple or len(viewports) > 32
             or any(type(v) is not ViewportReport for v in viewports)):
         raise ValueError("invalid viewport reports")
@@ -100,8 +108,8 @@ def select_resolution(generation, requests, now_ms, stream, *, viewports=(), **e
         state = SelectionState.NO_ELIGIBLE
     else:
         matching = {Resolution(v.request.width,v.request.height) for v in filtered.eligible
-                    if Resolution(v.request.width,v.request.height).orientation is viewport.orientation}
-        scores = tuple(sorted((score_geometry(r,viewport) for r in matching),
+                    if rotated_geometry(Resolution(v.request.width,v.request.height),rotation).orientation is viewport.orientation}
+        scores = tuple(sorted((score_geometry(r,viewport,rotation) for r in matching),
                               key=lambda s:s.preference_key))
         if not scores:
             state = SelectionState.NO_MATCHING_ORIENTATION
