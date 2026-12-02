@@ -88,3 +88,7 @@ PR #139 exact head 3091224cfd90dfb2a3d4f59173532ae971aa02ac: [source audit](http
 
 ## 16.02 candidate — 2026-12-02
 PR #140 exact head dbe99d9eb295552c1d82d872c363e0b18b0300d8: [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46915950173), [consolidated](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46915950008) passed; 16/16 schema tests, 716 integration, 1666 distinct checks. 16.01 VERIFIED_LAB_FIXTURE_ONLY. 16.02 explicit owner binding and one local host TTL setter candidate; sixteen regression methods pending CI, expected 1682 distinct checks if all pass. No physical applied or measured values. Window sources and media reconfiguration deferred. Next verify 16.02 before 16.03. 121 linked IDs before candidate linkage, formal 8/160, D02-01–07 NOT RUN. No main merge.
+
+
+## 16.03 candidate — 2026-12-02
+PR #141 exact head 8f02686449749b0d6346695a5b869479dc5a15c3: [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46924720437), [consolidated](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46924720393) passed (push events, exact SHA); 16/16 binding tests, 732 integration, 1682 distinct checks. 16.02 VERIFIED_LAB_FIXTURE_ONLY. 16.03 independent requested intent ledger and joint automatic plan with twelve regression methods pending CI; expected 1694 distinct checks if all pass. Next verify 16.03 before 16.04. 122 linked IDs before candidate linkage, formal 8/160, D02-01–07 NOT RUN. No actual settings application or main merge.
