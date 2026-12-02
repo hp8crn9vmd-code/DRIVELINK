@@ -28,7 +28,7 @@
 | 19 | اختبارات التوافق والاعتمادية | 4% | 8 |
 | 20 | التحقق النهائي والإصدار | 2% | 8 |
 
-**نقطة المتابعة:** 15.07 مرشح بانتظار CI؛ 15.06 اجتاز CI عند 49189f6d55acc437fe2da1ae9f5ebceff5d683cb. الاعتماد الرسمي 8/160 (5%)؛ 118 مهمة مرتبطة بطلبات تنفيذ في السجل؛ 1626 تحققاً مختبرياً مختلفاً؛ 0/7 بوابات ميدانية. لا مساواة بين هذه المؤشرات.
+**نقطة المتابعة:** 15.08 مرشح بانتظار CI؛ 15.07 اجتاز CI عند 7a6881107d02c0f874c254c08d16fe02424dcd19. الاعتماد الرسمي 8/160 (5%)؛ 119 مهمة مرتبطة بطلبات تنفيذ في السجل؛ 1638 تحققاً مختبرياً مختلفاً؛ 0/7 بوابات ميدانية. لا مساواة بين هذه المؤشرات.
 
 ## 01. تعريف المشروع
 
@@ -320,8 +320,8 @@ D02-01 اكتشاف USB والإذن وفتح/إغلاق descriptor؛ D02-02 ا�
 | 15.04 | تطوير استعادة التطبيق السابق | اقتراح التطبيق السابق من allowlist فقط | fresh inventory/consent/display grant؛ لا تشغيل تلقائي غير مدعوم | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #135](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/135) |
 | 15.05 | تطوير استعادة موضع الوسائط عند الدعم | استعادة موضع محتوى مطابق عند دعم API | content/position/duration/expiry؛ لا DRM bypass أو seek غير مؤكد | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #136](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/136) |
 | 15.06 | تطوير استعادة الملاحة والمهام المدعومة | استعادة وجهة ومهمة مسموحة دون أوامر حساسة محفوظة | fresh consent؛ لا إعادة إرسال رسالة/اتصال؛ اختبارات وصول وغياب | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #137](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/137) |
-| 15.07 | تطوير منع تسرب الموارد وتكرار الجلسات | مالك موارد واحد وجرد مقابض وjobs وحدود retry | إثبات no duplicate generation/no leak؛ قياس مقابض وذاكرة حقيقي لاحقاً | مستعاد؛ LAB_IMPLEMENTED_CI_PENDING |
-| 15.08 | اختبار الفصل والاستعادة وتوقف العمليات | مصفوفة فصل قصير/طويل وkill/reboot/change screen/low memory | اختبارات process death وفساد وإعادة تشغيل حقيقية بعد التنفيذ | مستعاد؛ RECOVERED_NOT_STARTED |
+| 15.07 | تطوير منع تسرب الموارد وتكرار الجلسات | مالك موارد واحد وجرد مقابض وjobs وحدود retry | إثبات no duplicate generation/no leak؛ قياس مقابض وذاكرة حقيقي لاحقاً | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #138](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/138) |
+| 15.08 | اختبار الفصل والاستعادة وتوقف العمليات | مصفوفة فصل قصير/طويل وkill/reboot/change screen/low memory | اختبارات process death وفساد وإعادة تشغيل حقيقية بعد التنفيذ | مستعاد؛ LAB_IMPLEMENTED_CI_PENDING |
 
 ## 33. المرحلة 16 — محرك الإعدادات الحقيقية
 
