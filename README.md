@@ -2,7 +2,7 @@
 
 Independent Android phone-to-car USB projection project. Target V1.0; governing Engineering Master Plan V3.0 (exact archival copy pending). Tablet excluded.
 
-Phase 01 static audit accepted: 8/160 tasks (5%), 1/20 phases. Phase 02 physical feasibility remains unproven; Phase 03–10 preparation is provisional LAB only. Tested LAB checkpoint PR #91 (2001829d58b632938ba372a4963534bbc86147ce): 1,025 distinct checks, no device projection claim. Phase 10 LAB 6/8; 10.06 expansion blocked and 10.08 physical test NOT RUN. Diagnostic USB probe only; no real vehicle compatibility, no ROAD or merge approval.
+Phase 01 has formal approval for 8/160 tasks. The review branch has verified Phase 16 in the LAB, including all 30 settings. Physical USB and vehicle validation await D02-01 through D02-07. [Phase 16 report](SETTINGS_EFFECTS_16_08.md).
 
 See [project status](PROJECT_STATUS.md), [current engineering audit](ENGINEERING_STATUS_2026_12_02.md), [progress history](PROGRESS.md), [consolidated diagnosis](PHASE_01_DIAGNOSTIC_REPORT.md), [decisions](DECISIONS.md), [CI review](CI_AUDIT_REPORT.md), [USB quality report](PHASE_04_USB_REPORT.md), [source pins](references/sources.json), [field protocol](FIELD_TEST_PROTOCOL.md) and [reconciliation review](docs/reconciliation/MAIN_LAB_REVIEW_2026_12_02.md). Strict dependency verification checkpoint documented in CI audit; it is not publisher authenticity or production acceptance. No third-party code import approved.
 
@@ -11,7 +11,7 @@ Project Control V1.4.9 is separate project-management tooling, not Android task 
 
 ## Engineering master plan — start here
 
-[MASTER_PLAN.md](MASTER_PLAN.md) — consolidated 20-phase / 160-task operational reference (not a verbatim original archive). [Execution matrix](docs/plan/EXECUTION_MATRIX.csv) · [Traceability](docs/plan/MASTER_PLAN_TRACEABILITY.csv) · [Continuation checkpoint](docs/plan/CONTINUATION.md). Verified LAB checkpoint PR #139: 1650 distinct checks, 700 integration tests; Phase 15 LAB 8/8; 16.01 candidate awaiting CI. Formal 8/160 (5%), physical 0/7 NOT RUN. Owner-directed LAB preparation through Phase 20 precedes real execution; no ROAD acceptance implied.
+The working plan covers 20 phases and 160 tasks. PRs link to 128 task IDs. The next LAB task is 17.01, visual identity. [Master plan](MASTER_PLAN.md) · [Execution matrix](docs/plan/EXECUTION_MATRIX.csv) · [Traceability](docs/plan/MASTER_PLAN_TRACEABILITY.csv) · [Continuation checkpoint](docs/plan/CONTINUATION.md).
 
 ## CI efficiency and cost control — Engineering plan addendum
 
@@ -49,4 +49,4 @@ References: [Actions billing](https://docs.github.com/en/billing/managing-billin
 
 
 ## Parallel readiness programme (2026-12-02)
-Owner-directed [parallel readiness](docs/plan/PARALLEL_READINESS.md) supplements the original 160 tasks, prioritizing strength reinforcement and weakness remediation in parallel independent LAB workstreams before real implementation. PR #143 passed 1706 distinct checks, 756 integration; Phase 16 LAB 4/8. No actual vehicle acceptance; main unchanged pending approved merge.
+The seven workstreams continue on the review branch. Batch 05 recorded 1751 host and probe checks, including 801 integration tests. [Parallel workstreams](docs/plan/PARALLEL_READINESS.md).
