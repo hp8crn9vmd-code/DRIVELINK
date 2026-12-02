@@ -10,9 +10,8 @@ internal data class PreviewSelection(val preferred:CarApp=CarApp.MAPS) {
 }
 internal object LandscapeLayout {
     // One side rail when it fits. A bottom rail remains the fallback for short screens.
-    fun side(area:Area,motion:Motion,fresh:Boolean,rtl:Boolean):CarLayout? {
+    fun side(area:Area,motion:Motion,fresh:Boolean,rtl:Boolean,target:Int=VisualIdentity.roadTouchDp):CarLayout? {
         val gap=8
-        val target=VisualIdentity.roadTouchDp
         val apps=CarApp.values()
         if(area.w<=area.h || area.h<apps.size*target+(apps.size+1)*gap ||
             area.w<2*target+3*gap) return null

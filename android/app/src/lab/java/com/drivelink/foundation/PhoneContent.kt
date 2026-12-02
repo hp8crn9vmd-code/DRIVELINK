@@ -102,11 +102,14 @@ internal object PhoneContent {
         val oemButton = action("Toggle simulated OEM menu", "تبديل قائمة السيارة المحاكاة")
         val refresh=action("Simulate fresh display grant", "محاكاة منح مساحة جديدة")
         val choose=action("Change preferred preview app", "تغيير التطبيق المفضل للمعاينة")
-        listOf(shape,motionButton,oemButton,refresh,choose).forEach { car.addView(it) }
+        val font=action("Change simulated font scale", "تغيير حجم الخط المحاكى")
+        val unknownGrant=action("Simulate unknown display area", "محاكاة مساحة عرض مجهولة")
+        listOf(shape,motionButton,oemButton,refresh,choose,font,unknownGrant).forEach { car.addView(it) }
         val diagram=CarDiagram(activity,palette)
         car.addView(diagram,LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(220)))
         val legend=label("",V.bodySp,palette.text)
         car.addView(legend)
+        var fontPercent=100
         var selection=PreviewSelection()
         var fixture=ScreenFixture.PORTRAIT
         var motion=Motion.UNKNOWN
@@ -122,8 +125,9 @@ internal object PhoneContent {
         }
         fun renderCar() {
             // All motion values are fixtures; parkedFresh never represents real telemetry.
-            val layout=layoutOwner.layout(motion,motion==Motion.PARKED,rtl)
+            val layout=layoutOwner.layout(motion,motion==Motion.PARKED,rtl,fontPercent)
             refresh.isEnabled=!oem
+            unknownGrant.isEnabled=!oem
             val shapeName=when(fixture) {
                 ScreenFixture.PORTRAIT -> local("Portrait","طولية")
                 ScreenFixture.LANDSCAPE -> local("Landscape","عرضية")
@@ -146,6 +150,8 @@ internal object PhoneContent {
             }
             val header=local("Screen: ","الشاشة: ")+shapeName+"\n"+local("Motion: ","الحركة: ")+motionName
             val detail=if(oem) local("OEM owns the screen. No DRIVELINK controls.","قائمة السيارة تملك الشاشة. لا عناصر تحكم DRIVELINK.")
+                else if(layout.status==com.drivelink.foundation.car.LayoutStatus.TOO_SMALL)
+                    local("Controls do not fit. No preview controls.","المساحة لا تكفي لعناصر التحكم. المعاينة معطلة.")
                 else if(layout.tiles.isEmpty()) local("No usable grant.","لا مساحة ممنوحة صالحة.")
                 else layout.tiles.joinToString("\n") { tile ->
                     "${tile.app.ordinal+1}. "+CarInterface.label(tile.app,locale)+
@@ -154,7 +160,7 @@ internal object PhoneContent {
             val visible=selection.visible(layout)
             val selected=local("Preferred preview: ","المعاينة المفضلة: ")+CarInterface.label(selection.preferred,locale)
             val actual=visible?.let { CarInterface.label(it,locale) } ?: local("Unavailable","غير متاح")
-            val description=header+"\n"+detail+"\n"+selected+"\n"+local("Visible preview: ","المعاينة الظاهرة: ")+actual
+            val description=header+"\n"+local("Simulated font: ","الخط المحاكى: ")+fontPercent+"%\n"+detail+"\n"+selected+"\n"+local("Visible preview: ","المعاينة الظاهرة: ")+actual
             legend.text=description
             diagram.update(fixture,layout,description,visible)
         }
@@ -178,6 +184,18 @@ internal object PhoneContent {
         choose.setOnClickListener {
             selection=PreviewSelection(CarApp.values()[(selection.preferred.ordinal+1)%CarApp.values().size])
             renderCar()
+        }
+        font.setOnClickListener {
+            fontPercent=when(fontPercent) { 100 -> 150; 150 -> 200; else -> 100 }
+            renderCar()
+        }
+        unknownGrant.setOnClickListener {
+            if(!oem) {
+                revision++
+                motion=Motion.UNKNOWN
+                layoutOwner.update(fixture.evidence().copy(revision=revision,reservationsKnown=false))
+                renderCar()
+            }
         }
         renderCar()
         val scenario = Button(activity).apply {
