@@ -16,6 +16,7 @@ import com.drivelink.foundation.phone.FirstSetup
 import com.drivelink.foundation.phone.SetupState
 import com.drivelink.foundation.phone.SetupEvent
 import com.drivelink.foundation.car.CarInterface
+import com.drivelink.foundation.car.PortraitLayoutOwner
 import com.drivelink.foundation.car.CarDiagram
 import com.drivelink.foundation.car.ScreenFixture
 import com.drivelink.foundation.car.Motion
@@ -97,7 +98,8 @@ internal object PhoneContent {
         val shape = action("Change screen fixture", "تغيير شكل الشاشة المحاكاة")
         val motionButton = action("Change simulated motion", "تغيير الحركة المحاكاة")
         val oemButton = action("Toggle simulated OEM menu", "تبديل قائمة السيارة المحاكاة")
-        listOf(shape,motionButton,oemButton).forEach { car.addView(it) }
+        val refresh=action("Simulate fresh display grant", "محاكاة منح مساحة جديدة")
+        listOf(shape,motionButton,oemButton,refresh).forEach { car.addView(it) }
         val diagram=CarDiagram(activity,palette)
         car.addView(diagram,LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(220)))
         val legend=label("",V.bodySp,palette.text)
@@ -105,15 +107,28 @@ internal object PhoneContent {
         var fixture=ScreenFixture.PORTRAIT
         var motion=Motion.UNKNOWN
         var oem=false
+        val layoutOwner=PortraitLayoutOwner()
+        var revision=1L
+        layoutOwner.attach(1)
+        layoutOwner.update(fixture.evidence())
+        fun refreshGrant() {
+            if(oem) return
+            revision++
+            layoutOwner.update(fixture.evidence().copy(revision=revision))
+        }
         fun renderCar() {
             // All motion values are fixtures; parkedFresh never represents real telemetry.
-            val layout=CarInterface.layout(1,1,fixture.evidence(),oem,motion,motion==Motion.PARKED,rtl)
+            val layout=layoutOwner.layout(motion,motion==Motion.PARKED,rtl)
+            refresh.isEnabled=!oem
             val shapeName=when(fixture) {
                 ScreenFixture.PORTRAIT -> local("Portrait","طولية")
                 ScreenFixture.LANDSCAPE -> local("Landscape","عرضية")
                 ScreenFixture.SQUARE -> local("Square","مربعة")
                 ScreenFixture.ULTRAWIDE -> local("Ultrawide","عريضة جداً")
                 ScreenFixture.SPLIT -> local("Split","مقسمة")
+                ScreenFixture.HONDA_NARROW_FIXTURE -> local("Honda narrow synthetic fixture","نموذج هوندا ضيق محاكى")
+                ScreenFixture.HONDA_TALL_FIXTURE -> local("Honda tall synthetic fixture","نموذج هوندا طويل محاكى")
+                ScreenFixture.PORTRAIT_FULL_GRANT_FIXTURE -> local("Synthetic full portrait grant","مساحة طولية كاملة محاكاة")
             }
             val motionName=when(motion) {
                 Motion.UNKNOWN -> local("Unknown","مجهولة")
@@ -133,13 +148,21 @@ internal object PhoneContent {
         }
         shape.setOnClickListener {
             fixture=ScreenFixture.values()[(fixture.ordinal+1)%ScreenFixture.values().size]
+            motion=Motion.UNKNOWN
+            refreshGrant()
             renderCar()
         }
         motionButton.setOnClickListener {
             motion=Motion.values()[(motion.ordinal+1)%Motion.values().size]
             renderCar()
         }
-        oemButton.setOnClickListener { oem=!oem;renderCar() }
+        oemButton.setOnClickListener {
+            oem=!oem
+            motion=Motion.UNKNOWN
+            layoutOwner.setOem(oem)
+            renderCar()
+        }
+        refresh.setOnClickListener { motion=Motion.UNKNOWN;refreshGrant();renderCar() }
         renderCar()
         val scenario = Button(activity).apply {
             minHeight = dp(V.minTouchDp)
