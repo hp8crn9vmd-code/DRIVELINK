@@ -1,3 +1,6 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -34,3 +37,25 @@ androidComponents {
 }
 
 dependencies { testImplementation("junit:junit:4.13.2") }
+
+// Build-only inventory; no runtime dependency or Android permission added.
+tasks.register("resolvedDependencyInventory") {
+    doLast {
+        val scopes = listOf("labDebugRuntimeClasspath", "roadDebugRuntimeClasspath",
+            "labDebugUnitTestRuntimeClasspath", "roadDebugUnitTestRuntimeClasspath")
+        fun coordinate(id: ModuleComponentIdentifier) = "${id.group}:${id.module}:${id.version}"
+        val graphs = scopes.associateWith { name ->
+            val graph = configurations.getByName(name).incoming.resolutionResult
+            check(graph.allDependencies.all { it is ResolvedDependencyResult }) { "Unresolved dependency in $name" }
+            val modules = graph.allComponents.mapNotNull { it.id as? ModuleComponentIdentifier }
+                .map { coordinate(it) }.distinct().sorted()
+            val direct = graph.root.dependencies.filterIsInstance<ResolvedDependencyResult>()
+                .filterNot { it.isConstraint }.mapNotNull { it.selected.id as? ModuleComponentIdentifier }
+                .map { coordinate(it) }.distinct().sorted()
+            mapOf("components" to modules, "direct" to direct)
+        }
+        val destination = layout.buildDirectory.file("reports/dependencies/resolved.json").get().asFile
+        destination.parentFile.mkdirs()
+        destination.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(graphs)))
+    }
+}
