@@ -47,8 +47,8 @@ def run(requests,kw,g=1,stream="fixture"):
     return validate_configuration(g,requests,NOW,stream,**kw)
 
 
-def trial(plan,outcome,g=1,stream="fixture",revision=1,ms=980):
-    return TrialReport(g,stream,revision,plan,ms,outcome)
+def trial(plan,outcome,g=1,stream="fixture",revision=1,ms=980,capture_id=None):
+    return TrialReport(g,stream,revision,plan,ms,outcome,capture_id)
 
 
 class AutoConfigurationIntegrationTests(unittest.TestCase):
