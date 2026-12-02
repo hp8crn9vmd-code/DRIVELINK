@@ -85,3 +85,24 @@ tasks.register('observeGraph') {
         file('observed-graph.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([components: components, edges: edges, status: 'OBSERVED_NOT_APPROVED']))
     }
 }
+
+// Resolve artifact bytes only; no candidate classes are loaded or executed.
+tasks.register('observeArtifacts') {
+    dependsOn 'observeGraph'
+    doLast {
+        def artifacts = candidate.incoming.artifacts.artifacts
+        if (artifacts.isEmpty()) throw new GradleException('Empty candidate artifact inventory')
+        def records = artifacts.collect { a ->
+            def id = a.id.componentIdentifier
+            if (!(id instanceof ModuleComponentIdentifier)) throw new GradleException('Unexpected artifact component')
+            def digest = java.security.MessageDigest.getInstance('SHA-256')
+            a.file.withInputStream { stream ->
+                byte[] buffer = new byte[65536]
+                int n
+                while ((n = stream.read(buffer)) != -1) digest.update(buffer, 0, n)
+            }
+            [coordinate: "${id.group}:${id.module}:${id.version}".toString(), name: a.file.name, sha256: digest.digest().encodeHex().toString()]
+        }.sort { a -> a.coordinate + ':' + a.name }
+        file('observed-artifacts.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(records))
+    }
+}

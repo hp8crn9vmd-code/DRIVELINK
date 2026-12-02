@@ -25,7 +25,7 @@ jobs:
   observe:
     needs: preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -50,6 +50,12 @@ jobs:
           fi
           if test "$status" != 0; then exit "$status"; fi
           cp "$work/project/observed-graph.json" "$RUNNER_TEMP/candidate-graph.json"
+          # Isolated project only: generate candidate evidence, never load candidate plugins.
+          "$work/gradle-9.5.0/bin/gradle" -p "$work/project" --no-daemon --no-build-cache --no-configuration-cache -PreviewSecurityConstraints=true --write-verification-metadata sha256 observeArtifacts
+          cp "$work/project/observed-artifacts.json" "$RUNNER_TEMP/candidate-artifacts.json"
+          cp "$work/project/gradle/verification-metadata.xml" "$RUNNER_TEMP/candidate-verification.xml"
+      - name: Compare observed artifact digests with independent official downloads
+        run: python3 -W error feasibility/toolchain-upgrade/verify_candidate_artifacts.py "$RUNNER_TEMP/candidate-graph.json" "$RUNNER_TEMP/candidate-artifacts.json" "$RUNNER_TEMP/candidate-verification.xml" "$RUNNER_TEMP/candidate-artifact-comparison.json"
       - name: Query advisories for selected candidate metadata
         run: python3 -W error feasibility/toolchain-upgrade/scan_candidate.py "$RUNNER_TEMP/candidate-graph.json" "$RUNNER_TEMP/candidate-advisories.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -59,6 +65,9 @@ jobs:
           path: |
             ${{ runner.temp }}/candidate-graph.json
             ${{ runner.temp }}/candidate-advisories.json
+            ${{ runner.temp }}/candidate-artifacts.json
+            ${{ runner.temp }}/candidate-verification.xml
+            ${{ runner.temp }}/candidate-artifact-comparison.json
             ${{ runner.temp }}/candidate-resolution-diagnostics.json
             ${{ runner.temp }}/candidate-resolution.log
           if-no-files-found: error
