@@ -3,8 +3,7 @@ from dataclasses import dataclass
 from enum import Enum
 from measured_settings_route import MeasuredSettingsRoute
 from settings_binding_route import binding
-from verified_settings_schema import catalog,lookup,validate_request,Role,Source
-from requested_settings_route import LOCAL_KEY
+from verified_settings_schema import catalog,lookup,validate_request,Role
 from video_codec_model import bounded
 
 
@@ -61,22 +60,25 @@ class SettingsControlRoute(MeasuredSettingsRoute):
     or vehicle support. Applying requires the existing separate request CAS.
     Revalidate on each submit; no reliance on cached UI state.
     """
-    def control_view(self,key,ticket,now_ms,requests=(),stream="fixture",**evidence):
-        spec=lookup(key)
-        valid=self._request_clock(now_ms)
-        ack=False
-        # Empty format queries mean the optional display evidence is absent.
-        # Do not invoke the pipeline with an invented or empty query set.
-        missing_queries=(spec.source is Source.CONFIGURATION and
-                         type(requests) is tuple and not requests)
-        if valid and spec.role is Role.REQUEST and key!=LOCAL_KEY and not missing_queries:
-            ack=self.read_applied_setting(key,ticket,now_ms,requests,stream,**evidence) is not None
-        return ControlView(key,control_state(spec.role,binding(key).writable,valid,
-            self.coordinator.connected,self._session_store._anchor._live is not None,ack))
+    def _control_views(self, specs, ticket, now_ms, requests, stream, evidence):
+        valid = self._request_clock(now_ms)
+        connected = self.coordinator.connected
+        record_present = self._session_store._anchor._live is not None
+        applied = {}
+        if valid:
+            applied = self._applied_settings(specs, ticket, now_ms, requests, stream, evidence)
+        return tuple(
+            ControlView(spec.key, control_state(
+                spec.role, binding(spec.key).writable, valid, connected, record_present, spec.key in applied
+            ))
+            for spec in specs
+        )
 
-    def control_catalog(self,ticket,now_ms,requests=(),stream="fixture",**evidence):
-        return tuple(self.control_view(s.key,ticket,now_ms,requests,stream,**evidence)
-                     for s in catalog())
+    def control_view(self, key, ticket, now_ms, requests=(), stream="fixture", **evidence):
+        return self._control_views((lookup(key),), ticket, now_ms, requests, stream, evidence)[0]
+
+    def control_catalog(self, ticket, now_ms, requests=(), stream="fixture", **evidence):
+        return self._control_views(catalog(), ticket, now_ms, requests, stream, evidence)
 
     def submit_control(self,key,value,ticket,now_ms,*,expected_revision):
         validate_request(key,value)
