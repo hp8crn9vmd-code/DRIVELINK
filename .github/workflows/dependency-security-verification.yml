@@ -3,7 +3,7 @@ on:
   push:
     paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', '.github/workflows/dependency-security-verification.yml']
   pull_request:
-    paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', '.github/workflows/dependency-security-verification.yml']
+    paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', '.github/workflows/dependency-security-verification.yml', 'docs/reconciliation/FULL_VALIDATION.md']
   workflow_dispatch:
 permissions:
   contents: read

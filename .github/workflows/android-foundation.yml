@@ -4,7 +4,7 @@ on:
     paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', 'PHASE_03_ARCHITECTURE_REPORT.md', 'PHASE_04_USB_REPORT.md', '.github/workflows/android-foundation.yml']
   workflow_dispatch:
   pull_request:
-    paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', 'PHASE_03_ARCHITECTURE_REPORT.md', 'PHASE_04_USB_REPORT.md', '.github/workflows/android-foundation.yml']
+    paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', 'PHASE_03_ARCHITECTURE_REPORT.md', 'PHASE_04_USB_REPORT.md', '.github/workflows/android-foundation.yml', 'docs/reconciliation/FULL_VALIDATION.md']
 permissions:
   contents: read
 jobs:
