@@ -94,6 +94,7 @@ def analyze_common(generation, requests, now_ms, stream, codecs=None,
     A video candidate needs exact positive encoder, receiver geometry and
     receiver full-format evidence. Counter samples remain separate diagnostics:
     an observed payload rate is not a capacity or headroom measurement.
+    Frame and transfer diagnostics are scoped to the same requested stream.
     Audio and touch intersections are independent; no simultaneous-operation
     claim, conversion, coordinate transformation or endpoint binding.
     """
@@ -105,7 +106,7 @@ def analyze_common(generation, requests, now_ms, stream, codecs=None,
     video = []
     for entry in geometry.entries:
         rates = analyze_rates(generation, entry.request, now_ms, codecs,
-                              rate_reports, frame_samples)
+                              rate_reports, frame_samples, stream=stream)
         encoders = tuple(CommonEncoder(a.canonical_name,
                          common_state(a.verdict, entry, rates.receiver_declared))
                          for a in entry.codec_assessments)
