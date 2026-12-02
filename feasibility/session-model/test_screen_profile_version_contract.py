@@ -43,7 +43,7 @@ class ProfileVersionTests(unittest.TestCase):
         plan=validate_configuration(1,self.requests,1000,"fixture",revision=1,**self.kw).proposed_plan
         with ChangeAwareStore(self.path,SECRET) as db:
             db.save_validated(ID,S,(REPORT,),self.requests,1000,"fixture",
-                              expected_revision=1,trials=(trial(plan,TrialOutcome.PASS),),**self.kw)
+                              expected_revision=1,trials=(trial(plan,TrialOutcome.PASS,capture_id=S.capture_id),),**self.kw)
         return plan
 
     def version(self):
