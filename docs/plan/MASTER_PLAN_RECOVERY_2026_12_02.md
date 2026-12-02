@@ -1,0 +1,16 @@
+# Master plan recovery and traceability — 2026-12-02
+Baseline: reconciled tested LAB head 4ffd8f16a648a5d5b34893fbd6fef1f97fe7eeed, PR #93, 5/5 workflows successful. This is a recovery ledger, NOT MASTER_PLAN.md, not an acceptance decision.
+
+## Recovery sources and gaps
+The conversation retrieval identifies a full original 37-section, 20-phase, 160-task plan in assistant output 2026-11-30 14:57:01 UTC and user-provided copy 2026-12-01 10:10:18 UTC, but does not expose the full verbatim text. Library/conversation file search yielded the unrelated abbreviated nine-phase project-control site and a verification file, not the original master plan. Repository MASTER_PLAN.md lookup returned 404 on the pinned head. A focused Phase 11 retrieval yielded eight titles, weight 5%, and criterion; a subsequent combined Phase 12–14 retrieval yielded no matches. Do not replace the original with a reconstructed plan or infer missing weights/criteria.
+
+## Ledger accounting
+- 160 numbered slots, exactly 20 phases of eight. IDs are the known numbering convention, not invented task titles.
+- 80 linked PR task IDs 01.01–10.08, with source PR titles and formal evidence categories; this is inventory mapping, not individual revalidation or full requirement conformance.
+- 56 titles from recovered excerpts for phases 05–11; 48 overlap the linked PRs. 32 PR labels (phases 01–04) retained as implementation labels only, not original wording.
+- 8 recovered Phase 11 tasks without a linked implementation PR; 72 slots (12–20) with unavailable original titles in this recovery pass. Phase 01 approved 8; 152 NOT_APPROVED; physical 0/7. Phase 10 provisional LAB 6/8, 10.06 shared-only gate, 10.08 readiness only. Phase 02–09 PR inventory provisional, not production acceptance. Additional 04.09 CI work and PR #93 reconciliation outside 160.
+- Source files for recovered titles: PHASE_05_PLAN_EXTRACT.md, PHASE_06_PLAN_EXTRACT.md, PHASE_07_RECOVERED_PLAN.md, PHASE_08_RECOVERED_PLAN.md, PHASE_09_RECOVERED_PLAN.md, PHASE_10_RECOVERED_PLAN.md, PHASE_11_RECOVERED_PLAN.md. Website numbering is conflicting, not original authority.
+- [Traceability CSV](MASTER_PLAN_TRACEABILITY.csv) uses a separate provenance column for title wording and scope status; blank names deliberately indicate missing requirements. No exact master plan archival claim.
+
+## Next gate
+Review this inventory and recover remaining original text when available. First mandatory physical test D02-01, stationary diagnostic USB probe; no later field gates without prerequisite acceptance. Provisional Phase 11.01 reference/contract review may be considered separately, not actual projection or formal phase advance. Preserve verified reconciliation and avoid unnecessary CI runs; no workflow changes, no paid resources, no merge.
