@@ -177,6 +177,7 @@ class TrialLedger:
         self._revision=revision
         self._budget=attempt_budget
         self._reports=[]
+        self._attempts=0
         self._pending=None
         self._last_ms=None
 
@@ -186,7 +187,7 @@ class TrialLedger:
 
     @property
     def remaining_attempts(self):
-        return self._budget-len(self._reports)
+        return self._budget-self._attempts
 
     def _check_clock(self,now_ms):
         bounded(now_ms,0,MAX_TIME)
@@ -194,17 +195,18 @@ class TrialLedger:
             raise ValueError("clock regression")
 
     def propose(self,requests,now_ms,**evidence):
-        """Recompute eligibility on each call, without recording an attempt."""
+        """Reserve one attempt per new pending proposal; cancellation costs budget."""
         self._check_clock(now_ms)
         result=validate_configuration(self._generation,requests,now_ms,self._stream,
             revision=self._revision,trials=self.reports,**evidence)
         self._last_ms=now_ms
         if result.state is ValidationState.NEEDS_TRIAL:
-            if not self.remaining_attempts:
-                self._pending=None
-                return replace(result,state=ValidationState.RETRY_LIMIT,proposed_plan=None)
-            # Preserve the opening time only for an unchanged pending plan.
+            # Preserve the reservation only for an unchanged pending plan.
             if self._pending is None or self._pending[0]!=result.proposed_plan:
+                self._pending=None
+                if not self.remaining_attempts:
+                    return replace(result,state=ValidationState.RETRY_LIMIT,proposed_plan=None)
+                self._attempts+=1
                 self._pending=(result.proposed_plan,now_ms)
         else:
             self._pending=None
@@ -215,7 +217,7 @@ class TrialLedger:
         self._check_clock(now_ms)
         if type(report) is not TrialReport:
             raise ValueError("invalid trial report")
-        if (self._pending is None or not self.remaining_attempts
+        if (self._pending is None
                 or (report.generation,report.stream,report.revision)!=
                    (self._generation,self._stream,self._revision)
                 or report.plan!=self._pending[0]
