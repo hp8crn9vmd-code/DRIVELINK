@@ -12,3 +12,7 @@ Continue 01–20 LAB preparation before real execution. Real-only milestones rem
 
 ## Report template
 Task ID / requirement / provenance / changes and files / commit+PR / test run IDs and actual outcomes / LAB status / formal acceptance / blockers and decisions / next task / ask owner to continue. Keep plan changes versioned, no silent renumbering. Only use measured metrics with source and unit. Keep CI costs bounded and do not disable required checks.
+
+
+## 15.02 candidate
+PR #132 source audit 46909255077 passed. 15.02 host-only authenticated storage candidate; 16 new test methods awaiting exact-head CI, no formal approval. Baseline 1550 distinct checks; expected 1566 if all pass. Next verify 15.02 before 15.03. Plan remains on successor of docs/master-plan-v3; no main merge.

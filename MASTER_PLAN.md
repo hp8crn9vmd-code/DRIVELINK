@@ -315,7 +315,7 @@ D02-01 اكتشاف USB والإذن وفتح/إغلاق descriptor؛ D02-02 ا�
 | المهمة | العنوان | التنفيذ التفصيلي (إرشاد تشغيلي مضاف) | دليل القبول المطلوب | الحالة والمصدر |
 |---|---|---|---|---|
 | 15.01 | تصميم نموذج حالة الجلسة | نموذج immutable للحالة من المالك الحالي | 12 اختبارات PR #131؛ لا live grants أو بيانات خاصة أو آلة مكررة | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY; [PR #131](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/131) |
-| 15.02 | تطوير حفظ الحالة بصورة آمنة | schema حفظ bounded/versioned وatomic replace، تحقق فساد وexpiry | اختبارات malformed/partial write/unknown version/replay؛ لا استرجاع صلاحية | مستعاد؛ RECOVERED_NOT_STARTED |
+| 15.02 | تطوير حفظ الحالة بصورة آمنة | schema حفظ bounded/versioned وatomic replace، تحقق فساد وexpiry | اختبارات malformed/partial write/unknown version/replay؛ لا استرجاع صلاحية | مستعاد؛ LAB_IMPLEMENTED_CI_PENDING |
 | 15.03 | تطوير معالجة فصل USB | إبطال الجيل عند فصل USB مع إلغاء الطلبات والوسائط | اختبار detach في كل مرحلة وcallbacks القديمة وإغلاق descriptor فعلي لاحقاً | مستعاد؛ RECOVERED_NOT_STARTED |
 | 15.04 | تطوير استعادة التطبيق السابق | اقتراح التطبيق السابق من allowlist فقط | fresh inventory/consent/display grant؛ لا تشغيل تلقائي غير مدعوم | مستعاد؛ RECOVERED_NOT_STARTED |
 | 15.05 | تطوير استعادة موضع الوسائط عند الدعم | استعادة موضع محتوى مطابق عند دعم API | content/position/duration/expiry؛ لا DRM bypass أو seek غير مؤكد | مستعاد؛ RECOVERED_NOT_STARTED |
