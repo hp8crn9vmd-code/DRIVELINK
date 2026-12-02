@@ -1,0 +1,57 @@
+name: Actual runtime license engineering gate
+on:
+  push:
+    branches: [review/18-02-toolchain-candidate]
+    paths: ['feasibility/toolchain-license-gate/**', '.github/workflows/toolchain-license-gate.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -W error -m unittest discover -s feasibility/toolchain-license-gate -p 'test_*.py' -v
+      - name: Restore exact reviewed candidate and declarations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/artifacts/15651641897/zip > "$RUNNER_TEMP/coverage.zip"
+          gh api repos/${{ github.repository }}/actions/artifacts/15650229105/zip > "$RUNNER_TEMP/raw.zip"
+          gh api repos/${{ github.repository }}/actions/artifacts/15653859772/zip > "$RUNNER_TEMP/delta.zip"
+          gh api repos/${{ github.repository }}/actions/artifacts/15654744392/zip > "$RUNNER_TEMP/delta-raw.zip"
+          gh api repos/${{ github.repository }}/actions/artifacts/15652714340/zip > "$RUNNER_TEMP/license.zip"
+          gh api repos/${{ github.repository }}/actions/artifacts/15654089360/zip > "$RUNNER_TEMP/supplement.zip"
+          python3 -W error feasibility/toolchain-full-trial/merge_stage.py prepare "$RUNNER_TEMP/coverage.zip" "$RUNNER_TEMP/raw.zip" "$RUNNER_TEMP/delta.zip" "$RUNNER_TEMP/delta-raw.zip" "$RUNNER_TEMP/coverage-maven" "$RUNNER_TEMP/android-trial"
+      - name: Prepare checksum-verified Gradle and SDK
+        run: |
+          set -euo pipefail
+          test -x "$JAVA_HOME_17_X64/bin/java"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.5.0-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          echo "553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          sed 's/35\.0\.0/36.0.0/g' feasibility/usb-probe/setup-sdk.sh > "$RUNNER_TEMP/setup-candidate-sdk.sh"
+          bash "$RUNNER_TEMP/setup-candidate-sdk.sh"
+      - name: Classify actual runtime and test graphs without compiling
+        run: |
+          set -euo pipefail
+          export DRIVELINK_CANDIDATE_MAVEN="$RUNNER_TEMP/coverage-maven"
+          export GRADLE_USER_HOME="$RUNNER_TEMP/license-gradle-home"
+          "$RUNNER_TEMP/gradle-9.5.0/bin/gradle" -p "$RUNNER_TEMP/android-trial" -I "$GITHUB_WORKSPACE/feasibility/toolchain-license-gate/runtime.init.gradle" --offline --no-daemon --no-build-cache --no-configuration-cache --dependency-verification strict verifyTrialClasspath reviewActualRuntimeLicenses
+          python3 -W error feasibility/toolchain-license-gate/license_gate.py "$RUNNER_TEMP/license.zip" "$RUNNER_TEMP/supplement.zip" "$RUNNER_TEMP/actual-runtime-licenses.json" "$RUNNER_TEMP/license-disposition.json"
+          python3 -W error feasibility/toolchain-full-trial/merge_stage.py verify "$RUNNER_TEMP/coverage-maven" "$RUNNER_TEMP/android-trial"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: actual-runtime-license-disposition-not-approved
+          path: |
+            ${{ runner.temp }}/actual-runtime-licenses.json
+            ${{ runner.temp }}/license-disposition.json
+          if-no-files-found: warn
+          retention-days: 14

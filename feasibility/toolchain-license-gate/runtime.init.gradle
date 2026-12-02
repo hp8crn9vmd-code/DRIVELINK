@@ -1,0 +1,24 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+gradle.projectsEvaluated {
+    def root=gradle.rootProject
+    root.tasks.register('reviewActualRuntimeLicenses') {
+        doLast {
+            def allowed=root.file('allowed-coordinates.txt').readLines().toSet()
+            def names=['labDebugRuntimeClasspath','roadDebugRuntimeClasspath',
+                       'labDebugUnitTestRuntimeClasspath','roadDebugUnitTestRuntimeClasspath']
+            def report=[status:'ACTUAL_RUNTIME_GRAPH_NOT_APPROVED',scopes:[:]]
+            names.each { name ->
+                def graph=root.project(':app').configurations.getByName(name).incoming.resolutionResult
+                assert graph.allDependencies.every { it instanceof ResolvedDependencyResult }
+                def selected=graph.allComponents.findAll{ it.id instanceof ModuleComponentIdentifier }.collect{
+                    "${it.id.group}:${it.id.module}:${it.id.version}".toString()
+                }.unique().sort()
+                assert !selected.isEmpty() && allowed.containsAll(selected)
+                report.scopes[name]=selected
+                println("Actual runtime ${name}: ${selected}")
+            }
+            new File(System.getenv('RUNNER_TEMP'),'actual-runtime-licenses.json').text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(report))
+        }
+    }
+}
