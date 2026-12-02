@@ -72,6 +72,9 @@ internal enum class ScreenFixture(val canvas:Area,val grant:Area,val reserved:Li
     LANDSCAPE(Area(0,0,800,360),Area(0,0,800,360)),
     SQUARE(Area(0,0,480,480),Area(0,0,480,480)),
     ULTRAWIDE(Area(0,0,960,320),Area(0,0,960,320)),
-    SPLIT(Area(0,0,480,900),Area(0,150,480,600),listOf(Area(0,0,480,150),Area(0,750,480,150)));
+    SPLIT(Area(0,0,480,900),Area(0,150,480,600),listOf(Area(0,0,480,150),Area(0,750,480,150))),
+    HONDA_NARROW_FIXTURE(Area(0,0,360,800),Area(0,120,360,560),listOf(Area(0,0,360,120),Area(0,680,360,120))),
+    HONDA_TALL_FIXTURE(Area(0,0,540,1080),Area(0,180,540,720),listOf(Area(0,0,540,180),Area(0,900,540,180))),
+    PORTRAIT_FULL_GRANT_FIXTURE(Area(0,0,540,1080),Area(0,0,540,1080));
     fun evidence()=Grant(1,1,canvas,grant,reserved,true)
 }
