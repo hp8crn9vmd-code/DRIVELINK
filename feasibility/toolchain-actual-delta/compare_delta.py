@@ -7,12 +7,10 @@ import tempfile
 import zipfile
 from pathlib import Path
 from urllib.request import Request, build_opener
-from urllib.error import HTTPError
-from dependency_review import NoRedirect
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/"android"),str(ROOT/"feasibility/toolchain-coverage")]
 from verify_dependency_coverage import read_metadata, verify_missing, PIN
-from dependency_review import coordinate, osv_scan
+from dependency_review import coordinate, osv_scan, NoRedirect
 from compare_coverage import validate, roots_for
 
 GAPS_SHA="66267ff3522853983b2cb30896eaa8b51c0fe07ea81d4802b99d6ef8e586691a"

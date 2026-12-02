@@ -51,3 +51,24 @@ class DeltaTests(unittest.TestCase):
         self.assertEqual(result['bytes'],len(data))
         with self.assertRaises(ValueError):
             verify_direct(key,'0'*64,opener)
+
+    def test_partial_evidence_reuse_requires_exact_pins_and_official_sources(self):
+        import tempfile
+        from unittest.mock import patch
+        from compare_delta import reuse_partial, official_url, CENTRAL
+        keys=[("org.jetbrains.kotlin","kotlin-stdlib",str(i),"kotlin-stdlib-"+str(i)+".jar") for i in range(155)]
+        pins={key:"a"*64 for key in keys}
+        evidence=[{"coordinate":list(key),"sha256":"a"*64,"source":official_url(key,CENTRAL),"bytes":100} for key in keys]
+        report={"status":"NOT_APPROVED","advisory_status":"NOT_COMPLETED","total":366,
+                "known_matches":141,"new_matches":155,"new_evidence":evidence}
+        with tempfile.TemporaryDirectory() as tmp:
+            archive=Path(tmp)/"archive.zip"
+            def mock_archive(*args):
+                return {"verification-metadata.xml":b"test metadata","delta-comparison.json":json.dumps(report).encode()}
+            with patch("compare_delta.read_archive",side_effect=mock_archive),patch("compare_delta.read_metadata",return_value=pins):
+                self.assertEqual(len(reuse_partial(archive,pins,{})),155)
+                with self.assertRaises(ValueError):
+                    reuse_partial(archive,{**pins,("g","a","1","a-1.jar"):"b"*64},{})
+                evidence[0]["source"]="https://example.org/not-trusted.jar"
+                with self.assertRaises(ValueError):
+                    reuse_partial(archive,pins,{})
