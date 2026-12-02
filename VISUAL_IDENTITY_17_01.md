@@ -1,7 +1,7 @@
 # DRIVELINK — Visual identity 17.01
 Connect. Adapt. Resume.
 
-Status: offline implementation candidate; independent local Kotlin/JVM checks passed; CI and review pending. No claim of device or vehicle rendering.
+Status: LAB code/resources verified; formal review and physical rendering pending. No claim of device or vehicle rendering.
 
 ## Identity
 Original restrained, high-contrast charcoal/teal system, with a daylight variant. No copied Android Auto or OEM layouts, icons, or assets. The brand wordmark is DRIVELINK in uppercase system sans-serif. Use system Arabic fallback and scalable sp typography; no added font or runtime dependency. Proposed design choices are reviewable, not owner-approved.
@@ -24,8 +24,12 @@ Kotlin JVM tests check both palettes against 4.5:1 text and 3:1 outline contrast
 - Source blob matched GitHub: `bcc8dd782ad07ee6c42e3fe6117f11866e93a3fd` at `5614609dd48d2c80addb9ca5f44e1a4a009ba6a9`.
 - Kotlin 1.9.0 / JRE 21.0.12: compiled exact source with a standalone assertion harness, executed 106 assertions successfully. This is not the Android Gradle/JUnit suite.
 - Minimum text contrast: dark 8.4626431375, light 6.0177200347. On-accent: dark 9.1410980363, light 6.4181249526. Outline >= 3.0 on both surfaces. Checked ar, ar-JO, en, en-US; four invalid-RGB cases; icon and status matrices; dimensions.
-- Initial filtered queries returned no runs; subsequent direct check records confirmed source audit and dependency security passed on the earlier code revision. Android build remains queued; no field acceptance is claimed.
+- Initial filtered queries returned no runs; subsequent direct check records confirmed source audit and dependency security passed on the earlier code revision. Android build subsequently passed on 2323df4; no field acceptance is claimed.
 - Reproduce: `kotlinc android/app/src/main/java/com/drivelink/foundation/design/VisualIdentity.kt docs/plan/VisualIdentityLocalCheck.kt -include-runtime -d /tmp/drivelink-identity-check.jar && java -jar /tmp/drivelink-identity-check.jar`.
 
 ## Original vector assets — 2026-12-02
 Eight Android VectorDrawable resources in `android/app/src/main/res/drawable/`: `dl_ic_back`, `dl_ic_forward`, `dl_ic_phone`, `dl_ic_map`, `dl_ic_usb`, `dl_ic_play`, `dl_ic_microphone`, `dl_ic_settings`. Original hand-authored paths, 24dp/24-unit viewport, 2-unit rounded stroke and transparent fill. White source stroke is a tintable mask; the future adapter must tint using the selected palette, not render white unconditionally. Only back and forward request auto-mirroring. The future UI must enable RTL layout and use framework mirroring once, not also apply a second manual flip. Icons are decorative or accompanied by localized accessible labels. Touch bounds remain 48dp/64dp independent of glyph size. Static generation checks: 370 assertions covering exact enum coverage, supported path command arities, numeric coordinate bounds, resource names and mirroring flags. Not AAPT compilation, screenshot review, or actual rendering. New assets require Android CI on the updated revision; no acceptance claimed.
+
+## CI closure — 2026-12-02
+17.01: LAB code and vector resources verified at `2323df4c7a18e9d12814633aec086bc3b5ab92ff`; [Android build/lint/unit tests](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46934779369), [strict dependency verification](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46934779434), [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46934779395) all passed. 129/160 linked, formal 8/160, field 0/7. Next: 17.02 offline phone UI. No main merge.
+The Android job passed both debug variants, lint, unit tests, strict checksum rejection and variant checks. Resource compilation is not physical rendering evidence.

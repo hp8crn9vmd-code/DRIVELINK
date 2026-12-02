@@ -5,7 +5,7 @@ Owner requested simultaneous strengthening and weakness remediation, including w
 
 ## Current batch — 06
 
-17.01: local standalone Kotlin/JVM verification passed 106 assertions on source blob `bcc8dd782ad07ee6c42e3fe6117f11866e93a3fd` from `5614609dd48d2c80addb9ca5f44e1a4a009ba6a9`. GitHub Actions queries for push, pull_request and synthetic merge returned no runs; no Android build or JUnit CI result available. 129/160 linked, formal 8/160, field 0/7. Keep 17.01 pending before 17.02. No main merge.
+17.01: LAB code and vector resources verified at `2323df4c7a18e9d12814633aec086bc3b5ab92ff`; [Android build/lint/unit tests](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46934779369), [strict dependency verification](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46934779434), [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46934779395) all passed. 129/160 linked, formal 8/160, field 0/7. Next: 17.02 offline phone UI. No main merge.
 
 P02/P04: pure JVM palette, RTL edge and icon policy, explicit Arabic and English labels; no live UI. P06: local source-identity check and standalone Kotlin execution, CI not observed. P01/P03/P05/P07: no engine changes, no new field evidence; preserve previous gates.
 
