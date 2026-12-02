@@ -1,0 +1,90 @@
+package com.drivelink.foundation
+
+import android.app.Activity
+import android.content.res.Configuration
+import android.graphics.Color
+import android.view.View
+import android.view.WindowInsets
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.drivelink.foundation.design.VisualIdentity as V
+import com.drivelink.foundation.phone.PhoneFixture
+import com.drivelink.foundation.phone.PhonePresentation
+
+// Native offline LAB screen. No USB manager, permissions, intents or live settings.
+internal object PhoneContent {
+    fun create(activity: Activity): View {
+        val locale = activity.resources.configuration.locales[0]
+        val rtl = V.direction(locale) == V.Direction.RTL
+        val night = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val palette = if (night == Configuration.UI_MODE_NIGHT_YES) V.dark else V.light
+        fun dp(n: Int) = (n * activity.resources.displayMetrics.density + 0.5f).toInt()
+        fun color(rgb: Int) = rgb or Color.BLACK
+        val content = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            setBackgroundColor(color(palette.background))
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+        }
+        fun label(value: String, size: Int, rgb: Int, heading: Boolean = false): TextView =
+            TextView(activity).apply {
+                text = value
+                textSize = size.toFloat()
+                setTextColor(color(rgb))
+                isAccessibilityHeading = heading
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                setPadding(0, dp(8), 0, dp(8))
+            }
+        content.addView(label("DRIVELINK", V.titleSp, palette.accent, true))
+        content.addView(label(EnvironmentNotice.text, V.statusSp, palette.text))
+        val scenario = Button(activity).apply {
+            minHeight = dp(V.minTouchDp)
+            isAllCaps = false
+        }
+        content.addView(scenario)
+        val panels = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(panels)
+        var current = PhoneFixture.EMPTY
+        fun render() {
+            val model = PhonePresentation.present(current, locale)
+            scenario.text = if (rtl) "تغيير السيناريو المختبري" else "Change LAB scenario"
+            panels.removeAllViews()
+            panels.addView(label(model.notice, V.bodySp, palette.warning))
+            model.panels.forEach { panel ->
+                val group = LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setBackgroundColor(color(palette.surface))
+                    setPadding(dp(12), dp(8), dp(12), dp(8))
+                }
+                group.addView(label(panel.title, V.bodySp, palette.accent, true))
+                group.addView(label(panel.body, V.bodySp, palette.text))
+                panels.addView(group, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(8) })
+            }
+        }
+        scenario.setOnClickListener {
+            current = PhoneFixture.values()[(current.ordinal + 1) % PhoneFixture.values().size]
+            render()
+            panels.announceForAccessibility(PhonePresentation.present(current, locale).panels[1].body)
+        }
+        render()
+        return ScrollView(activity).apply {
+            isFillViewport = true
+            setBackgroundColor(color(palette.background))
+            addView(content)
+            setOnApplyWindowInsetsListener { view, insets ->
+                val bars = if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                } else {
+                    android.graphics.Insets.of(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+                        insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+                }
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                insets
+            }
+        }
+    }
+}
