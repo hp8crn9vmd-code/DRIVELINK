@@ -1,4 +1,7 @@
 # DRIVELINK — 17.03 first setup journey
-Status: LAB implementation candidate; CI pending.
+Status: LAB software verification passed; field and formal approval pending.
 Six ordered states: USB discovery, permission, screen capability discovery, configuration proposal, evidence review, simulated completion. Five explicit failure cases block advance until manual retry; retry/detach discard all prior simulated progress. Completion cannot claim a connection, applied settings or stored profile. The native LAB screen has localized success/failure/retry/reset controls, visible state and accessibility announcements; no changes to ROAD, manifest, dependencies or actual USB lifecycle. The independent scenario preview from 17.02 remains a separate fixture, not live telemetry.
 The pure reducer tests cover every step, failure/retry, detach, terminal completion and both locales. Device rendering, actual permission prompts, real capability negotiation, automatic configuration, persistent profile and automatic reconnect remain unverified and deliberately not implemented by this fixture. No new permissions, root, Wi-Fi or network. No formal approval or main merge.
+
+## CI closure
+17.03 LAB CI verified on `bbaf2c0c47b8f357e9e372345ea1ed9cb390c8b5`: [Android](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46935345576), [security](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46935345575), [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46935345601) all passed. Formal 8/160; field 0/7; no main merge.
