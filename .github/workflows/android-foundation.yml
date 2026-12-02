@@ -35,6 +35,14 @@ jobs:
         run: |
           git ls-files --error-unmatch android/gradle/verification-metadata.xml
           echo '23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f  android/gradle/verification-metadata.xml' | sha256sum -c -
+      - name: Reject build-cache opt-in during Kotlin security review
+        run: |
+          set -euo pipefail
+          if gradle -p android --no-daemon --build-cache --dependency-verification strict help > "$RUNNER_TEMP/cache-negative.log" 2>&1; then
+            echo "ERROR: build-cache opt-in accepted"
+            exit 1
+          fi
+          grep -Fq 'DRIVELINK: build cache prohibited pending Kotlin security review' "$RUNNER_TEMP/cache-negative.log"
       - run: gradle -p android --no-daemon --stacktrace --dependency-verification strict :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
       - name: Prove strict verification rejects altered checksums
         run: |
