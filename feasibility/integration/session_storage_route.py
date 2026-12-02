@@ -79,6 +79,32 @@ class SessionStore:
         self._anchor=anchor
         self._ttl=ttl_ms
 
+    @property
+    def hint_ttl_ms(self):
+        return self._ttl
+
+    def change_hint_ttl(self,expected,value,now):
+        """Serialized host policy update for future records only.
+
+        Compare-and-set after all validation; refuse while a live record
+        exists. No I/O or fallible work after assignment. Rejection leaves
+        policy and existing record unchanged, and no old record is revived.
+        """
+        bounded(expected,1,600000)
+        bounded(value,1,600000)
+        bounded(now,0,MAX_TIME)
+        if now<self._anchor._now:
+            return "stale"
+        if expected!=self._ttl:
+            return "conflict"
+        if value==expected:
+            return "unchanged"
+        if self._anchor._live is not None:
+            return "record_present"
+        self._anchor.tick(now)
+        self._ttl=value
+        return "changed"
+
     def _mac(self,payload):
         return hmac.new(self._secret,DOMAIN+payload,hashlib.sha256).digest()
 
