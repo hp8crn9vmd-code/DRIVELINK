@@ -35,6 +35,7 @@ jobs:
           set -euo pipefail
           work=$(mktemp -d "$RUNNER_TEMP/metadata-only.XXXXXXXX")
           export GRADLE_USER_HOME="$work/gradle-home"
+          echo "CANDIDATE_CACHE=$GRADLE_USER_HOME/caches/modules-2/files-2.1" >> "$GITHUB_ENV"
           export JAVA_HOME="$JAVA_HOME_17_X64"
           curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.5.0-bin.zip -o "$work/gradle.zip"
           echo "553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746  $work/gradle.zip" | sha256sum -c -
@@ -51,6 +52,10 @@ jobs:
           cp "$work/project/gradle/verification-metadata.xml" "$RUNNER_TEMP/candidate-verification.xml"
       - name: Compare observed artifact digests with independent official downloads
         run: python3 -W error feasibility/toolchain-upgrade/verify_candidate_artifacts.py "$RUNNER_TEMP/candidate-graph.json" "$RUNNER_TEMP/candidate-artifacts.json" "$RUNNER_TEMP/candidate-verification.xml" "$RUNNER_TEMP/candidate-artifact-comparison.json"
+      - name: Test candidate license evidence
+        run: python3 -W error -m unittest discover -s feasibility/toolchain-upgrade -p 'test_candidate_license_evidence.py' -v
+      - name: Collect candidate license evidence after independent comparison
+        run: python3 -W error feasibility/toolchain-upgrade/candidate_license_evidence.py "$RUNNER_TEMP/candidate-graph.json" "$RUNNER_TEMP/candidate-artifacts.json" "$RUNNER_TEMP/candidate-verification.xml" "$RUNNER_TEMP/candidate-artifact-comparison.json" "$CANDIDATE_CACHE" "$RUNNER_TEMP/candidate-license-evidence.json"
       - name: Query advisories for selected candidate metadata
         run: python3 -W error feasibility/toolchain-upgrade/scan_candidate.py "$RUNNER_TEMP/candidate-graph.json" "$RUNNER_TEMP/candidate-advisories.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -63,6 +68,7 @@ jobs:
             ${{ runner.temp }}/candidate-artifacts.json
             ${{ runner.temp }}/candidate-verification.xml
             ${{ runner.temp }}/candidate-artifact-comparison.json
+            ${{ runner.temp }}/candidate-license-evidence.json
             ${{ runner.temp }}/candidate-resolution-diagnostics-attempt-*.json
             ${{ runner.temp }}/candidate-resolution-attempt-*.log
           if-no-files-found: error
