@@ -1,0 +1,33 @@
+name: Supplemental candidate license declarations
+on:
+  push:
+    branches: [review/18-02-toolchain-candidate]
+    paths: ['feasibility/toolchain-license/supplement_poms.py', 'feasibility/toolchain-license/test_supplement_poms.py', '.github/workflows/toolchain-license-supplement.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -W error -m unittest discover -s feasibility/toolchain-license -p 'test_supplement_poms.py' -v
+      - name: Retrieve immutable reviewed evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/artifacts/15647071868/zip > "$RUNNER_TEMP/prior-comparison.zip"
+          gh api repos/${{ github.repository }}/actions/artifacts/15650155402/zip > "$RUNNER_TEMP/license-review.zip"
+      - name: Collect only missing publisher declarations
+        run: python3 -W error feasibility/toolchain-license/supplement_poms.py "$RUNNER_TEMP/prior-comparison.zip" "$RUNNER_TEMP/license-review.zip" "$RUNNER_TEMP/supplement-license.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: supplemental-license-evidence-not-approved
+          path: ${{ runner.temp }}/supplement-license.json
+          if-no-files-found: warn
+          retention-days: 14
