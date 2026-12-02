@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from enum import Enum
 from measured_settings_route import MeasuredSettingsRoute
 from settings_binding_route import binding
-from verified_settings_schema import catalog,lookup,validate_request,Role
+from verified_settings_schema import catalog,lookup,validate_request,Role,Source
 from requested_settings_route import LOCAL_KEY
 from video_codec_model import bounded
 
@@ -65,7 +65,11 @@ class SettingsControlRoute(MeasuredSettingsRoute):
         spec=lookup(key)
         valid=self._request_clock(now_ms)
         ack=False
-        if valid and spec.role is Role.REQUEST and key!=LOCAL_KEY:
+        # Empty format queries mean the optional display evidence is absent.
+        # Do not invoke the pipeline with an invented or empty query set.
+        missing_queries=(spec.source is Source.CONFIGURATION and
+                         type(requests) is tuple and not requests)
+        if valid and spec.role is Role.REQUEST and key!=LOCAL_KEY and not missing_queries:
             ack=self.read_applied_setting(key,ticket,now_ms,requests,stream,**evidence) is not None
         return ControlView(key,control_state(spec.role,binding(key).writable,valid,
             self.coordinator.connected,self._session_store._anchor._live is not None,ack))
@@ -79,7 +83,12 @@ class SettingsControlRoute(MeasuredSettingsRoute):
         bounded(expected_revision,0,(1<<63)-1)
         # No media adapter exists, so there is no reason to evaluate untrusted
         # proposed pipeline evidence here. A disabled request is never staged.
-        view=self.control_view(key,ticket,now_ms)
-        if not view.enabled:
-            return view.state.value,None
+        # A submission is not an evidence read. Use only the adapter and
+        # lifecycle facts needed for authorization, never display queries or
+        # an acknowledgement to decide whether an unavailable setter exists.
+        spec=lookup(key)
+        state=control_state(spec.role,binding(key).writable,self._request_clock(now_ms),
+            self.coordinator.connected,self._session_store._anchor._live is not None,False)
+        if state is not ControlState.LOCAL_READY:
+            return state.value,None
         return self.request_user_setting(key,value,ticket,now_ms,expected_revision=expected_revision)

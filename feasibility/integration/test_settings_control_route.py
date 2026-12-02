@@ -2,6 +2,10 @@
 import unittest
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
+from resolution_model import Resolution
+from media_capability_model import AudioMode, AudioFormat
+from verified_settings_schema import SettingMode
 import test_applied_settings_route as af
 from settings_control_route import SettingsControlRoute, ControlState, control_state
 from verified_settings_schema import Role
@@ -44,7 +48,8 @@ class SettingsControlTests(unittest.TestCase):
         row=self.route.control_view("display.dpi",self.ticket,1003,self.requests,"fixture",**self.kw)
         self.assertIs(row.state,ControlState.NO_ADAPTER)
         self.assertFalse(row.enabled)
-        self.assertEqual(self.route.submit_control("display.dpi",180,self.ticket,1003,expected_revision=0)[1],None)
+        self.assertEqual(self.route.submit_control("display.dpi",180,self.ticket,1003,expected_revision=0),
+                         ("unverified",None))
         self.assertEqual(self.route.requested_settings(self.ticket,1003).entries,())
 
     def test_local_submit_and_separate_apply(self):
@@ -85,3 +90,36 @@ class SettingsControlTests(unittest.TestCase):
         for line in path.read_text(encoding="utf-8").splitlines():
             role,*flags,expected=line.split("\t")
             self.assertEqual(control_state(Role(role),*(v=="1" for v in flags)).value,expected)
+
+    def test_active_catalog_without_optional_display_queries_is_safe(self):
+        self.start()
+        before=(self.route._active_encoder,self.route._lease,self.c.n.now)
+        rows=self.route.control_catalog(self.ticket,1003)
+        self.assertEqual(len(rows),30)
+        self.assertTrue(all(not row.enabled for row in rows))
+        self.assertIs(next(r for r in rows if r.key=="display.dpi").state,ControlState.UNVERIFIED)
+        self.assertEqual(before,(self.route._active_encoder,self.route._lease,self.c.n.now))
+        self.assertIs(self.route.control_view("display.dpi",self.ticket,1003,
+            self.requests,"fixture",**self.kw).state,ControlState.NO_ADAPTER)
+
+    def test_every_unbound_candidate_rejects_without_evidence_read(self):
+        self.start()
+        before=(self.route._active_encoder,self.route._lease,self.route._requested_revision,
+                self.c.n.now,self.store.hint_ttl_ms)
+        values={"display.resolution":Resolution(160,90),"display.dpi":180,
+                "display.rotation":90,"video.mime":"video/avc","video.target_fps":60,
+                "video.target_bitrate":3000000,"audio.mode":AudioMode(16000,1,AudioFormat.PCM16),
+                "audio.direction":"receiver-to-phone","performance.mode":SettingMode.SAFE}
+        with patch.object(self.route,"read_applied_setting",side_effect=AssertionError("submission read evidence")):
+            for key,value in values.items():
+                with self.subTest(key=key):
+                    self.assertEqual(self.route.submit_control(key,value,self.ticket,1003,
+                        expected_revision=0),("unverified",None))
+        self.assertEqual(before,(self.route._active_encoder,self.route._lease,
+            self.route._requested_revision,self.c.n.now,self.store.hint_ttl_ms))
+        self.assertEqual(self.route.requested_settings(self.ticket,1003).entries,())
+
+    def test_explicit_malformed_queries_not_silently_swallowed(self):
+        self.start()
+        with self.assertRaises(ValueError):
+            self.route.control_view("display.dpi",self.ticket,1003,(object(),),"fixture",**self.kw)
