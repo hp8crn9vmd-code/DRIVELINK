@@ -17,7 +17,7 @@ internal data class Area(val x:Int,val y:Int,val w:Int,val h:Int) {
 internal data class Grant(val generation:Long,val revision:Long,val canvas:Area,val permitted:Area,
     val reserved:List<Area>,val reservationsKnown:Boolean)
 internal data class Tile(val app:CarApp,val bounds:Area,val previewEligible:Boolean)
-internal data class CarLayout(val status:LayoutStatus,val content:Area?=null,val tiles:List<Tile> = emptyList()) {
+internal data class CarLayout(val status:LayoutStatus,val content:Area?=null,val tiles:List<Tile> = emptyList(),val rail:Rail=Rail.BOTTOM) {
     val realAppLaunch:Boolean get()=false
     val realProjection:Boolean get()=false
 }
@@ -34,6 +34,7 @@ internal object CarInterface {
         if(!grant.canvas.valid() || !grant.canvas.contains(a) ||
             grant.reserved.any { !grant.canvas.contains(it) || a.overlaps(it) })
             return CarLayout(LayoutStatus.INVALID)
+        LandscapeLayout.side(a,motion,parkedFresh,rtl)?.let { return it }
         val gap=8
         val target=VisualIdentity.roadTouchDp
         val cols=minOf(5,(a.w-gap)/(target+gap))
@@ -75,6 +76,11 @@ internal enum class ScreenFixture(val canvas:Area,val grant:Area,val reserved:Li
     SPLIT(Area(0,0,480,900),Area(0,150,480,600),listOf(Area(0,0,480,150),Area(0,750,480,150))),
     HONDA_NARROW_FIXTURE(Area(0,0,360,800),Area(0,120,360,560),listOf(Area(0,0,360,120),Area(0,680,360,120))),
     HONDA_TALL_FIXTURE(Area(0,0,540,1080),Area(0,180,540,720),listOf(Area(0,0,540,180),Area(0,900,540,180))),
-    PORTRAIT_FULL_GRANT_FIXTURE(Area(0,0,540,1080),Area(0,0,540,1080));
+    PORTRAIT_FULL_GRANT_FIXTURE(Area(0,0,540,1080),Area(0,0,540,1080)),
+    LANDSCAPE_4_3(Area(0,0,640,480),Area(0,0,640,480)),
+    LANDSCAPE_16_9(Area(0,0,800,450),Area(0,0,800,450)),
+    LANDSCAPE_16_10(Area(0,0,800,500),Area(0,0,800,500)),
+    LANDSCAPE_21_9(Area(0,0,840,360),Area(0,0,840,360)),
+    LANDSCAPE_32_9(Area(0,0,1280,360),Area(0,0,1280,360));
     fun evidence()=Grant(1,1,canvas,grant,reserved,true)
 }
