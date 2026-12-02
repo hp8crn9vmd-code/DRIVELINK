@@ -1,0 +1,11 @@
+# 09.05 — Screen software change detection (offline LAB)
+Date: 2026-12-02.
+
+## Verified prerequisite
+PR #79 revision 2cb0c45e88c23d051ee3aa77850bb022bef46e3f: session 46871444464 passed 403 methods including ten configuration-store tests; source audit 46871444490 passed 107; consolidated 46871444413 host and probe passed, including repeat-build and APK independence. 907 distinct checks.
+
+## Contract
+ChangeAwareStore extends ConfigurationStore with an optional local class_lineage_v1 table. Domain-separated HMAC tags for exact family/variant, software build and protocol family/version; record authentication binds profile ID and exact class key. No raw descriptors persisted. Atomic extension hook inside existing capability save transaction, rollback on metadata failure. New unmatched class with same tracked family/variant produces RELATED_CHANGE with changed field categories and count, not same-device/update proof. Exact class match takes precedence. Legacy entries without tags remain untracked until explicit same-class save with current descriptor; no guessed reconstruction. Different family/variant is untracked. For exact class compare historical and freshly supplied capture-scoped declarations as sets across resolution/video/audio/touch; absent/conflicting declarations cannot establish unchanged. Known change takes precedence over incomplete comparison. No order or capture-ID-driven false change. ChangeAwareStore assess_hint requires complete unchanged declarations before recomputing current policy preference; still requires new trial and never authorizes reuse. Direct legacy ConfigurationStore API remains advisory and does not enforce this additional comparison; runtime integration must use change-aware path. No destructive deletion, automatic cross-version copying, raw firmware access, authenticated device identity, live activation, encryption, anti-rollback/deletion guarantees or version migrations. Related version is a class-level inference only, including possible distinct physical units. No physical screen update performed.
+
+## Acceptance
+Ten new acceptance methods; expected 413 session / 917 distinct checks pending CI. Phase 09 verified 4/8 (50%), implemented 5/8 (62.5%). Formal 8/160 unchanged, stacked drafts unmerged, D02-01–D02-07 NOT RUN. Next 09.06 version management after verification.
