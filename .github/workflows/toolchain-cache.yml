@@ -17,21 +17,16 @@ jobs:
           persist-credentials: false
       - name: Test exact repository verification
         run: python3 -W error -m unittest discover -s feasibility/toolchain-cache -p 'test_verified_repository.py' -v
-      - name: Fetch prior comparison and prepare raw verified files
+      - name: Test safe archive restoration
+        run: python3 -W error -m unittest discover -s feasibility/toolchain-cache -p 'test_restore_repository.py' -v
+      - name: Restore exact prior raw candidate files (no Maven downloads)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           gh api repos/${{ github.repository }}/actions/artifacts/15647071868/zip > "$RUNNER_TEMP/prior-comparison.zip"
-          python3 -W error feasibility/toolchain-cache/verified_repository.py prepare "$RUNNER_TEMP/prior-comparison.zip" "$RUNNER_TEMP/candidate-maven"
-      - name: Preserve independently verified raw candidate files before offline experiment
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: verified-candidate-maven-not-approved
-          path: ${{ runner.temp }}/candidate-maven/
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
+          gh api repos/${{ github.repository }}/actions/artifacts/15647888053/zip > "$RUNNER_TEMP/verified-candidate.zip"
+          python3 -W error feasibility/toolchain-cache/restore_repository.py "$RUNNER_TEMP/prior-comparison.zip" "$RUNNER_TEMP/verified-candidate.zip" "$RUNNER_TEMP/candidate-maven"
       - name: Observe offline graph and artifacts with strict candidate metadata
         run: |
           set -euo pipefail
