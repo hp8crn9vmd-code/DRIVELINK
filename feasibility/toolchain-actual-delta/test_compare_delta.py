@@ -1,7 +1,7 @@
 import json
 import unittest
 from pathlib import Path
-from compare_delta import normalize, validate_requests
+from compare_delta import normalize, validate_requests, validate_netty, NETTY_MODULES, NETTY_VERSION
 
 class DeltaTests(unittest.TestCase):
     def test_normalize_strict_version(self):
@@ -21,3 +21,14 @@ class DeltaTests(unittest.TestCase):
         del requests[next(iter(requests))]
         with self.assertRaises(ValueError):
             validate_requests(spec,gaps)
+
+    def test_aligned_netty_family_required(self):
+        roots=["io.netty:"+m+":"+NETTY_VERSION for m in sorted(NETTY_MODULES)]
+        spec={"constraints":roots}
+        obs={"scopes":{"test":{"components":roots}}}
+        pins={tuple(v.split(":"))+(v.split(":")[1]+"-"+NETTY_VERSION+".jar",):"a"*64 for v in roots}
+        validate_netty(spec,obs,pins)
+        with self.assertRaises(ValueError):
+            validate_netty(spec,{"scopes":{"test":{"components":roots+["io.netty:netty-codec:4.1.93.Final"]}}},pins)
+        with self.assertRaises(ValueError):
+            validate_netty(spec,obs,{**pins,("io.netty","netty-parent","4.1.110.Final","netty-parent-4.1.110.Final.pom"):"a"*64})

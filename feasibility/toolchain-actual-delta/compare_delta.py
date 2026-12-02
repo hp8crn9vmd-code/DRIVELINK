@@ -60,6 +60,24 @@ def known_pins(baseline,previous):
         known[key]=sha
     return known
 
+NETTY_VERSION="4.1.141.Final"
+NETTY_MODULES={"netty-buffer","netty-codec","netty-codec-http","netty-codec-http2","netty-codec-socks","netty-common","netty-handler","netty-handler-proxy","netty-resolver","netty-transport","netty-transport-native-unix-common"}
+
+def validate_netty(model,observation,pins):
+    required={"io.netty:"+m+":"+NETTY_VERSION for m in NETTY_MODULES}
+    if not required<=set(model["constraints"]):
+        raise ValueError("missing aligned Netty constraints")
+    selected=set()
+    for scope in observation["scopes"].values():
+        for value in scope["components"]:
+            if value.startswith("io.netty:"):
+                selected.add(value)
+    if selected!=required:
+        raise ValueError("Netty family changed or incomplete: "+str(sorted(selected^required)))
+    for g,a,v,name in pins:
+        if g=="io.netty" and (a not in NETTY_MODULES|{"netty-parent","netty-bom"} or v!=NETTY_VERSION):
+            raise ValueError("unexpected Netty metadata or artifact: "+":".join((g,a,v,name)))
+
 def main():
     spec,obs,xml,gaps,previous,baseline,out=map(Path,sys.argv[1:])
     model=json.loads(spec.read_text())
@@ -69,6 +87,7 @@ def main():
     pins=read_metadata(xml)
     observation=json.loads(obs.read_text())
     entries=validate(model,observation,pins,known)
+    validate_netty(model,observation,pins)
     report={"status":"NOT_APPROVED","total":len(entries),"known_matches":0,"new_matches":0,"new_evidence":[],
             "scope_counts":{k:len(v["components"]) for k,v in observation["scopes"].items()},
             "advisory_status":"NOT_COMPLETED"}
