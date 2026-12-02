@@ -1,0 +1,33 @@
+name: Candidate license review from verified evidence
+on:
+  push:
+    branches: [review/18-02-toolchain-candidate]
+    paths: ['feasibility/toolchain-license/**', '.github/workflows/toolchain-license.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pom-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -W error -m unittest discover -s feasibility/toolchain-license -p 'test_review_poms.py' -v
+      - name: Retrieve immutable prior comparison
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/artifacts/15647071868/zip > "$RUNNER_TEMP/prior-comparison.zip"
+          echo "1f5b84f8e8e0ea586343f439ccb82aebbf4a7651b29b05081021450b46d694d2  $RUNNER_TEMP/prior-comparison.zip" | sha256sum -c -
+      - name: Review exact verified POM bytes, no Gradle execution
+        run: python3 -W error feasibility/toolchain-license/review_poms.py "$RUNNER_TEMP/prior-comparison.zip" "$RUNNER_TEMP/pom-license-review.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && hashFiles('feasibility/toolchain-license/review_poms.py') != ''
+        with:
+          name: candidate-pom-license-review
+          path: ${{ runner.temp }}/pom-license-review.json
+          if-no-files-found: warn
+          retention-days: 14
