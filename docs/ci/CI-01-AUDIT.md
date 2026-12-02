@@ -57,3 +57,40 @@ Source Audit runs 46732159809 (push) and 46732173826 (PR) share head SHA 69028d1
 5. Record unresolved evidence, preserve existing tests and strict verification; do not change original product progress denominator.
 
 Next: continue CI-01 with paginated collection and protection evidence. No claims of savings or compatibility.
+
+## Follow-up evidence — 2026-12-02
+Runs API returned 1567 records at collection time (one more than the earlier snapshot). First ten pages, 100 records/page, were inspected; page 11 returned zero despite total_count. Filtered GitHub results are capped at 1000; partition the UTC creation window before full reconciliation. Independent time-window counts: Dec 1 00:00:00–11:59:59Z 155; Dec 1 12:00:00–23:59:59Z 1410; Dec 2 00:00:00–03:35:00Z 2. These counts are not a full job inventory.
+| Page | Push | PR | Success | Failure | Within-page same-workflow/head-SHA groups with both events |
+|---|---:|---:|---:|---:|---:|
+|1|79|21|89|11|8|
+|2|67|33|100|0|11|
+|3|45|55|95|5|22|
+|4|88|12|99|1|11|
+|5|77|23|99|1|19|
+|6|58|42|100|0|21|
+|7|33|67|100|0|21|
+|8|24|76|100|0|16|
+|9|43|57|96|4|26|
+|10|56|44|86|14|31|
+|Total|570|430|964|36|186 page-local counts|
+The 186 sum is not a unique repository-wide duplicate count; groups may cross pages. Same head SHA does not establish equal PR merge input. Page boundaries were distinct in observed responses, but no globally persisted ID set yet. These are run conclusions, not individual job attempts.
+
+### Targeted successful timing sample
+Two successful runs per selected workflow from page 3; all attempt jobs returned, seconds based on job start/end.
+| Workflow | Run ID | Job IDs | Total seconds | Slow steps |
+|---|---|---|---:|---|
+| Android foundation | 46711375615 | 142871479818 | 144 | strict Gradle assemble/lint/test 129s |
+| Android foundation | 46710500724 | 142868332023 | 152 | strict Gradle assemble/lint/test 135s |
+| Dependency Security Verification | 46711375512 | 142871480137 | 195 | committed metadata verification 112s; regenerate evidence 60s |
+| Dependency Security Verification | 46710500564 | 142868332283 | 258 | committed metadata verification 153s; regenerate evidence 81s |
+| USB feasibility probe | 46711375335 | 142871478851 | 30 | compile/rebuild/test/sign/verify 23s |
+| USB feasibility probe | 46710500506 | 142868331883 | 33 | compile/rebuild/test/sign/verify 15s |
+| Phase 02 consolidated feasibility | 46722229934 | 142910453276,142910454337 | 32 | probe APK build 17s |
+| Phase 02 consolidated feasibility | 46721770829 | 142908809740,142908809998 | 36 | probe APK build 21s |
+Totals: 8 runs, 10 jobs, 880 seconds (14m40s). Means per run: security 226.5s; foundation 148s; phase02 34s; USB 31.5s. Targeted sample, not population estimate; job time is not billed minutes. Security verification's intentionally clean environment must be maintained. Prefer trigger deduplication before changing clean verification. See each run at https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/<run-id>.
+
+### Failure investigation
+Log download attempts for jobs 142946175409, 142946753378, 143184017633, 142946782326 and 142946782904 returned HTTP 404 BlobNotFound. Direct jobs REST URL was rejected by connector allowlist. Failure cause remains unknown; do not infer quota or source-code defects from short failed durations. No reruns requested.
+
+### Status and next steps
+CI-01 remains IN PROGRESS; 0/10 accepted. Split time windows below API cap and persist unique run/job IDs; sample expanded but full per-attempt baseline, branch inventory, artifact data, required checks and billing reconciliation outstanding. Need branch-protection evidence from owner or authorized endpoint. No workflow, cache, protection or billing changes; no measured savings. Next collect complete run metadata with stable UTC bounds and map active refs, then obtain job/attempt coverage. Do not change triggers before required-check review.
