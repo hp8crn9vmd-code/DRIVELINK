@@ -20,6 +20,29 @@ dependencies {
     runtimeOnly 'com.android.application:com.android.application.gradle.plugin:9.3.1'
     runtimeOnly 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21'
 }
+// A separate metadata experiment, not an active Android build constraint.
+def patched = providers.gradleProperty('reviewSecurityConstraints').orNull == 'true'
+def proposed = [
+    'com.google.guava:guava':'33.7.2-jre',
+    'org.apache.commons:commons-lang3':'3.18.0',
+    'org.bitbucket.b_c:jose4j':'0.9.6',
+    'org.bouncycastle:bcpkix-jdk18on':'1.85',
+    'org.bouncycastle:bcprov-jdk18on':'1.85',
+    'org.bouncycastle:bcutil-jdk18on':'1.85',
+    'org.jdom:jdom2':'2.0.6.1'
+]
+if (patched) {
+    dependencies {
+        constraints {
+            proposed.each { name, ver ->
+                add('runtimeOnly', "${name}:${ver}") {
+                    version { strictly(ver) }
+                    because('Isolated security candidate; not approved for execution')
+                }
+            }
+        }
+    }
+}
 tasks.register('observeGraph') {
     doLast {
         def graph = candidate.incoming.resolutionResult
@@ -48,6 +71,13 @@ tasks.register('observeGraph') {
             return "${id.group}:${id.module}:${id.version}".toString()
         }
         def components = graph.allComponents.collect { node(it.id) }.findAll { it != '@root' }.unique().sort()
+        if (patched) {
+            proposed.each { name, ver ->
+                if (!components.contains("${name}:${ver}".toString())) {
+                    throw new GradleException("Candidate constraint not selected: ${name}:${ver}")
+                }
+            }
+        }
         def edges = graph.allDependencies.findAll { !it.constraint }.collect {
             [node(it.from.id), node(it.selected.id)]
         }.unique()
