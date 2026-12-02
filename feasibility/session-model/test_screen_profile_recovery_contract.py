@@ -47,7 +47,7 @@ class ProfileRecoveryTests(unittest.TestCase):
             if hint:
                 plan=validate_configuration(1,self.requests,1000,"fixture",revision=1,**self.kw).proposed_plan
                 db.save_validated(ID,S,(REPORT,),self.requests,1000,"fixture",
-                                  expected_revision=1,trials=(trial(plan,TrialOutcome.PASS),),**self.kw)
+                                  expected_revision=1,trials=(trial(plan,TrialOutcome.PASS,capture_id=S.capture_id),),**self.kw)
             return p
 
     def mutate(self,sql,args=()):

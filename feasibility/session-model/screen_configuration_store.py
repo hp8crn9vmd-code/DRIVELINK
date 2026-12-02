@@ -104,7 +104,7 @@ class ConfigurationStore(CapabilityStore):
         if type(scope) is not CaptureScope:
             raise ValueError("invalid capture scope")
         result=validate_configuration(scope.generation,requests,now_ms,stream,
-                                      revision=scope.revision,**evidence)
+                                      revision=scope.revision,capture_id=scope.capture_id,**evidence)
         if result.state is not ValidationState.LAB_VALIDATED:
             raise StorageError("no current synthetic PASS")
         plan=result.proposed_plan
@@ -158,7 +158,7 @@ class ConfigurationStore(CapabilityStore):
         if hint.state is not HintState.HISTORICAL:
             return hint
         current=validate_configuration(scope.generation,requests,now_ms,stream,
-                                       revision=scope.revision,trials=(),**evidence)
+                                       revision=scope.revision,trials=(),capture_id=scope.capture_id,**evidence)
         if current.state is not ValidationState.NEEDS_TRIAL:
             return PlanHint(HintState.BLOCKED)
         if current.proposed_plan!=hint.plan:

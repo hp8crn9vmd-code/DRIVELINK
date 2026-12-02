@@ -175,6 +175,10 @@ class CapabilityStore:
             match=match_profile(scope,reports,bindings,self._secret)
             return HistoricalLookup(match,profiles.get(match.candidate_profile_id))
 
+    def _check_snapshot_update(self,previous,snapshot):
+        """Versioned stores may constrain capture chronology inside the transaction."""
+        pass
+
     def _save_metadata(self,profile,match,reports):
         """Extension hook within the same write transaction."""
         pass
@@ -198,6 +202,8 @@ class CapabilityStore:
                     or match.candidate_profile_id!=profile_id
                     or profiles[profile_id].record_revision!=expected_revision):
                 raise StorageError("profile or revision mismatch")
+            if expected_revision:
+                self._check_snapshot_update(profiles[profile_id].capabilities,snapshot)
             revision=expected_revision+1
             key=match.key
             mac=self._record_mac(profile_id,key.version,key.digest,revision,payload)
