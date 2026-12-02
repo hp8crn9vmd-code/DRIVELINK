@@ -6,6 +6,7 @@ from codec_selection_model import select_codec
 from display_scaling_selection_model import contain_fit
 from resolution_model import Resolution
 from screen_identity_model import validate_generation
+from screen_profile_model import local_id
 from video_codec_model import Request, Implementation, bounded, token
 
 MAX_TIME=(1<<63)-1
@@ -49,9 +50,12 @@ class TrialReport:
     plan: Plan
     sampled_ms: int
     outcome: TrialOutcome
+    capture_id: str | None=field(default=None,repr=False)
 
     def __post_init__(self):
         validate_generation(self.generation)
+        if self.capture_id is not None:
+            local_id(self.capture_id)
         token(self.stream)
         bounded(self.revision,1,MAX_TIME)
         bounded(self.sampled_ms,0,MAX_TIME)
@@ -81,7 +85,7 @@ class ValidationResult:
 def validate_configuration(generation, requests, now_ms, stream, *, revision,
                            max_trial_age_ms, max_resource_age_ms, trials=(),
                            codec_policies=(), rate_policies=(), density_policy,
-                           density_reports=(), **evidence):
+                           density_reports=(), capture_id=None, **evidence):
     """Joint search of exact eligible plans, preserving upstream policy order.
 
     Recompute raw evidence; never trust caller-built selection. Scope trial
@@ -93,6 +97,8 @@ def validate_configuration(generation, requests, now_ms, stream, *, revision,
     lists lazily and stop at first nonfailed plan.
     """
     validate_generation(generation)
+    if capture_id is not None:
+        local_id(capture_id)
     token(stream)
     bounded(revision,1,MAX_TIME)
     bounded(now_ms,0,MAX_TIME)
@@ -109,7 +115,7 @@ def validate_configuration(generation, requests, now_ms, stream, *, revision,
     cp={p for p in codec_policies if p.generation==generation and p.stream==stream}
     rp={p for p in rate_policies if p.generation==generation and p.stream==stream}
     scoped=tuple(t for t in trials if t.generation==generation and t.stream==stream
-                 and t.revision==revision and t.sampled_ms<=now_ms
+                 and t.revision==revision and t.capture_id==capture_id and t.sampled_ms<=now_ms
                  and (t.outcome is TrialOutcome.FAIL
                       or now_ms-t.sampled_ms<=max_trial_age_ms))
     outcomes={}
@@ -167,11 +173,14 @@ class TrialLedger:
     responsible for real connection identity, revision and clock. Not durable
     across process death, not a concurrent or physical execution controller.
     """
-    def __init__(self,generation,stream,revision,attempt_budget):
+    def __init__(self,generation,stream,revision,attempt_budget,*,capture_id=None):
         validate_generation(generation)
         token(stream)
         bounded(revision,1,MAX_TIME)
         bounded(attempt_budget,1,64)
+        if capture_id is not None:
+            local_id(capture_id)
+        self._capture_id=capture_id
         self._generation=generation
         self._stream=stream
         self._revision=revision
@@ -202,7 +211,7 @@ class TrialLedger:
         """Reserve one attempt per new pending proposal; cancellation costs budget."""
         self._check_clock(now_ms)
         result=validate_configuration(self._generation,requests,now_ms,self._stream,
-            revision=self._revision,trials=self.reports,**evidence)
+            revision=self._revision,trials=self.reports,capture_id=self._capture_id,**evidence)
         self._last_ms=now_ms
         if result.state is ValidationState.NEEDS_TRIAL:
             # Preserve the reservation only for an unchanged pending plan.
@@ -225,6 +234,7 @@ class TrialLedger:
         if (self._pending is None or attempt_id!=self._pending[2]
                 or (report.generation,report.stream,report.revision)!=
                    (self._generation,self._stream,self._revision)
+                or report.capture_id!=self._capture_id
                 or report.plan!=self._pending[0]
                 or not self._pending[1]<=report.sampled_ms<=now_ms):
             return False
