@@ -230,7 +230,12 @@ class ApplicationManagementRoute(AudioInterruptionRoute):
         result,request=self._app_bridge.request(app,action,**flags)
         if request is not None:
             self._app_receipt=None
+            self._on_application_request(request)
         return result,request
+
+    def _on_application_request(self,request):
+        """Shared transition hook for generic and specialized requests."""
+        pass
 
     def complete_application(self,request,ticket,now_ms,*,launched,conditions=None):
         if not self._current_apps(self._apps,ticket,now_ms):

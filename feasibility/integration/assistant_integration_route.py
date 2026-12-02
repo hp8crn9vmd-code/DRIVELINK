@@ -90,15 +90,16 @@ class AssistantIntegrationRoute(MapsIntegrationRoute):
         super().stop_microphone()
 
     def stop_apps(self):
-        if self._assistant_voice is not None:
-            self.stop_microphone()
+        # Also retire a mic fixture prepared before assistant voice binding.
+        self.stop_microphone()
         super().stop_apps()
 
-    def request_application(self,inventory,ticket,app,action,now_ms,conditions=None):
-        result,request=super().request_application(inventory,ticket,app,action,now_ms,conditions)
-        if request is not None and self._assistant_voice is not None:
-            self.stop_microphone()
-        return result,request
+    def _on_application_request(self,request):
+        # Specialized requests also reach ApplicationManagementRoute's hook.
+        self.stop_microphone()
+        self._playback=None
+        self._navigation_binding=self._navigation_sample=None
+        super()._on_application_request(request)
 
     def _assistant_current(self,receipt,focus,mic,ticket,now_ms,provider,
                            launch_conditions,voice_conditions,mic_permission):
