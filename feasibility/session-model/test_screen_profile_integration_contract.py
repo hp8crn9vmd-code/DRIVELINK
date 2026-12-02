@@ -50,7 +50,7 @@ class ScreenProfileIntegrationTests(unittest.TestCase):
         x=validate_configuration(s.generation,requests,1000,"fixture",revision=s.revision,**kw)
         self.assertIs(x.state,ValidationState.NEEDS_TRIAL)
         return db.save_validated(pid,s,reports,requests,1000,"fixture",
-            expected_revision=revision,trials=(trial(x.proposed_plan,TrialOutcome.PASS,g=s.generation),),**kw)
+            expected_revision=revision,trials=(trial(x.proposed_plan,TrialOutcome.PASS,g=s.generation,capture_id=s.capture_id),),**kw)
 
     def assess(self,db,cap,**changes):
         s,reports,snapshot,requests,kw=cap
@@ -137,13 +137,13 @@ class ScreenProfileIntegrationTests(unittest.TestCase):
     def test_retry_ledger_fallback_saved_as_hint_not_live(self):
         cap=capture(1)
         s,reports,snapshot,requests,kw=cap
-        ledger=TrialLedger(s.generation,"fixture",s.revision,2)
+        ledger=TrialLedger(s.generation,"fixture",s.revision,2,capture_id=s.capture_id)
         first=ledger.propose(requests,1000,**kw)
-        self.assertTrue(ledger.record(trial(first.proposed_plan,TrialOutcome.FAIL,ms=1000),
+        self.assertTrue(ledger.record(trial(first.proposed_plan,TrialOutcome.FAIL,ms=1000,capture_id=s.capture_id),
                                      1000,attempt_id=ledger.pending_attempt_id))
         second=ledger.propose(requests,1000,**kw)
         self.assertNotEqual(first.proposed_plan,second.proposed_plan)
-        self.assertTrue(ledger.record(trial(second.proposed_plan,TrialOutcome.PASS,ms=1000),
+        self.assertTrue(ledger.record(trial(second.proposed_plan,TrialOutcome.PASS,ms=1000,capture_id=s.capture_id),
                                      1000,attempt_id=ledger.pending_attempt_id))
         self.assertIs(ledger.propose(requests,1000,**kw).state,ValidationState.LAB_VALIDATED)
         with self.store() as db:
