@@ -8,7 +8,7 @@ internal class PortraitLayoutOwner {
     private var attached=false
     private var oem=false
     private var grant:Grant?=null
-    private data class Key(val motion:Motion,val fresh:Boolean,val rtl:Boolean)
+    private data class Key(val motion:Motion,val fresh:Boolean,val rtl:Boolean,val fontPercent:Int)
     private var key:Key?=null
     private var cached:CarLayout?=null
 
@@ -49,10 +49,10 @@ internal class PortraitLayoutOwner {
         invalidate()
         return true
     }
-    fun layout(motion:Motion,fresh:Boolean,rtl:Boolean):CarLayout {
-        val requested=Key(motion,fresh,rtl)
+    fun layout(motion:Motion,fresh:Boolean,rtl:Boolean,fontPercent:Int=100):CarLayout {
+        val requested=Key(motion,fresh,rtl,fontPercent)
         if(key==requested) cached?.let { return it }
-        val result=CarInterface.layout(generation,revision,grant,oem,motion,fresh,rtl)
+        val result=CarInterface.layout(generation,revision,grant,oem,motion,fresh,rtl,fontPercent)
         // Prevent consumers from mutating the cached tile collection.
         val immutable=result.copy(tiles=java.util.Collections.unmodifiableList(result.tiles.toList()))
         key=requested

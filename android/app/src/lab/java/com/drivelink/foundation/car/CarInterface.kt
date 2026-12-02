@@ -25,7 +25,7 @@ internal data class CarLayout(val status:LayoutStatus,val content:Area?=null,val
 // Synthetic coordinates in logical dp, not measured receiver pixels or actual touch grants.
 internal object CarInterface {
     fun layout(generation:Long,revision:Long,grant:Grant?,oemActive:Boolean,
-        motion:Motion,parkedFresh:Boolean,rtl:Boolean):CarLayout {
+        motion:Motion,parkedFresh:Boolean,rtl:Boolean,fontPercent:Int=100):CarLayout {
         if(oemActive) return CarLayout(LayoutStatus.OEM_ACTIVE)
         if(grant==null || !grant.reservationsKnown) return CarLayout(LayoutStatus.NO_GRANT)
         if(generation<=0 || revision<=0 || grant.generation!=generation || grant.revision!=revision)
@@ -34,9 +34,9 @@ internal object CarInterface {
         if(!grant.canvas.valid() || !grant.canvas.contains(a) ||
             grant.reserved.any { !grant.canvas.contains(it) || a.overlaps(it) })
             return CarLayout(LayoutStatus.INVALID)
-        LandscapeLayout.side(a,motion,parkedFresh,rtl)?.let { return it }
+        val target=AdaptiveViewport.target(fontPercent) ?: return CarLayout(LayoutStatus.INVALID)
+        LandscapeLayout.side(a,motion,parkedFresh,rtl,target)?.let { return it }
         val gap=8
-        val target=VisualIdentity.roadTouchDp
         val cols=minOf(5,(a.w-gap)/(target+gap))
         if(cols<1) return CarLayout(LayoutStatus.TOO_SMALL)
         val rows=(CarApp.values().size+cols-1)/cols
