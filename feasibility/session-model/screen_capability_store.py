@@ -167,6 +167,10 @@ class CapabilityStore:
             match=match_profile(scope,reports,bindings,self._secret)
             return HistoricalLookup(match,profiles.get(match.candidate_profile_id))
 
+    def _save_metadata(self,profile,match,reports):
+        """Extension hook within the same write transaction."""
+        pass
+
     def save(self,profile_id,scope,reports,snapshot,*,expected_revision):
         """Explicit create/update; current capture must match descriptor scope."""
         local_id(profile_id)
@@ -195,4 +199,6 @@ class CapabilityStore:
             else:
                 self._db.execute("UPDATE profiles SET revision=?,payload=?,mac=? WHERE id=?",
                     (revision,payload,mac,profile_id))
-            return ScreenProfile(profile_id,SCHEMA_VERSION,revision,snapshot)
+            profile=ScreenProfile(profile_id,SCHEMA_VERSION,revision,snapshot)
+            self._save_metadata(profile,match,reports)
+            return profile
