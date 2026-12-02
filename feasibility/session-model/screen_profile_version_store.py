@@ -79,6 +79,23 @@ class VersionedProfileStore(ChangeAwareStore):
                 raise StorageError("unsupported profile payload schema")
         return super()._read_all()
 
+    def _check_snapshot_update(self,previous,snapshot):
+        """Caller must allocate increasing generation numbers per profile.
+
+        Equal scope permits only identical data; no inferred chronology from
+        local IDs. A new process must continue the persisted high-water mark.
+        """
+        old,new=previous.scope,snapshot.scope
+        if new.generation<old.generation:
+            raise StorageError("older capture generation")
+        if new.generation==old.generation:
+            if new.capture_id!=old.capture_id or new.revision<old.revision:
+                raise StorageError("inconsistent or older capture")
+            if new.revision==old.revision and snapshot!=previous:
+                raise StorageError("changed snapshot requires new capture revision")
+        elif new.capture_id==old.capture_id:
+            raise StorageError("new generation requires new capture ID")
+
     @property
     def database_version(self):
         return CURRENT_DB_VERSION
