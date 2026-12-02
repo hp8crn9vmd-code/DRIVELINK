@@ -13,6 +13,10 @@ pluginManagement {
         }
     }
 }
+// Precaution for GHSA-r937-wjx7-w2jp: do not consume Gradle task output caches.
+check(!gradle.startParameter.isBuildCacheEnabled) {
+    "DRIVELINK: build cache prohibited pending Kotlin security review"
+}
 dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
 rootProject.name = "DRIVELINK"
 include(":app")
