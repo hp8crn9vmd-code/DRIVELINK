@@ -6,6 +6,9 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
+from urllib.request import Request, build_opener
+from urllib.error import HTTPError
+from dependency_review import NoRedirect
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/"android"),str(ROOT/"feasibility/toolchain-coverage")]
 from verify_dependency_coverage import read_metadata, verify_missing, PIN
@@ -78,8 +81,61 @@ def validate_netty(model,observation,pins):
         if g=="io.netty" and (a not in NETTY_MODULES|{"netty-parent","netty-bom"} or v!=NETTY_VERSION):
             raise ValueError("unexpected Netty metadata or artifact: "+":".join((g,a,v,name)))
 
+PARTIAL_SHA="4f016627ab308c571e3afbfb0ef9dd5bcac4bcb9498fd62d9feb8b85ef8e2fd5"
+CENTRAL="https://repo.maven.apache.org/maven2/"
+GOOGLE="https://dl.google.com/dl/android/maven2/"
+
+def official_url(key,root):
+    from verify_dependency_coverage import safe_segment
+    g,a,v,name=map(safe_segment,key)
+    if any(not p for p in g.split(".")):
+        raise ValueError("invalid group")
+    return root+"/".join((g.replace(".","/"),a,v,name))
+
+def reuse_partial(archive,pins,known):
+    evidence=read_archive(archive,PARTIAL_SHA,["verification-metadata.xml","delta-comparison.json"])
+    with tempfile.TemporaryDirectory() as tmp:
+        path=Path(tmp)/"verification-metadata.xml"
+        path.write_bytes(evidence["verification-metadata.xml"])
+        old=read_metadata(path)
+    report=json.loads(evidence["delta-comparison.json"])
+    if old!=pins or report["status"]!="NOT_APPROVED" or report["advisory_status"]!="NOT_COMPLETED" or report["total"]!=366 or report["known_matches"]!=141 or report["new_matches"]!=155:
+        raise ValueError("partial evidence does not match exact new observation")
+    seen=set()
+    for row in report["new_evidence"]:
+        key=tuple(row["coordinate"])
+        if len(key)!=4 or key in seen or key in known or pins.get(key)!=row["sha256"] or type(row["bytes"]) is not int or not 0<row["bytes"]<=512*1024*1024:
+            raise ValueError("invalid partial match")
+        if row["source"] not in (official_url(key,CENTRAL),official_url(key,GOOGLE)):
+            raise ValueError("partial source not official exact path")
+        seen.add(key)
+    if len(seen)!=155:
+        raise ValueError("partial evidence incomplete")
+    return report["new_evidence"]
+
+def verify_direct(key,expected,opener=None):
+    # Kotlin publisher artifacts are hosted on Central; do not probe unrelated repos.
+    # Other coordinates retain the existing independent verifier.
+    if key[0]!="org.jetbrains.kotlin":
+        return verify_missing(key,expected)
+    url=official_url(key,CENTRAL)
+    opener=opener or build_opener(NoRedirect())
+    with opener.open(Request(url,headers={"User-Agent":"DRIVELINK-dependency-audit"}),timeout=60) as response:
+        if response.status!=200 or response.geturl()!=url:
+            raise ValueError("unexpected Kotlin publisher response")
+        h=hashlib.sha256()
+        size=0
+        for chunk in iter(lambda:response.read(1024*1024),b""):
+            size+=len(chunk)
+            if size>512*1024*1024:
+                raise ValueError("artifact too large")
+            h.update(chunk)
+    if size==0 or h.hexdigest()!=expected:
+        raise ValueError("Kotlin artifact digest mismatch: "+":".join(key))
+    return {"coordinate":list(key),"sha256":expected,"source":url,"bytes":size}
+
 def main():
-    spec,obs,xml,gaps,previous,baseline,out=map(Path,sys.argv[1:])
+    spec,obs,xml,gaps,previous,baseline,partial,out=map(Path,sys.argv[1:])
     model=json.loads(spec.read_text())
     inventory=json.loads(read_archive(gaps,GAPS_SHA,["actual-gaps.json"])["actual-gaps.json"])
     validate_requests(model,inventory)
@@ -88,16 +144,19 @@ def main():
     observation=json.loads(obs.read_text())
     entries=validate(model,observation,pins,known)
     validate_netty(model,observation,pins)
+    reused=reuse_partial(partial,pins,known)
+    reused_by_key={tuple(r["coordinate"]):r for r in reused}
     report={"status":"NOT_APPROVED","total":len(entries),"known_matches":0,"new_matches":0,"new_evidence":[],
             "scope_counts":{k:len(v["components"]) for k,v in observation["scopes"].items()},
-            "advisory_status":"NOT_COMPLETED"}
+            "advisory_status":"NOT_COMPLETED","reused_partial_matches":len(reused)}
     def save(): out.write_text(json.dumps(report,indent=2)+"\n")
     save()
     for key,sha in entries:
         if known.get(key)==sha:
             report["known_matches"]+=1
         else:
-            report["new_evidence"].append(verify_missing(key,sha))
+            print("Comparing artifact:",":".join(key),flush=True)
+            report["new_evidence"].append(reused_by_key[key] if key in reused_by_key else verify_direct(key,sha))
             report["new_matches"]+=1
         save()
     advisories=osv_scan(sorted({k[:3] for k in pins}))

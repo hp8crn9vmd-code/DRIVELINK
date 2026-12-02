@@ -22,6 +22,7 @@ jobs:
           set -euo pipefail
           gh api repos/${{ github.repository }}/actions/artifacts/15652037102/zip > "$RUNNER_TEMP/gaps.zip"
           gh api repos/${{ github.repository }}/actions/artifacts/15651641897/zip > "$RUNNER_TEMP/previous.zip"
+          gh api repos/${{ github.repository }}/actions/artifacts/15653651790/zip > "$RUNNER_TEMP/partial.zip"
       - name: Observe the fifteen missing roots without applying candidate plugins
         run: |
           set -euo pipefail
@@ -43,7 +44,7 @@ jobs:
           done
           exit "$rc"
       - name: Compare delta against unchanged baseline and prior reviewed set; scan advisories
-        run: python3 -W error feasibility/toolchain-actual-delta/compare_delta.py feasibility/toolchain-actual-delta/coverage.json "$RUNNER_TEMP/coverage-observation.json" "$RUNNER_TEMP/verification-metadata.xml" "$RUNNER_TEMP/gaps.zip" "$RUNNER_TEMP/previous.zip" android/gradle/verification-metadata.xml "$RUNNER_TEMP/delta-comparison.json"
+        run: python3 -W error feasibility/toolchain-actual-delta/compare_delta.py feasibility/toolchain-actual-delta/coverage.json "$RUNNER_TEMP/coverage-observation.json" "$RUNNER_TEMP/verification-metadata.xml" "$RUNNER_TEMP/gaps.zip" "$RUNNER_TEMP/previous.zip" android/gradle/verification-metadata.xml "$RUNNER_TEMP/partial.zip" "$RUNNER_TEMP/delta-comparison.json"
       - name: Prepare only exact verified delta artifacts
         run: python3 -W error feasibility/toolchain-coverage/materialize_coverage.py "$RUNNER_TEMP/verification-metadata.xml" "$RUNNER_TEMP/delta-comparison.json" "$DELTA_CACHE" "$RUNNER_TEMP/delta-maven" "$RUNNER_TEMP/delta-manifest.json"
       - name: Preserve raw delta repository

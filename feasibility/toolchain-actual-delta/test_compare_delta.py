@@ -32,3 +32,22 @@ class DeltaTests(unittest.TestCase):
             validate_netty(spec,{"scopes":{"test":{"components":roots+["io.netty:netty-codec:4.1.93.Final"]}}},pins)
         with self.assertRaises(ValueError):
             validate_netty(spec,obs,{**pins,("io.netty","netty-parent","4.1.110.Final","netty-parent-4.1.110.Final.pom"):"a"*64})
+
+    def test_direct_kotlin_official_source_and_digest(self):
+        import hashlib
+        import io
+        from unittest.mock import MagicMock
+        from compare_delta import verify_direct, official_url, CENTRAL
+        key=('org.jetbrains.kotlin','kotlin-compiler-embeddable','2.4.0','kotlin-compiler-embeddable-2.4.0.jar')
+        data=b'example'
+        url=official_url(key,CENTRAL)
+        class Response(io.BytesIO):
+            status=200
+            def geturl(self): return url
+        opener=MagicMock()
+        opener.open.side_effect=lambda *a,**k: Response(data)
+        result=verify_direct(key,hashlib.sha256(data).hexdigest(),opener)
+        self.assertEqual(result['source'],url)
+        self.assertEqual(result['bytes'],len(data))
+        with self.assertRaises(ValueError):
+            verify_direct(key,'0'*64,opener)
