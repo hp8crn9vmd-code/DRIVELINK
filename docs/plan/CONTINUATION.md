@@ -24,3 +24,7 @@ PR #133 exact head 78b3ed1b220146c2937e87f6276dec9e18626b79: [source audit](http
 
 ## 15.04 candidate — 2026-12-02
 PR #134 exact head 373b5bf6479cab234fdfbf2688337edeb0cc3500: [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46911047890), [consolidated](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46911047720) passed; 16/16 disconnect tests, 632 integration, 1582 distinct checks. 15.03 VERIFIED_LAB_FIXTURE_ONLY. 15.04 one-use previous-app advice candidate with 16 regression methods; expected 1598 checks if all pass. Next verify 15.04 before 15.05; 115 linked IDs before candidate linkage; formal 8/160; D02-01–07 NOT RUN. No real app restoration, no main merge.
+
+
+## 15.05 candidate — 2026-12-02
+PR #135 exact head b07ab2816d45ab9f66a2d02acf9d44ea462762b0: [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46911783333), [consolidated](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46911783371) passed; 16/16 previous-app tests, 648 integration, 1598 distinct checks. 15.04 VERIFIED_LAB_FIXTURE_ONLY. 15.05 capability-gated playback advice candidate with 16 regression methods; expected 1614 distinct checks if all pass. Next verify 15.05 before 15.06; 116 linked IDs before candidate linkage; formal 8/160; D02-01–07 NOT RUN. No actual seek, no main merge.
