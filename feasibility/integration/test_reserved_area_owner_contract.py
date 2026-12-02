@@ -118,11 +118,18 @@ class ReservedAreaOwnerTests(unittest.TestCase):
     def test_current_point_mapping_requires_scope_and_readiness(self):
         x,y=10,10
         self.assertTrue(self.observe(self.d))
+        binding=None
         def point(px=x,py=y,scope=self.d.scope,request_id=self.d.request_id,**kw):
             return self.owner.map_point(px,py,self.requests,1000,"fixture",
-                    scope=scope,request_id=request_id,**dict(self.kw,**kw))
+                    scope=scope,request_id=request_id,binding=binding,**dict(self.kw,**kw))
         self.assertIsNone(point())
         trials=self.ready()
+        self.assertIsNone(point(trials=trials))
+        result=self.assess(trials=trials)
+        binding=self.owner.bind_layout(self.requests,1000,"fixture",
+            scope=self.d.scope,request_id=self.d.request_id,
+            configuration=result.configuration,layout=result.layout,trials=trials,**self.kw)
+        self.assertIsNotNone(binding)
         self.assertEqual(point(trials=trials),(0,0))
         self.assertIsNone(point(py=0,trials=trials))
         self.assertIsNone(point(px=170,trials=trials))
