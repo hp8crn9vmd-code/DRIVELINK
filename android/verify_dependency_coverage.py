@@ -20,7 +20,10 @@ ROOTS = (
     "https://plugins.gradle.org/m2/",
 )
 HOSTS = {"dl.google.com", "repo.maven.apache.org", "plugins.gradle.org", "plugins-artifacts.gradle.org"}
+# Historical 443-pin baseline retained for isolated migration evidence readers.
 PIN = "23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f"
+ACTIVE_PIN = "dafb01b3217cd91c89df3379c40f56a4509745e19bcda4b5fd733a175977fb15"
+ACTIVE_COUNT = 542
 
 
 def safe_segment(value):
@@ -123,11 +126,11 @@ def main():
     parser.add_argument("generated", type=Path)
     parser.add_argument("report", type=Path)
     args = parser.parse_args()
-    if hashlib.sha256(args.baseline.read_bytes()).hexdigest() != PIN:
-        raise ValueError("baseline pin mismatch")
+    if hashlib.sha256(args.baseline.read_bytes()).hexdigest() != ACTIVE_PIN:
+        raise ValueError("active pin mismatch")
     baseline = read_metadata(args.baseline)
     generated = read_metadata(args.generated)
-    if len(baseline) != 443:
+    if len(baseline) != ACTIVE_COUNT:
         raise ValueError("unexpected baseline size")
     missing = missing_entries(baseline, generated)
     print(f"Generated hashes matched: {len(generated)}/{len(baseline)}; independent downloads required: {len(missing)}", flush=True)
@@ -135,7 +138,7 @@ def main():
     for key, expected in sorted(missing.items()):
         verified.append(verify_missing(key, expected))
         print("Independent download matched: " + ":".join(key), flush=True)
-    args.report.write_text(json.dumps({"baseline_sha256": PIN, "baseline_artifacts": len(baseline), "generated_matches": len(generated), "independently_downloaded": verified, "total_verified": len(generated)+len(verified)}, indent=2)+"\n", encoding="utf-8")
+    args.report.write_text(json.dumps({"baseline_sha256": ACTIVE_PIN, "baseline_artifacts": len(baseline), "generated_matches": len(generated), "independently_downloaded": verified, "total_verified": len(generated)+len(verified)}, indent=2)+"\n", encoding="utf-8")
     print(f"Full pinned artifact coverage PASS: {len(generated)+len(verified)}/{len(baseline)}")
 
 

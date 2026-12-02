@@ -1,9 +1,9 @@
 name: Dependency Security Verification
 on:
   push:
-    paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', '.github/workflows/dependency-security-verification.yml']
+    paths: ['android/**', 'android/setup-sdk.sh', '.github/workflows/dependency-security-verification.yml']
   pull_request:
-    paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', '.github/workflows/dependency-security-verification.yml', 'docs/reconciliation/FULL_VALIDATION.md']
+    paths: ['android/**', 'android/setup-sdk.sh', '.github/workflows/dependency-security-verification.yml', 'docs/reconciliation/FULL_VALIDATION.md']
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,95 +53,30 @@ jobs:
           "$work/jdk/bin/java" -version
           runtime=$("$work/jdk/bin/java" -XshowSettings:properties -version 2>&1 | awk -F ' = ' '/^[[:space:]]*java[.]runtime[.]version = / {print $2}')
           test "$runtime" = "17.0.21.1+2"
-      - name: Obtain checksum-pinned Gradle 8.10.2
+      - name: Obtain checksum-pinned Gradle 9.5.0
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.10.2-bin.zip -o "$RUNNER_TEMP/gradle.zip"
-          echo "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
+          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-9.5.0-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          echo "553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/gradle-8.10.2/bin" >> "$GITHUB_PATH"
-      - run: bash feasibility/usb-probe/setup-sdk.sh
+          echo "$RUNNER_TEMP/gradle-9.5.0/bin" >> "$GITHUB_PATH"
+      - run: bash android/setup-sdk.sh
       - name: Verify committed metadata before executing dependencies
         id: strict_build
         run: |
           set -euo pipefail
-          echo '23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f  android/gradle/verification-metadata.xml' | sha256sum -c -
-          gradle -p android --no-daemon --refresh-dependencies --dependency-verification strict :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
-      - name: Diagnose failed strict dependency resolution without trusting downloads
-        if: failure() && steps.strict_build.conclusion == 'failure'
+          echo 'dafb01b3217cd91c89df3379c40f56a4509745e19bcda4b5fd733a175977fb15  android/gradle/verification-metadata.xml' | sha256sum -c -
+          gradle -p android --no-daemon --no-build-cache --no-configuration-cache --refresh-dependencies --dependency-verification strict verifyActiveClasspath :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
+      - name: Test coverage comparators
         run: |
-          python3 - <<'PY'
-          import hashlib, json, os, sys
-          from pathlib import Path
-          from urllib.error import HTTPError
-          from urllib.request import Request, build_opener
-          sys.path.insert(0, "android")
-          from verify_dependency_coverage import RestrictedRedirect, check_url, read_metadata
-
-          key = ("org.jetbrains.kotlin.android", "org.jetbrains.kotlin.android.gradle.plugin",
-                 "2.1.10", "org.jetbrains.kotlin.android.gradle.plugin-2.1.10.pom")
-          expected = read_metadata("android/gradle/verification-metadata.xml")[key]
-          relative = "/".join((key[0].replace(".", "/"), *key[1:]))
-          limit = 1024 * 1024
-          report = {"coordinate": key, "expected_sha256": expected, "cache": [], "sources": []}
-
-          def describe(data):
-              if len(data) > limit:
-                  raise ValueError("diagnostic artifact exceeds limit")
-              digest = hashlib.sha256(data).hexdigest()
-              return {"sha256": digest, "bytes": len(data), "matches_pin": digest == expected}
-
-          cache = Path(os.environ["GRADLE_USER_HOME"]) / "caches/modules-2/files-2.1"
-          for candidate in sorted((cache / key[0] / key[1] / key[2]).glob("*/" + key[3]))[:16]:
-              try:
-                  with candidate.open("rb") as stream:
-                      report["cache"].append(describe(stream.read(limit + 1)))
-              except (OSError, ValueError) as exc:
-                  report["cache"].append({"error": type(exc).__name__})
-
-          opener = build_opener(RestrictedRedirect())
-          for root in ("https://repo.maven.apache.org/maven2/", "https://plugins.gradle.org/m2/"):
-              entry = {"repository": root}
-              try:
-                  url = check_url(root + relative)
-                  with opener.open(Request(url, headers={"User-Agent": "DRIVELINK-hash-diagnostic"}),
-                                   timeout=15) as response:
-                      check_url(response.geturl())
-                      if response.status != 200:
-                          raise ValueError("unexpected response")
-                      entry.update(describe(response.read(limit + 1)))
-              except HTTPError as exc:
-                  entry.update(error=type(exc).__name__, status=exc.code)
-                  exc.close()
-              except (OSError, ValueError) as exc:
-                  entry["error"] = type(exc).__name__
-              report["sources"].append(entry)
-          dest = Path(os.environ["RUNNER_TEMP"]) / "strict-resolution-diagnostic.json"
-          dest.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-          print(json.dumps(report, indent=2))
-          PY
-      - name: Regenerate evidence from verified cache only
+          python3 -W error -m unittest discover -s android -p 'test_dependency_coverage.py' -v
+          python3 -W error -m unittest discover -s android -p 'test_active_coverage.py' -v
+      - name: Verify every committed pin using strict build cache or independent official download
         run: |
           set -euo pipefail
-          metadata=android/gradle/verification-metadata.xml
-          cp "$metadata" "$RUNNER_TEMP/verification-baseline.xml"
-          # Clean project outputs while the committed strict policy is still active.
-          gradle -p android --no-daemon --offline --dependency-verification strict :app:clean
-          rm -rf -- android/.gradle android/build android/app/build
-          rm -f "$metadata"
-          gradle -p android --no-daemon --offline --no-build-cache --rerun-tasks --write-verification-metadata sha256 :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
-      - name: Test coverage comparator
-        run: python3 -W error -m unittest discover -s android -p 'test_dependency_coverage.py' -v
-      - name: Verify full pinned artifact coverage
-        run: |
-          set -euo pipefail
-          metadata=android/gradle/verification-metadata.xml
-          cp "$metadata" "$RUNNER_TEMP/verification-regenerated.xml"
-          diff -u "$RUNNER_TEMP/verification-baseline.xml" "$metadata" > "$RUNNER_TEMP/verification-diff.txt" || test "$?" = 1
-          python3 -W error android/verify_dependency_coverage.py "$RUNNER_TEMP/verification-baseline.xml" "$metadata" "$RUNNER_TEMP/verification-coverage.json"
-          cp "$RUNNER_TEMP/verification-baseline.xml" "$metadata"
-          echo '23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f  android/gradle/verification-metadata.xml' | sha256sum -c -
-          git diff --exit-code -- "$metadata"
+          python3 -W error android/verify_active_coverage.py android/gradle/verification-metadata.xml "$GRADLE_USER_HOME/caches/modules-2/files-2.1" "$RUNNER_TEMP/verification-coverage.json"
+          echo 'dafb01b3217cd91c89df3379c40f56a4509745e19bcda4b5fd733a175977fb15  android/gradle/verification-metadata.xml' | sha256sum -c -
+          git diff --exit-code -- android/gradle/verification-metadata.xml
       - name: Test dependency review inventory
         run: python3 -W error -m unittest discover -s android -p 'test_dependency_review.py' -v
       - name: Test root build plugin path validation
@@ -163,14 +98,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Upload coverage evidence
-        if: success()
+        if: always() && hashFiles(format('{0}/verification-coverage.json', runner.temp)) != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: independent-dependency-coverage
           path: |
             ${{ runner.temp }}/verification-coverage.json
-            ${{ runner.temp }}/verification-regenerated.xml
-            ${{ runner.temp }}/verification-diff.txt
           if-no-files-found: error
           retention-days: 14
       - name: Upload unapproved mismatch diagnostics
@@ -180,8 +113,6 @@ jobs:
           name: unapproved-dependency-diagnostics
           path: |
             android/gradle/verification-metadata.xml
-            ${{ runner.temp }}/verification-diff.txt
-            ${{ runner.temp }}/strict-resolution-diagnostic.json
             android/build/reports/dependency-verification/
           if-no-files-found: error
           retention-days: 7

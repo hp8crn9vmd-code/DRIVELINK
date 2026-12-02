@@ -1,10 +1,10 @@
 name: Android foundation
 on:
   push:
-    paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', 'PHASE_03_ARCHITECTURE_REPORT.md', 'PHASE_04_USB_REPORT.md', '.github/workflows/android-foundation.yml']
+    paths: ['android/**', 'android/setup-sdk.sh', 'PHASE_03_ARCHITECTURE_REPORT.md', 'PHASE_04_USB_REPORT.md', '.github/workflows/android-foundation.yml']
   workflow_dispatch:
   pull_request:
-    paths: ['android/**', 'feasibility/usb-probe/setup-sdk.sh', 'PHASE_03_ARCHITECTURE_REPORT.md', 'PHASE_04_USB_REPORT.md', '.github/workflows/android-foundation.yml', 'docs/reconciliation/FULL_VALIDATION.md']
+    paths: ['android/**', 'android/setup-sdk.sh', 'PHASE_03_ARCHITECTURE_REPORT.md', 'PHASE_04_USB_REPORT.md', '.github/workflows/android-foundation.yml', 'docs/reconciliation/FULL_VALIDATION.md']
 permissions:
   contents: read
 jobs:
@@ -23,18 +23,18 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
       - run: python3 -W error -m unittest discover -s android/tests -v
-      - run: bash feasibility/usb-probe/setup-sdk.sh
-      - name: Obtain Gradle 8.10.2
+      - run: bash android/setup-sdk.sh
+      - name: Obtain Gradle 9.5.0
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.10.2-bin.zip -o "$RUNNER_TEMP/gradle.zip"
-          echo "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
+          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-9.5.0-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          echo "553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/gradle-8.10.2/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/gradle-9.5.0/bin" >> "$GITHUB_PATH"
       - name: Verify committed dependency baseline
         run: |
           git ls-files --error-unmatch android/gradle/verification-metadata.xml
-          echo '23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f  android/gradle/verification-metadata.xml' | sha256sum -c -
+          echo 'dafb01b3217cd91c89df3379c40f56a4509745e19bcda4b5fd733a175977fb15  android/gradle/verification-metadata.xml' | sha256sum -c -
       - name: Reject build-cache opt-in during Kotlin security review
         run: |
           set -euo pipefail
@@ -43,7 +43,7 @@ jobs:
             exit 1
           fi
           grep -Fq 'DRIVELINK: build cache prohibited pending Kotlin security review' "$RUNNER_TEMP/cache-negative.log"
-      - run: gradle -p android --no-daemon --stacktrace --dependency-verification strict :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
+      - run: gradle -p android --no-daemon --no-build-cache --no-configuration-cache --stacktrace --dependency-verification strict verifyActiveClasspath :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
       - name: Prove strict verification rejects altered checksums
         run: |
           set -euo pipefail
@@ -62,11 +62,16 @@ jobs:
       - run: |
           set -euo pipefail
           for f in lab road; do
-            "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose "android/app/build/outputs/apk/$f/debug/app-$f-debug.apk"
+            "$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner" verify --verbose "android/app/build/outputs/apk/$f/debug/app-$f-debug.apk"
           done
+      # Retain logs and test evidence, not APK binaries, pending distribution review.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
         with:
-          name: drivelink-foundation-lab
-          path: android/app/build/outputs/apk/lab/debug/app-lab-debug.apk
-          if-no-files-found: error
+          name: drivelink-foundation-verification
+          path: |
+            android/app/build/test-results/**/*.xml
+            ${{ runner.temp }}/strict-negative.log
+            ${{ runner.temp }}/cache-negative.log
+          if-no-files-found: warn
           retention-days: 14

@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 import xml.etree.ElementTree as ET
-from verify_dependency_coverage import PIN, read_metadata, safe_segment
+from verify_dependency_coverage import ACTIVE_PIN, ACTIVE_COUNT, read_metadata, safe_segment
 from build_dependency_paths import paths as build_paths
 
 SCOPES = ("labDebugRuntimeClasspath", "roadDebugRuntimeClasspath",
@@ -111,9 +111,11 @@ def main():
     parser.add_argument("output",type=Path)
     parser.add_argument("--build-graph",type=Path,required=True)
     args=parser.parse_args()
-    if hashlib.sha256(args.metadata.read_bytes()).hexdigest()!=PIN:
+    if hashlib.sha256(args.metadata.read_bytes()).hexdigest()!=ACTIVE_PIN:
         raise ValueError("baseline pin mismatch")
     baseline=read_metadata(args.metadata)
+    if len(baseline)!=ACTIVE_COUNT:
+        raise ValueError("active pin count mismatch")
     pins={k[:3] for k in baseline}
     membership=validate(json.loads(args.graph.read_text()),pins)
     build=build_paths(json.loads(args.build_graph.read_text()),pins)
@@ -156,6 +158,8 @@ def main():
     print("Root plugin components:",len(build))
     print("Resolved components:",len(membership),"Pinned coordinates:",len(keys),
           "Advisory matches:",report["components_with_advisories"],"Status:",report["advisory_status"])
+    if any(found.values()):
+        raise SystemExit("Active dependency advisory review required")
 
 if __name__=="__main__":
     main()

@@ -1,9 +1,56 @@
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 
-plugins {
-    id("com.android.application") version "8.8.2" apply false
-    id("org.jetbrains.kotlin.android") version "2.1.10" apply false
+buildscript {
+    repositories {
+        google { metadataSources { gradleMetadata(); mavenPom() } }
+        mavenCentral { metadataSources { gradleMetadata(); mavenPom() } }
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle:9.3.1")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+        classpath("org.jetbrains.kotlin:kotlin-stdlib:2.3.20")
+        classpath("org.jetbrains.kotlin:kotlin-reflect:2.3.20")
+        classpath("org.jetbrains:annotations:13.0")
+        constraints {
+            listOf("com.google.guava:guava:33.7.2-jre",
+                "org.apache.commons:commons-lang3:3.18.0",
+                "org.bitbucket.b_c:jose4j:0.9.6",
+                "org.bouncycastle:bcpkix-jdk18on:1.85",
+                "org.bouncycastle:bcprov-jdk18on:1.85",
+                "org.bouncycastle:bcutil-jdk18on:1.85",
+                "org.jdom:jdom2:2.0.6.1",
+                "org.apache.httpcomponents:httpclient:4.5.14",
+                "org.apache.httpcomponents:httpmime:4.5.14").forEach { item ->
+                    add("classpath",item) { version { strictly(item.substringAfterLast(":")) } }
+                }
+        }
+    }
+}
+
+tasks.register("verifyActiveClasspath") {
+    doLast {
+        val actual = buildscript.configurations.getByName("classpath").incoming.resolutionResult
+        check(actual.allDependencies.all { it is ResolvedDependencyResult })
+        val coords = actual.allComponents.mapNotNull { it.id as? ModuleComponentIdentifier }
+            .map { "${it.group}:${it.module}:${it.version}" }.toSet()
+        val allowed = file("allowed-coordinates.txt").readLines().filter { it.isNotBlank() }.toSet()
+        val constraints = file("security-constraints.txt").readLines().associate { it.substringBeforeLast(":") to it.substringAfterLast(":") }
+        check((coords - allowed).isEmpty()) { "Classpath outside reviewed pins" }
+        check(setOf("com.android.tools.build:gradle:9.3.1", "org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21").all { it in coords })
+        check(coords.all { constraints[it.substringBeforeLast(":")]?.let { v -> v == it.substringAfterLast(":") } ?: true }) {
+            "Classpath violates reviewed security constraints"
+        }
+        println("Active classpath covered by reviewed pins: ${coords.size}")
+    }
+}
+
+// Reviewed security constraints for plugin-created and app configurations, including lint.
+val activeConstraints = file("security-constraints.txt").readLines()
+subprojects {
+    configurations.configureEach {
+        resolutionStrategy.force(*activeConstraints.toTypedArray())
+    }
 }
 
 // Root plugin classpath, separate from the app and test runtime inventories.
