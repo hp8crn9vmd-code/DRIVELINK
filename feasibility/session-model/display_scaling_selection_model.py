@@ -4,6 +4,7 @@ from enum import Enum
 from fractions import Fraction
 
 from resolution_selection_model import select_resolution, SelectionState, rotated_geometry
+from aspect_geometry_model import analyze_aspect
 from resolution_model import Resolution
 from screen_identity_model import validate_generation
 from video_codec_model import bounded, token
@@ -65,14 +66,10 @@ def contain_fit(source, viewport):
     """Viewport-local raster, integer floor as in existing viewport-model.
     Does not infer absolute coordinates, permission, rotation or input mapping.
     """
-    if type(source) is not Resolution or type(viewport) is not Resolution:
-        raise ValueError("invalid fit geometry")
-    scale=min(Fraction(viewport.width,source.width),Fraction(viewport.height,source.height))
-    w=int(source.width*scale)
-    h=int(source.height*scale)
-    if not w or not h:
+    fit=analyze_aspect(source,viewport)
+    if fit is None:
         return None
-    return Fit(scale,w,h,(viewport.width-w)//2,(viewport.height-h)//2,source.aspect_ratio)
+    return Fit(fit.scale,fit.width,fit.height,fit.left,fit.top,fit.source_ratio)
 
 
 @dataclass(frozen=True)
