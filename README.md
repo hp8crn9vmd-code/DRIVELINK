@@ -11,7 +11,7 @@ Project Control V1.4.9 is separate project-management tooling, not Android task 
 
 ## Engineering master plan — start here
 
-The working plan covers 20 phases and 160 tasks. PRs link to 131 task IDs. 17.01 visual identity passed LAB CI on 2323df4; 17.02 phone UI passed LAB CI; next 17.03 first-setup journey. [PR #149](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/149). [Master plan](MASTER_PLAN.md) · [Execution matrix](docs/plan/EXECUTION_MATRIX.csv) · [Traceability](docs/plan/MASTER_PLAN_TRACEABILITY.csv) · [Continuation checkpoint](docs/plan/CONTINUATION.md).
+The working plan covers 20 phases and 160 tasks. PRs link to 132 task IDs. 17.01 visual identity passed LAB CI on 2323df4; 17.02 phone UI passed LAB CI; next 17.03 first-setup journey. [PR #149](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/149). [Master plan](MASTER_PLAN.md) · [Execution matrix](docs/plan/EXECUTION_MATRIX.csv) · [Traceability](docs/plan/MASTER_PLAN_TRACEABILITY.csv) · [Continuation checkpoint](docs/plan/CONTINUATION.md).
 
 ## CI efficiency and cost control — Engineering plan addendum
 
@@ -56,3 +56,6 @@ The seven workstreams continue on the review branch. Batch 05 recorded 1751 host
 
 
 **Batch 08 / 17.03 checkpoint:** offline first-setup reducer and native LAB controls submitted in [PR #151](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/151), code commit `bbaf2c0c47b8f357e9e372345ea1ed9cb390c8b5`. Six simulated steps and five failure paths; four JUnit test methods. 17.03 LAB CI verified on `bbaf2c0c47b8f357e9e372345ea1ed9cb390c8b5`: [Android](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46935345576), [security](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46935345575), [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46935345601) all passed. Formal 8/160; field 0/7; no main merge. Next: 17.04. 131/160 linked (81.875%); formal 8/160; field 0/7. No actual USB permission, connection, configuration, persistence or main merge.
+
+
+**Batch 09 / 17.04 checkpoint:** bounded five-app LAB layout and noninteractive phone preview in [PR #152](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/152), code `77dc7e15da545a86bf7d4334c65bd99555fa8247`. Five synthetic screen fixtures, RTL, 64dp target geometry, fail-closed OEM and grants, parked-only YouTube eligibility. Five JUnit methods; 17.04 LAB CI verified on `77dc7e15da545a86bf7d4334c65bd99555fa8247`: [Android](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46935635324), [security](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46935635311), [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46935635319) all passed. Formal 8/160; field 0/7; no main merge. Next: 17.05 portrait/Honda permitted-area layout. 132/160 linked (82.5%); formal 8/160; field 0/7. No real projection, app launch or main merge.

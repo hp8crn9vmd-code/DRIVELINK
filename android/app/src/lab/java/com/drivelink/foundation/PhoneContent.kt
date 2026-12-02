@@ -15,6 +15,10 @@ import com.drivelink.foundation.phone.PhonePresentation
 import com.drivelink.foundation.phone.FirstSetup
 import com.drivelink.foundation.phone.SetupState
 import com.drivelink.foundation.phone.SetupEvent
+import com.drivelink.foundation.car.CarInterface
+import com.drivelink.foundation.car.CarDiagram
+import com.drivelink.foundation.car.ScreenFixture
+import com.drivelink.foundation.car.Motion
 
 // Native offline LAB screen. No USB manager, permissions, intents or live settings.
 internal object PhoneContent {
@@ -83,6 +87,60 @@ internal object PhoneContent {
         retry.setOnClickListener { send(SetupEvent.RETRY) }
         detach.setOnClickListener { send(SetupEvent.DETACH) }
         renderSetup()
+        val car = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(color(palette.surface))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        content.addView(car)
+        car.addView(label(local("Car layout — offline preview", "واجهة السيارة — معاينة مختبرية"), V.bodySp, palette.accent, true))
+        val shape = action("Change screen fixture", "تغيير شكل الشاشة المحاكاة")
+        val motionButton = action("Change simulated motion", "تغيير الحركة المحاكاة")
+        val oemButton = action("Toggle simulated OEM menu", "تبديل قائمة السيارة المحاكاة")
+        listOf(shape,motionButton,oemButton).forEach { car.addView(it) }
+        val diagram=CarDiagram(activity,palette)
+        car.addView(diagram,LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(220)))
+        val legend=label("",V.bodySp,palette.text)
+        car.addView(legend)
+        var fixture=ScreenFixture.PORTRAIT
+        var motion=Motion.UNKNOWN
+        var oem=false
+        fun renderCar() {
+            // All motion values are fixtures; parkedFresh never represents real telemetry.
+            val layout=CarInterface.layout(1,1,fixture.evidence(),oem,motion,motion==Motion.PARKED,rtl)
+            val shapeName=when(fixture) {
+                ScreenFixture.PORTRAIT -> local("Portrait","طولية")
+                ScreenFixture.LANDSCAPE -> local("Landscape","عرضية")
+                ScreenFixture.SQUARE -> local("Square","مربعة")
+                ScreenFixture.ULTRAWIDE -> local("Ultrawide","عريضة جداً")
+                ScreenFixture.SPLIT -> local("Split","مقسمة")
+            }
+            val motionName=when(motion) {
+                Motion.UNKNOWN -> local("Unknown","مجهولة")
+                Motion.MOVING -> local("Moving","متحركة")
+                Motion.PARKED -> local("Parked fixture","متوقفة في المحاكاة")
+            }
+            val header=local("Screen: ","الشاشة: ")+shapeName+"\n"+local("Motion: ","الحركة: ")+motionName
+            val detail=if(oem) local("OEM owns the screen. No DRIVELINK controls.","قائمة السيارة تملك الشاشة. لا عناصر تحكم DRIVELINK.")
+                else if(layout.tiles.isEmpty()) local("No usable grant.","لا مساحة ممنوحة صالحة.")
+                else layout.tiles.joinToString("\n") { tile ->
+                    "${tile.app.ordinal+1}. "+CarInterface.label(tile.app,locale)+
+                        if(tile.previewEligible) local(" — preview only"," — معاينة فقط") else local(" — blocked"," — محظور")
+                }
+            val description=header+"\n"+detail
+            legend.text=description
+            diagram.update(fixture,layout,description)
+        }
+        shape.setOnClickListener {
+            fixture=ScreenFixture.values()[(fixture.ordinal+1)%ScreenFixture.values().size]
+            renderCar()
+        }
+        motionButton.setOnClickListener {
+            motion=Motion.values()[(motion.ordinal+1)%Motion.values().size]
+            renderCar()
+        }
+        oemButton.setOnClickListener { oem=!oem;renderCar() }
+        renderCar()
         val scenario = Button(activity).apply {
             minHeight = dp(V.minTouchDp)
             isAllCaps = false
