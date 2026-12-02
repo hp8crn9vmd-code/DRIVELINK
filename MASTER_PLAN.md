@@ -349,7 +349,7 @@ D02-01 اكتشاف USB والإذن وفتح/إغلاق descriptor؛ D02-02 ا�
 | 17.03 | تصميم تجربة الإعداد الأول | رحلة إعداد أول USB وإذن وتحديد شاشة وauto-config | عدم طلب صلاحيات غير لازمة؛ خطوات واضحة دون Wi-Fi/root | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY؛ [PR #151](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/151) |
 | 17.04 | تصميم واجهة السيارة | واجهة السيارة بخمسة تطبيقات فقط ومواضع لمس مناسبة | عدم إخفاء OEM؛ فيديو عند التوقف فقط؛ مراجعة تشتيت | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY؛ [PR #152](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/152) |
 | 17.05 | تصميم الواجهة للشاشات الطولية | تخطيط portrait ومناطق Honda المسموحة | اختبار 15.1 بوصة ونسب مختلفة وRTL دون افتراض full screen | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY؛ [PR #153](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/153) |
-| 17.06 | تصميم الواجهة للشاشات الأفقية | تخطيط landscape responsive دون stretch | اختبار landscape وorientation changes وحفظ الحالة | مستعاد؛ RECOVERED_NOT_STARTED |
+| 17.06 | تصميم الواجهة للشاشات الأفقية | تخطيط landscape responsive دون stretch | اختبار landscape وorientation changes وحفظ الحالة | مستعاد؛ LAB_IMPLEMENTED_CI_PENDING؛ [PR #154](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/154) |
 | 17.07 | دعم الشاشات غير القياسية | square/ultrawide/split/unknown viewport وfallback | اختبار clipping وfont scaling وحدود لمس | مستعاد؛ RECOVERED_NOT_STARTED |
 | 17.08 | اختبار قابلية الاستخدام والسلامة | مصفوفة usability/accessibility/safety وتقييم الجهاز | معايير قابلة للقياس وصور حقيقية؛ عدم ادعاء تجربة ناجحة من mockup | مستعاد؛ RECOVERED_NOT_STARTED |
 
@@ -409,3 +409,6 @@ D02-01 اكتشاف USB والإذن وفتح/إغلاق descriptor؛ D02-02 ا�
 
 
 **Batch 10 / 17.05 checkpoint:** portrait grant ownership, single-entry layout cache and three additional synthetic fixtures in [PR #153](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/153), code `b02ffbc5dc4d17f39d6dbe693b9f494d0dc9f63f`. Four JUnit methods; 17.05 LAB CI verified on `b02ffbc5dc4d17f39d6dbe693b9f494d0dc9f63f`: [Android](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46936524855), [security](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46936524521), [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46936524529) all passed. Formal 8/160; field 0/7; no main merge. Next: 17.06 landscape responsive layout. 133/160 linked (83.125%); formal 8/160; field 0/7. Honda-inspired dimensions are hypothetical, not measured. Actual grant freshness adapter, density, projection and performance require later field evidence. No main merge.
+
+
+**Batch 11 / 17.06 checkpoint:** adaptive landscape side/bottom rails, aspect-fit geometry and logical preview preference across synthetic orientation changes in [PR #154](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/154), code `061bc88b723025b7e4aac56235d94a9ce1a2b121`. Five additional synthetic ratios, four new JUnit methods and updated geometry regression; CI pending. 134/160 linked (83.75%); formal 8/160; field 0/7. No real app-state persistence, video, projection or measured performance. No main merge.
