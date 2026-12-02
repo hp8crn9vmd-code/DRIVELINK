@@ -1,0 +1,95 @@
+// Passive coverage model. Only Gradle's built-in Java plugin executes.
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import org.gradle.api.artifacts.result.UnresolvedDependencyResult
+import org.gradle.api.attributes.java.TargetJvmEnvironment
+import org.gradle.api.attributes.java.TargetJvmVersion
+import org.gradle.api.attributes.plugin.GradlePluginApiVersion
+plugins { id 'java' }
+repositories { google(); mavenCentral() }
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+def spec = new groovy.json.JsonSlurper().parse(file('coverage.json'))
+assert spec.status == 'UNAPPROVED_PASSIVE_COVERAGE'
+def template = configurations.runtimeClasspath
+def scopes = [:]
+spec.scopes.each { name, roots ->
+    def cfg = configurations.create("coverage_${name}") {
+        canBeResolved = true
+        canBeConsumed = false
+        transitive = true
+        attributes {
+            template.attributes.keySet().each { key ->
+                attribute(key, template.attributes.getAttribute(key))
+            }
+            attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 17)
+            attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment, TargetJvmEnvironment.STANDARD_JVM))
+            if (name == 'scriptClasspath') {
+                attribute(GradlePluginApiVersion.GRADLE_PLUGIN_API_VERSION_ATTRIBUTE, objects.named(GradlePluginApiVersion,'9.5.0'))
+            }
+        }
+    }
+    roots.each { dependencies.add(cfg.name,it) }
+    if (name in ['scriptClasspath','kotlinCompiler','lintTools']) {
+        spec.constraints.each { value ->
+            dependencies.constraints.add(cfg.name,value) {
+                version { strictly(value.substring(value.lastIndexOf(':')+1)) }
+            }
+        }
+    }
+    scopes[name] = cfg
+}
+tasks.register('observeCoverage') {
+    doLast {
+        def report = [status:'INCOMPLETE',scopes:[:],failures:[]]
+        def output = file('coverage-observation.json')
+        def save = { output.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(report)) }
+        def coord = { id ->
+            assert id instanceof ModuleComponentIdentifier
+            "${id.group}:${id.module}:${id.version}".toString()
+        }
+        scopes.each { name,cfg ->
+            try {
+                def graph = cfg.incoming.resolutionResult
+                def unresolved = graph.allDependencies.findAll { it instanceof UnresolvedDependencyResult }.collect { dep ->
+                    def causes=[]
+                    def c=dep.failure
+                    for (int i=0;c!=null && i<8;i++) {
+                        causes.add([type:c.class.name,message:(c.message ?: '').take(2000)])
+                        def next=c.cause
+                        if (next==c) break
+                        c=next
+                    }
+                    [requested:dep.requested.displayName,from:dep.from.id.displayName,causes:causes]
+                }.unique()
+                if (!unresolved.isEmpty()) {
+                    report.failures.add([scope:name,unresolved:unresolved])
+                    logger.error("Incomplete scope: ${name}; ${unresolved}")
+                } else {
+                    assert graph.allDependencies.every { it instanceof ResolvedDependencyResult }
+                    def root=graph.root.id
+                    def node={ id -> id==root ? '@root' : coord(id) }
+                    def components=graph.allComponents.findAll { it.id!=root }.collect { coord(it.id) }.unique().sort()
+                    def edges=graph.allDependencies.findAll{ !it.constraint }.collect { [node(it.from.id),node(it.selected.id)] }.unique().sort{ it.join('|') }
+                    def artifacts=cfg.incoming.artifacts.artifacts.collect { a ->
+                        def hash=java.security.MessageDigest.getInstance('SHA-256')
+                        a.file.withInputStream { stream ->
+                            byte[] buf=new byte[65536]
+                            int count
+                            while ((count=stream.read(buf))!=-1) hash.update(buf,0,count)
+                        }
+                        [coordinate:coord(a.id.componentIdentifier),name:a.file.name,sha256:hash.digest().encodeHex().toString()]
+                    }.sort{ it.coordinate+':'+it.name }
+                    report.scopes[name]=[components:components,edges:edges,artifacts:artifacts]
+                    println("Coverage ${name}: ${components.size()} components, ${artifacts.size()} files")
+                }
+            } catch (Exception e) {
+                report.failures.add([scope:name,type:e.class.name,message:(e.message ?: '').take(2000)])
+                logger.error("Coverage failed for ${name}: ${e.message}")
+            }
+            save()
+        }
+        if (!report.failures.isEmpty() || report.scopes.keySet()!=scopes.keySet()) throw new GradleException('Incomplete coverage; no candidate approval')
+        report.status='OBSERVED_NOT_APPROVED'
+        save()
+    }
+}

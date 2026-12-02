@@ -1,0 +1,53 @@
+name: Unified passive Android dependency coverage
+on:
+  push:
+    branches: [review/18-02-toolchain-candidate]
+    paths: ['feasibility/toolchain-coverage/**', '.github/workflows/toolchain-coverage.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -W error -m unittest discover -s feasibility/toolchain-coverage -p 'test_compare_coverage.py' -v
+      - name: Retrieve pinned prior comparison
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/${{ github.repository }}/actions/artifacts/15647071868/zip > "$RUNNER_TEMP/prior-comparison.zip"
+      - name: Observe all modeled build scopes without applying candidate plugins
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/coverage.XXXXXXXX")
+          export GRADLE_USER_HOME="$work/gradle-home"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.5.0-bin.zip -o "$work/gradle.zip"
+          echo "553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746  $work/gradle.zip" | sha256sum -c -
+          unzip -q "$work/gradle.zip" -d "$work"
+          mkdir "$work/project"
+          cp feasibility/toolchain-coverage/coverage.build.gradle "$work/project/build.gradle"
+          cp feasibility/toolchain-coverage/coverage.json "$work/project/coverage.json"
+          printf "rootProject.name = 'passive-coverage'\n" > "$work/project/settings.gradle"
+          rc=0
+          "$work/gradle-9.5.0/bin/gradle" -p "$work/project" --no-daemon --no-build-cache --no-configuration-cache --write-verification-metadata sha256 observeCoverage 2>&1 | tee "$RUNNER_TEMP/coverage.log" || rc=$?
+          for f in coverage-observation.json gradle/verification-metadata.xml; do
+            if test -f "$work/project/$f"; then cp "$work/project/$f" "$RUNNER_TEMP/$(basename "$f")"; fi
+          done
+          exit "$rc"
+      - name: Compare delta and scan all observed pinned coordinates
+        run: python3 -W error feasibility/toolchain-coverage/compare_coverage.py feasibility/toolchain-coverage/coverage.json "$RUNNER_TEMP/coverage-observation.json" "$RUNNER_TEMP/verification-metadata.xml" "$RUNNER_TEMP/prior-comparison.zip" android/gradle/verification-metadata.xml "$RUNNER_TEMP/coverage-comparison.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: unified-coverage-not-approved
+          path: |
+            ${{ runner.temp }}/coverage.log
+            ${{ runner.temp }}/coverage-observation.json
+            ${{ runner.temp }}/verification-metadata.xml
+            ${{ runner.temp }}/coverage-comparison.json
+          if-no-files-found: warn
+          retention-days: 14
