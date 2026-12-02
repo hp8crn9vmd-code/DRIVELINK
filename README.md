@@ -8,6 +8,11 @@ See [project status](PROJECT_STATUS.md), [current engineering audit](ENGINEERING
 
 Project Control V1.4.9 is separate project-management tooling, not Android task credit; its historical acceptance evidence is [here](project-control/ACCEPTANCE.md). Website numbering may differ from the unrecovered original plan. See [main progress snapshot](docs/reconciliation/MAIN_PROGRESS_SNAPSHOT.md). The CI cost plan below is retained verbatim from main; status details in [CI-01 audit](docs/ci/CI-01-AUDIT.md). No cost-control settings or optimization acceptance inferred.
 
+
+## Engineering master plan — start here
+
+[MASTER_PLAN.md](MASTER_PLAN.md) — consolidated 20-phase / 160-task operational reference (not a verbatim original archive). [Execution matrix](docs/plan/EXECUTION_MATRIX.csv) · [Traceability](docs/plan/MASTER_PLAN_TRACEABILITY.csv) · [Continuation checkpoint](docs/plan/CONTINUATION.md). Verified LAB checkpoint PR #131: 1550 distinct checks, 600 integration tests; next 15.02. Formal 8/160 (5%), physical 0/7 NOT RUN. Owner-directed LAB preparation through Phase 20 precedes real execution; no ROAD acceptance implied.
+
 ## CI efficiency and cost control — Engineering plan addendum
 
 Status: planned; no optimization is accepted until measured and verified. This addendum extends Engineering Master Plan V3.0 without replacing existing acceptance gates or changing product scope.
