@@ -8,6 +8,7 @@ from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 import xml.etree.ElementTree as ET
 from verify_dependency_coverage import PIN, read_metadata, safe_segment
+from build_dependency_paths import paths as build_paths
 
 SCOPES = ("labDebugRuntimeClasspath", "roadDebugRuntimeClasspath",
           "labDebugUnitTestRuntimeClasspath", "roadDebugUnitTestRuntimeClasspath")
@@ -108,12 +109,14 @@ def main():
     parser.add_argument("metadata",type=Path)
     parser.add_argument("cache",type=Path)
     parser.add_argument("output",type=Path)
+    parser.add_argument("--build-graph",type=Path,required=True)
     args=parser.parse_args()
     if hashlib.sha256(args.metadata.read_bytes()).hexdigest()!=PIN:
         raise ValueError("baseline pin mismatch")
     baseline=read_metadata(args.metadata)
     pins={k[:3] for k in baseline}
     membership=validate(json.loads(args.graph.read_text()),pins)
+    build=build_paths(json.loads(args.build_graph.read_text()),pins)
     keys=sorted(pins)
     records=[]
     for key in keys:
@@ -121,6 +124,7 @@ def main():
         purl="pkg:maven/"+quote(g,safe="")+"/"+quote(n,safe="")+"@"+quote(v,safe="")
         records.append({"coordinate":":".join(key),"purl":purl,
                         "resolved_scopes":membership.get(key,[]),
+                        "root_plugin_path":build.get(key),
                         "license_evidence":pom_licenses(key,baseline,args.cache)})
     args.output.mkdir(parents=True,exist_ok=True)
     # Scope-specific inventory, not an APK file-level composition claim.
@@ -133,16 +137,23 @@ def main():
         "version":1,"components":components},indent=2)+"\n")
     # Write the inventory before contacting the advisory service; never call an absent scan clean.
     report={"baseline_artifacts":len(baseline),"pinned_components":len(keys),
-            "resolved_components":len(membership),"components":records,"advisory_status":"NOT_COMPLETED"}
+            "resolved_components":len(membership),"root_plugin_components":len(build),"components":records,"advisory_status":"NOT_COMPLETED"}
     dest=args.output/"dependency-review.json"
     dest.write_text(json.dumps(report,indent=2)+"\n")
     found=osv_scan(keys)
     for k,r in zip(keys,records):
         r["osv_ids"]=found[k]
     report["advisory_status"]="REVIEW_REQUIRED" if any(found.values()) else "NO_MATCHES_REPORTED"
+    report["advisory_scope_counts"]={
+        "app_runtime":sum(bool(found[k]) and any(s["configuration"] in SCOPES[:2] for s in membership.get(k,[])) for k in keys),
+        "test_runtime":sum(bool(found[k]) and any(s["configuration"] in SCOPES[2:] for s in membership.get(k,[])) for k in keys),
+        "root_plugin_classpath":sum(bool(found[k]) and k in build for k in keys),
+        "outside_inspected_scopes":sum(bool(found[k]) and k not in membership and k not in build for k in keys)}
     report["queried_at_utc"]=datetime.datetime.now(datetime.timezone.utc).isoformat()
     report["components_with_advisories"]=sum(bool(v) for v in found.values())
     dest.write_text(json.dumps(report,indent=2)+"\n")
+    print("Advisory scope counts:",json.dumps(report["advisory_scope_counts"],sort_keys=True))
+    print("Root plugin components:",len(build))
     print("Resolved components:",len(membership),"Pinned coordinates:",len(keys),
           "Advisory matches:",report["components_with_advisories"],"Status:",report["advisory_status"])
 

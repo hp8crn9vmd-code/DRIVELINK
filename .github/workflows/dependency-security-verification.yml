@@ -144,11 +144,13 @@ jobs:
           git diff --exit-code -- "$metadata"
       - name: Test dependency review inventory
         run: python3 -W error -m unittest discover -s android -p 'test_dependency_review.py' -v
+      - name: Test root build plugin path validation
+        run: python3 -W error -m unittest discover -s android -p 'test_build_dependency_paths.py' -v
       - name: Generate resolved inventory and advisory evidence
         run: |
           set -euo pipefail
-          gradle -p android --no-daemon --offline --dependency-verification strict :app:resolvedDependencyInventory
-          python3 -W error android/dependency_review.py android/app/build/reports/dependencies/resolved.json android/gradle/verification-metadata.xml "$GRADLE_USER_HOME/caches/modules-2/files-2.1" "$RUNNER_TEMP/dependency-review"
+          gradle -p android --no-daemon --offline --dependency-verification strict :app:resolvedDependencyInventory :resolvedBuildToolInventory
+          python3 -W error android/dependency_review.py android/app/build/reports/dependencies/resolved.json android/gradle/verification-metadata.xml "$GRADLE_USER_HOME/caches/modules-2/files-2.1" "$RUNNER_TEMP/dependency-review" --build-graph android/build/reports/dependencies/build-classpath.json
       - name: Upload dependency review evidence
         if: always() && hashFiles('android/app/build/reports/dependencies/resolved.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -156,6 +158,7 @@ jobs:
           name: resolved-dependency-review
           path: |
             android/app/build/reports/dependencies/resolved.json
+            android/build/reports/dependencies/build-classpath.json
             ${{ runner.temp }}/dependency-review/
           if-no-files-found: error
           retention-days: 14
