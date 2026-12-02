@@ -4,7 +4,7 @@ from enum import Enum
 
 from coordinator import Coordinator
 from negotiation import Grant, Mode, State, CapabilityReport, VideoProfile
-from viewport_model import Evidence, Size, Rect, Layout, plan
+from viewport_model import Evidence, Size, Rect, Layout, plan, ROTATIONS
 from display_area_model import analyze_area, AreaState
 from configuration_validation_model import validate_configuration, ValidationState, Plan
 from screen_profile_model import CaptureScope
@@ -27,12 +27,15 @@ class DisplayGrantEvidence:
     mode: Mode
     area: Evidence
     capabilities: CapabilityReport
+    rotation: int=0
 
     def __post_init__(self):
         if (type(self.scope) is not CaptureScope or type(self.mode) is not Mode
                 or type(self.area) is not Evidence or type(self.capabilities) is not CapabilityReport):
             raise ValueError("invalid display evidence")
         bounded(self.request_id,1,(1<<63)-1)
+        if type(self.rotation) is not int or self.rotation not in ROTATIONS:
+            raise ValueError("invalid explicit rotation")
         if ((self.area.generation,self.area.revision)!=(self.scope.generation,self.scope.revision)
                 or self.capabilities.generation!=self.scope.generation):
             raise ValueError("display evidence scope mismatch")
@@ -65,7 +68,7 @@ def assess_pipeline(coordinator,grant,display,requests,now_ms,stream,*,
     Synchronous LAB inspection only. Grant must be the coordinator's current
     object, not a caller-created equal value. Area report is explicit synthetic
     grant-scoped evidence, not inferred from panel or historical database.
-    Rotation 0 only for this task. Existing coordinator owns actual LAB state;
+    Explicit rotation must match the granted mode's advertised profile. Existing coordinator owns LAB state;
     this function neither ticks it nor grants readiness.
     """
     if type(coordinator) is not Coordinator or type(display) is not DisplayGrantEvidence:
@@ -94,19 +97,19 @@ def assess_pipeline(coordinator,grant,display,requests,now_ms,stream,*,
     # A scoped historical hint is informational only; never added to trials.
     history=None if store is None else store.lookup_hint(scope,descriptor_reports).state
     result=validate_configuration(scope.generation,requests,now_ms,stream,
-                    revision=scope.revision,capture_id=scope.capture_id,**evidence)
+                    revision=scope.revision,capture_id=scope.capture_id,rotation=display.rotation,**evidence)
     if result.state not in (ValidationState.NEEDS_TRIAL,ValidationState.LAB_VALIDATED):
         return blocked()
     cfg=result.proposed_plan
     q=cfg.request
-    if VideoProfile(q.width,q.height,q.fps,0) not in display.capabilities.profiles(grant.mode):
+    if VideoProfile(q.width,q.height,q.fps,cfg.rotation) not in display.capabilities.profiles(grant.mode):
         return blocked()
     candidates=tuple(r for r in area.candidates
                      if (r.w,r.h)==(cfg.viewport.width,cfg.viewport.height))
     if not candidates:
         return blocked()
-    # Do not merge rectangles, stretch, crop, rotate or expand a grant.
-    layout=plan(replace(display.area,permitted=candidates),Size(q.width,q.height))
+    # Fit only within a single explicitly permitted rect, never enlarge a grant.
+    layout=plan(replace(display.area,permitted=candidates),Size(q.width,q.height),cfg.rotation)
     if layout is None:
         return blocked()
     state=(PipelineState.NEEDS_TRIAL if result.state is ValidationState.NEEDS_TRIAL

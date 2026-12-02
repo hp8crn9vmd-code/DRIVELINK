@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from fractions import Fraction
 
-from resolution_selection_model import select_resolution, SelectionState
+from resolution_selection_model import select_resolution, SelectionState, rotated_geometry
 from resolution_model import Resolution
 from screen_identity_model import validate_generation
 from video_codec_model import bounded, token
@@ -25,12 +25,14 @@ class DensityReport:
     source: Resolution
     viewport: Resolution
     supported_dpi: tuple
+    rotation: int=0
 
     def __post_init__(self):
         validate_generation(self.generation)
         token(self.stream)
         if type(self.source) is not Resolution or type(self.viewport) is not Resolution:
             raise ValueError("invalid density geometry scope")
+        rotated_geometry(self.source,self.rotation)
         if type(self.supported_dpi) is not tuple or len(self.supported_dpi)>32:
             raise ValueError("invalid logical density list")
         for dpi in self.supported_dpi:
@@ -97,7 +99,7 @@ class DisplaySelection:
 
 
 def select_display(generation, requests, now_ms, stream, *, density_policy,
-                   density_reports=(), **evidence):
+                   density_reports=(), rotation=0, **evidence):
     """Use exact source/viewport-scoped logical DPI declarations, not physical PPI.
 
     Policy is explicit LAB input. Filter by minimum logical dp dimensions,
@@ -111,10 +113,10 @@ def select_display(generation, requests, now_ms, stream, *, density_policy,
     if (type(density_reports) is not tuple or len(density_reports)>32
             or any(type(r) is not DensityReport for r in density_reports)):
         raise ValueError("invalid density reports")
-    result=select_resolution(generation,requests,now_ms,stream,**evidence)
+    result=select_resolution(generation,requests,now_ms,stream,rotation=rotation,**evidence)
     source,viewport=result.preferred_resolution,result.viewport
     scoped=tuple(r for r in density_reports if r.generation==generation
-                 and r.stream==stream and r.source==source and r.viewport==viewport)
+                 and r.stream==stream and r.source==source and r.viewport==viewport and r.rotation==rotation)
     lists={frozenset(r.supported_dpi) for r in scoped}
     fit=None
     eligible=()
@@ -122,7 +124,7 @@ def select_display(generation, requests, now_ms, stream, *, density_policy,
     if result.state is not SelectionState.PREFERRED:
         state=DisplayState.NO_RESOLUTION
     else:
-        fit=contain_fit(source,viewport)
+        fit=contain_fit(rotated_geometry(source,rotation),viewport)
         if fit is None:
             state=DisplayState.NO_RASTER
         elif not lists:
