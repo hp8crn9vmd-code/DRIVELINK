@@ -14,3 +14,6 @@ The conversation retrieval identifies a full original 37-section, 20-phase, 160-
 
 ## Next gate
 Review this inventory and recover remaining original text when available. First mandatory physical test D02-01, stationary diagnostic USB probe; no later field gates without prerequisite acceptance. Provisional Phase 11.01 reference/contract review may be considered separately, not actual projection or formal phase advance. Preserve verified reconciliation and avoid unnecessary CI runs; no workflow changes, no paid resources, no merge.
+
+## Updated recovery and Phase 11 closure — 2026-12-02
+Focused retrieval recovered Phase 12 titles, 5% weight and criterion from the same dated prior assistant output. The combined retrieval failure above is historical. Full original source still unavailable. Current 160-slot ledger: 64 recovered excerpt titles, 32 implementation labels only, 64 unrecovered titles (13–20), 88 linked task PRs (01–11), 8 formal approvals and 152 NOT_APPROVED. Phase 11 PRs #95–#102 verified cumulatively at 0057830ea759d238340cf78d374b46fdb30f92d9; 8/8 LAB fixture scopes passed, no physical acceptance. See PHASE_12_RECOVERED_PLAN.md. Next provisional 12.01; mandatory physical D02-01 remains first field gate. No merge or change to formal credit.
