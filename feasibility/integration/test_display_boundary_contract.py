@@ -127,7 +127,9 @@ class DisplayBoundaryTests(unittest.TestCase):
         b=self.bind()
         self.assertEqual(self.point(b,now=1001),(0,0))
         self.assertIsNone(self.point(b,now=1000))
-        b=self.bind()
+        self.assertIsNone(self.bind())
+        b=self.bind(now=1001)
+        self.assertIsNotNone(b)
         self.assertIsNone(self.point(b,now=1081))
         self.assertIsNone(self.point(b))
 
