@@ -125,3 +125,26 @@ Fixed creation window 2026-12-01 00:00:00Z through 2026-12-02 03:35:00Z inclusiv
 Top recorded branches: task/02-08-feasibility-gate 362 runs; task/04-09-ci-hardening 289 runs (together 651, 41.54% of inventory). Prioritize these for job-level and workflow evidence. The workflow-path label is kept separate in the raw inventory; name normalization needs verification.
 ### Acceptance status
 Run metadata inventory for fixed period: complete. Job durations, full attempt/job ID coverage, artifact retention/size, active-ref workflow inventory, branch protection and owner billing reconciliation remain incomplete. CI-01 stays open; 0/10 accepted. No changes to workflows or security settings and no savings claimed. Next: collect detailed job evidence for highest-volume branches, then full job inventory and required checks.
+
+## Matched Push/PR timing sample for highest-volume branches
+Date: 2026-12-02. Source: verified fixed-window run CSV. For task/02-08-feasibility-gate: 362 runs, 346 successful, 16 failed, 123 push and 239 PR; 81 same-workflow/head-SHA groups include both events (162 runs); 75 groups have a successful run for each event. For task/04-09-ci-hardening: 289 runs, 279 successful, 10 failed, 96 push and 193 PR; 85 groups include both events (170 runs); 81 groups have a successful run for each event. Combined 332/651 records (51.00%) in overlap candidate groups. Selection: latest successful pair per chosen workflow in each branch, same workflow name and recorded head SHA, one successful push and one successful PR. This does not establish equal checkout/merge SHA or test inputs.
+| Branch / workflow | Push seconds | PR seconds |
+|---|---:|---:|
+| Hardening / Dependency Security Verification | 194 | 248 |
+| Hardening / Android foundation | 154 | 127 |
+| Hardening / Source audit | 15 | 14 |
+| Hardening / USB probe | 28 | 29 |
+| Hardening / Phase 02 | 23 | 36 |
+| Feasibility / Phase 02 | 37 | 42 |
+| Feasibility / Source audit | 24 | 23 |
+| Feasibility / USB probe | 21 | 18 |
+| Feasibility / Session model | 5 | 6 |
+| Feasibility / OEM coexistence | 10 | 12 |
+| Feasibility / Display negotiation | 5 | 6 |
+| Feasibility / Five apps | 5 | 7 |
+| Feasibility / Viewport model | 6 | 7 |
+| Total | 527 | 575 |
+26 runs in 13 matched pairs, 30 unique successful jobs, summed job wall duration 1102 seconds (18m22s). Hardening 868s across 12 jobs; feasibility 234s across 18 jobs. Hypothetically omitting only the sampled push side would avoid 527s (47.82% of sampled job wall time), but this is arithmetic only, not a safe optimization decision, measured saving, billing estimate or population extrapolation. Protect PR merge validation, direct protected-branch pushes, release checks and clean dependency verification. All selected jobs were returned by filter=all with count matching returned records. CSVs read back and verified:
+- [Hardening sample](CI-01-PAIRED-JOBS-HARDENING.csv): commit 96023d8d74af8529fb04fa315e5133b4cadfc214; blob 1ca263060228413ab6b2e9dc42af5e0121b26e58.
+- [Feasibility sample](CI-01-PAIRED-JOBS-FEASIBILITY.csv): commit 4a9003cf3d2edd449eeed33e76b5078f53fabf32; blob 93470a8954552ed505f80e8c43d8b3bad9b988dc.
+CI-01 remains open: sampled job timing only, not full historical job coverage. Next: retrieve branch-protection required checks from authorized source/owner; inspect checkout/merge SHA and workflow definitions at sampled immutable refs before selecting trigger design. Full job/attempt and billing reconciliation, artifact inventory and active branch scope remain outstanding. No workflow changes or realized savings.
