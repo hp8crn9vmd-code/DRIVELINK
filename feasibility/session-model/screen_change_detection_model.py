@@ -53,14 +53,9 @@ def compare_capabilities(old,current):
 
 class ChangeAwareStore(ConfigurationStore):
     """Optional v1 lineage index; no raw descriptor or physical identity persisted."""
-    def __init__(self,path,secret):
-        super().__init__(path,secret)
-        try:
-            with self._transaction():
-                self._db.execute("CREATE TABLE IF NOT EXISTS class_lineage_v1 (id TEXT PRIMARY KEY, family BLOB NOT NULL, software BLOB NOT NULL, protocol BLOB NOT NULL, mac BLOB NOT NULL)")
-        except BaseException:
-            self.close()
-            raise
+    def _initialize_schema(self):
+        super()._initialize_schema()
+        self._db.execute("CREATE TABLE IF NOT EXISTS class_lineage_v1 (id TEXT PRIMARY KEY, family BLOB NOT NULL, software BLOB NOT NULL, protocol BLOB NOT NULL, mac BLOB NOT NULL)")
 
     def _tags(self,descriptor):
         return tuple(self._mac(canonical(["DRIVELINK/class-lineage/v1",name,*values]))

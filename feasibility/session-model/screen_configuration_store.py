@@ -85,14 +85,9 @@ class ConfigurationStore(CapabilityStore):
     No previous PASS is injected into a fresh session. The parent store can
     still update capabilities; a revision change invalidates the hint.
     """
-    def __init__(self,path,secret):
-        super().__init__(path,secret)
-        try:
-            with self._transaction():
-                self._db.execute("CREATE TABLE IF NOT EXISTS plan_hints_v1 (id TEXT PRIMARY KEY, revision INTEGER NOT NULL, snapshot_hash TEXT NOT NULL, payload BLOB NOT NULL, mac BLOB NOT NULL)")
-        except BaseException:
-            self.close()
-            raise
+    def _initialize_schema(self):
+        super()._initialize_schema()
+        self._db.execute("CREATE TABLE IF NOT EXISTS plan_hints_v1 (id TEXT PRIMARY KEY, revision INTEGER NOT NULL, snapshot_hash TEXT NOT NULL, payload BLOB NOT NULL, mac BLOB NOT NULL)")
 
     def _hint_mac(self,pid,revision,digest,snapshot_hash,payload):
         return self._mac(canonical(["DRIVELINK/plan-hint/v1",pid,revision,digest,snapshot_hash])+b"\x00"+payload)
