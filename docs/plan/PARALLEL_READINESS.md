@@ -3,16 +3,30 @@
 ## Decision and scope
 Owner requested simultaneous strengthening and weakness remediation, including when physical tests are unavailable, followed by actual implementation. This operational addendum supersedes strictly serial scheduling in sections 14–15 of MASTER_PLAN.md only. Original 20 phases / 160 tasks, constraints, approval requirements, safety and field acceptance remain unchanged. No new credit in that denominator. Parallel means independent workstreams advance in the same review batches wherever dependency ordering allows; not autonomous/background execution or mandatory concurrent CI. Each batch produces code/tests or concrete review evidence; planning alone does not close a track.
 
+## Current batch — 05
+
+All seven tracks are in progress. Phase 16 has eight LAB-verified tasks following PRs #147 and #148. The 16.08 code revision is `37b34e2481d337d3d9864fa45c780e22c5482117`.
+
+| Tracks | Evidence from this batch |
+|---|---|
+| P01 and P03 | All 30 setting IDs exercised on the final route. Tests cover missing capabilities, malformed queries, session revocation and local record expiry. |
+| P02 and P04 | The Kotlin presentation model covers all ten numeric window metrics with unit metadata and exact fractions. Thirteen shared cases cross-check unknown, zero and signed or rational values. |
+| P05 | One plan evaluation per 30-row catalogue read with a fresh evaluation on the next read. Restarting the rate monitor retires its three previous readings. |
+| P06 | Four CI workflows passed on the same code revision. The integration job ran 801 tests. |
+| P07 | Five LAB viewports exercised, including a three-section split. The matrix maps all 30 IDs to field prerequisites. |
+
+The next original task is 17.01. Device and vehicle effects await field evidence. [Settings report and CI](../../SETTINGS_EFFECTS_16_08.md) · [Per-setting matrix](SETTINGS_EFFECTS_16_08.csv)
+
 ## Tracks
 | ID | Track | Linked work | Deliverable and gate | State |
 |---|---|---|---|---|
 | P01 | تعزيز المحركات والعقود | 16.05–16.08؛ 05–15 regression | Complete remaining settings and revisit cross-engine invariants; retain independent Python oracle; negative/boundary tests; measure coverage gaps, not count alone. Exact-head CI, traceable defects and independent expected outputs; no physical claims. | IN_PROGRESS |
-| P02 | جاهزية Kotlin وإزالة فجوة Python | 03–16; 18.07 | Inventory LAB-to-Kotlin mapping, typed contracts, pure JVM parity tests and bounded ownership; no production Android adapter until field gates. Python stays outside runtime. Per engine parity matrix, compiled offline Kotlin tests, explicit unported items; no fake CarLife wire path. | PLANNED |
+| P02 | جاهزية Kotlin وإزالة فجوة Python | 03–16; 18.07 | Inventory LAB-to-Kotlin mapping, typed contracts, pure JVM parity tests and bounded ownership; no production Android adapter until field gates. Python stays outside runtime. Per engine parity matrix, compiled offline Kotlin tests, explicit unported items; no fake CarLife wire path. | IN_PROGRESS |
 | P03 | الأمان والخصوصية والتراخيص | 01.02; 18.01–18.08; 20.02 | Review permission/clock/ownership/storage issues, dependency graph and provenance; least privilege, logs, license options without selecting owner license. Verified fixes, negative tests, SBOM/license decision blockers explicitly tracked. | IN_PROGRESS |
-| P04 | الواجهة وتجربة الاستخدام | 17.01–17.08; 16.06 | Original design tokens, accessible Arabic/English mock UI and pure state presenter; portrait/landscape/split/square/ultrawide; distinguish unsupported and unknown. Offline design and UI state tests, no claim of actual car rendering. | PLANNED |
-| P05 | الأداء والموارد والتوافق | 10.08; 12; 19.01–19.08 | Repeatable host stress and deterministic fixtures; benchmark harness, bounded resources, fault injection and hardware test matrix. Comparable host baseline, reproducible workload, real metrics remain NOT RUN. | PLANNED |
-| P06 | البناء والدمج والإصدار | CI-01–10; 20.01–20.08 | Audit stacked PR ancestry, coherent integration candidate on review branch, strict Gradle verification, reproducible debug builds, release checklist. Validated integration head, explicit merge approval, no production signing/release until gates. | PLANNED |
-| P07 | جدوى USB وCarLife والتطبيقات | 02.01–02.08; 04–06; 13–15 | Trace authorized protocol facts, public Android APIs and receiver dependencies; prepare evidence capture, stop rules and app support matrix; never send synthetic DLS1 to receiver. Reviewable independent evidence plan; D02-01–07 remain NOT RUN until real phase. | PLANNED |
+| P04 | الواجهة وتجربة الاستخدام | 17.01–17.08; 16.06 | Original design tokens, accessible Arabic/English mock UI and pure state presenter; portrait/landscape/split/square/ultrawide; distinguish unsupported and unknown. Offline design and UI state tests, no claim of actual car rendering. | IN_PROGRESS |
+| P05 | الأداء والموارد والتوافق | 10.08; 12; 19.01–19.08 | Repeatable host stress and deterministic fixtures; benchmark harness, bounded resources, fault injection and hardware test matrix. Comparable host baseline, reproducible workload, real metrics remain NOT RUN. | IN_PROGRESS |
+| P06 | البناء والدمج والإصدار | CI-01–10; 20.01–20.08 | Audit stacked PR ancestry, coherent integration candidate on review branch, strict Gradle verification, reproducible debug builds, release checklist. Validated integration head, explicit merge approval, no production signing/release until gates. | IN_PROGRESS |
+| P07 | جدوى USB وCarLife والتطبيقات | 02.01–02.08; 04–06; 13–15 | Trace authorized protocol facts, public Android APIs and receiver dependencies; prepare evidence capture, stop rules and app support matrix; never send synthetic DLS1 to receiver. Reviewable independent evidence plan; D02-01–07 remain NOT RUN until real phase. | IN_PROGRESS |
 
 ## Work rules
 - Complete prerequisites before dependent changes; combine disjoint changes into reviewable commits where practical. Track changes and defects against original IDs; no duplicate counted tests. Keep a single integration lineage and avoid independent incompatible copies. No change to main or merge/release without owner approval.

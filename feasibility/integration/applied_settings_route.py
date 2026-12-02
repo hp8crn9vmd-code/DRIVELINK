@@ -92,42 +92,54 @@ class AppliedSettingsRoute(RequestedSettingsRoute):
             return BindingChange(LOCAL_KEY,"stale",old,old)
         return self.change_local_setting(LOCAL_KEY,expected_value,record.value,now_ms)
 
-    def read_applied_setting(self,key,ticket,now_ms,requests=(),stream="fixture",**evidence):
-        spec=lookup(key)
+    def _source_ack(self, source, scope, ticket, now_ms, requests, stream, evidence):
+        if source is Source.RECOVERY_OWNER:
+            ack = self._local_ack
+            store = self._session_store
+            if ack is not None and ack[:2] == (store.hint_ttl_revision, store.hint_ttl_ms):
+                return AppliedOrigin.HOST_STORE, ack[2], {LOCAL_KEY: ack[1]}
+        elif scope is not None and source is Source.CONFIGURATION:
+            active = self._active_encoder
+            ack = self._encoder_ack
+            if active is not None and ack is not None and ack[0] is active[0]:
+                values = self._display_values(ticket, requests, now_ms, stream, **evidence)
+                return AppliedOrigin.ENCODER_FIXTURE, ack[1], values
+        elif scope is not None and source is Source.AUDIO_ROUTE:
+            route = self._confirmed_audio_route
+            if route is not None and not self.audio_interrupted:
+                return AppliedOrigin.AUDIO_FIXTURE, route.acknowledged_ms, self._audio_values(ticket, now_ms)
+        return None
+
+    def _applied_settings(self, specs, ticket, now_ms, requests, stream, evidence):
+        """Evaluate owners once for a read whose clock the caller has validated."""
+        scope = self._request_scope(ticket, now_ms)
+        requested = self._visible_requests(scope)
+        sources = {}
+        entries = {}
+        for spec in specs:
+            if spec.role is not Role.REQUEST:
+                continue
+            if spec.source not in sources:
+                sources[spec.source] = self._source_ack(
+                    spec.source, scope, ticket, now_ms, requests, stream, evidence
+                )
+            ack = sources[spec.source]
+            if ack is None:
+                continue
+            origin, stamp, values = ack
+            if spec.key not in values or not 0 <= now_ms - stamp <= spec.max_age_ms:
+                continue
+            value = spec.validate(values[spec.key])
+            intent = requested.get(spec.key)
+            entries[spec.key] = AppliedSetting(
+                spec.key, value, origin, stamp, now_ms,
+                None if origin is AppliedOrigin.HOST_STORE else scope,
+                None if intent is None else intent.value == value,
+            )
+        return entries
+
+    def read_applied_setting(self, key, ticket, now_ms, requests=(), stream="fixture", **evidence):
+        spec = lookup(key)
         if spec.role is not Role.REQUEST or not self._request_clock(now_ms):
             return None
-        scope=self._request_scope(ticket,now_ms)
-        if key==LOCAL_KEY:
-            ack=self._local_ack
-            store=self._session_store
-            if (ack is None or ack[0]!=store.hint_ttl_revision
-                    or ack[1]!=store.hint_ttl_ms):
-                return None
-            value,ack_ms=ack[1:]
-            origin=AppliedOrigin.HOST_STORE
-            scope=None
-        elif scope is None:
-            return None
-        elif spec.source is Source.CONFIGURATION:
-            active=self._active_encoder
-            ack=self._encoder_ack
-            if active is None or ack is None or ack[0] is not active[0]:
-                return None
-            value=self._display_values(ticket,requests,now_ms,stream,**evidence).get(key)
-            ack_ms=ack[1]
-            origin=AppliedOrigin.ENCODER_FIXTURE
-        elif spec.source is Source.AUDIO_ROUTE:
-            route=self._confirmed_audio_route
-            if route is None or self.audio_interrupted:
-                return None
-            value=self._audio_values(ticket,now_ms).get(key)
-            ack_ms=route.acknowledged_ms
-            origin=AppliedOrigin.AUDIO_FIXTURE
-        else:
-            return None
-        if value is None or not 0<=now_ms-ack_ms<=spec.max_age_ms:
-            return None
-        spec.validate(value)
-        requested=self._visible_requests(scope).get(key)
-        return AppliedSetting(key,value,origin,ack_ms,now_ms,scope,
-                              None if requested is None else requested.value==value)
+        return self._applied_settings((spec,), ticket, now_ms, requests, stream, evidence).get(key)

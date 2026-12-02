@@ -6,6 +6,7 @@ from dataclasses import replace
 from fractions import Fraction
 import test_av_synchronization_route as av
 from measured_settings_route import MeasuredSettingsRoute, lab_display
+from verified_settings_schema import Kind, lookup
 from session_storage_route import SessionStore, StorageAnchor
 from transfer_throughput_model import TransferSample, Direction
 from resource_monitoring_route import ResourceTelemetry
@@ -129,7 +130,9 @@ class MeasuredSettingsTests(unittest.TestCase):
         path=Path(__file__).resolve().parents[2]/"android/app/src/testLab/resources/measurement-vectors.tsv"
         for line in path.read_text(encoding="utf-8").splitlines():
             key,num,den,expected=line.split("\t")
-            value=None if num=="-" else (Fraction(int(num),int(den)) if key in ("video.presented_fps","performance.payload_rate") else int(num))
+            value = None
+            if num != "-":
+                value = Fraction(int(num), int(den)) if lookup(key).kind is Kind.RATIONAL else int(num)
             self.assertEqual(lab_display(key,value),expected)
 
     def test_rebased_long_gap_retires_previous_rate_not_short_gap(self):

@@ -1,6 +1,10 @@
 # DRIVELINK — Project status
 
-Updated: 2026-12-01
+## Current checkpoint — 2026-12-02
+
+Phase 16 passed all eight tasks in the LAB. PR #148 covers the 30 settings and five display fixtures at `37b34e2481d337d3d9864fa45c780e22c5482117`. Four workflows passed, including Android and strict dependency verification. Formal approval is 8/160. Physical gates passed are 0/7. The next preparation task is 17.01. [Phase 16 report](SETTINGS_EFFECTS_16_08.md) · [Master plan](MASTER_PLAN.md)
+
+## Historical checkpoint — 2026-12-01
 
 Active task 04.09 — CI Infrastructure Hardening; branch task/04-09-ci-hardening. Reconciliation of all 17 existing Phase 03/04 branches prepared, final CI pending. Phase 04 USB models remain LAB only. Source audit #479 (46706622374) passed; Android #84 initially pending. Strict dependency checks, negative control, signed JDK independent verification and repeat-build controls restored on reconciled baseline. Review CI logs before marking verified. Exact Master Plan V3.0 archive and field gates remain mandatory; approved progress 8/160 (5%), no merge or ROAD authorization. Next: resolve any CI failure and document verified checkpoint before choosing another task.
 

@@ -104,6 +104,10 @@ class SettingsBindingRoute(ResourceSessionIsolationRoute):
                 or attempt.plan!=boundary.configuration
                 or owner._display is None or attempt.scope!=owner._display.scope):
             return {}
+        # Public settings readers use () when format evidence was omitted.
+        # Other inputs still go through the pipeline's normal validation.
+        if type(requests) is tuple and not requests:
+            return {}
         result=assess_pipeline(c,owner._grant,owner._display,requests,now_ms,stream,**evidence)
         if (result.state is not PipelineState.READY or result.configuration!=attempt.plan
                 or result.layout!=boundary.layout):

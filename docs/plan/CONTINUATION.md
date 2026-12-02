@@ -2,7 +2,11 @@
 
 Single entry: [MASTER_PLAN.md](../../MASTER_PLAN.md). [Task matrix](EXECUTION_MATRIX.csv) and [traceability](MASTER_PLAN_TRACEABILITY.csv) are indexed by immutable task ID. Start here in every new conversation; read current status and exact last PR head, not an old chat percentage.
 
-## Checkpoint
+## Current checkpoint — 2026-12-02
+
+Resume from the Batch 05 branch `review/parallel-readiness-05`. The four workflows passed for code revision `37b34e2481d337d3d9864fa45c780e22c5482117`. The complete settings LAB suite covers all 30 IDs, including revoked scopes and five display fixtures. Phase 16 has eight LAB-verified tasks. The original plan has 128/160 linked task IDs and 8/160 formally approved. All seven field gates await execution. Next is 17.01, visual identity and Arabic RTL design tokens. [PR #148](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/148) · [Phase 16 evidence](../../SETTINGS_EFFECTS_16_08.md)
+
+## Historical checkpoint — 15.01
 - 15.01 verified LAB at b3559f9513fffde0c1533327984353f95f3b7bad, [PR #131](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/131), [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46907647123), [consolidated](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46907647011). 600 integration tests and 1550 distinct checks (56 architecture +131 tools +451 session +63 viewport +60 negotiation +38 OEM +65 five-app +600 integration +26 probe Python +60 Java; repeat excluded).
 - Formal 8/160 (5%), physical 0/7 NOT RUN, 113 linked IDs. 10.06 shared-only blocked, 10.08 readiness only. Later LAB passes do not make prior gates pass.
 - Next 15.02 secure session state storage. Work on the master-plan branch successor or explicitly reconcile this commit with latest LAB head; do not branch from a stale base and lose the plan. At each step read the task and related code, make the smallest coherent implementation/test/docs changes, verify CI on exact head and report before next task. Use existing owners, no duplicate engines. Update traceability with status, PR and actual evidence; do not invent passing results.

@@ -78,6 +78,11 @@ class MeasuredSettingsRoute(AppliedSettingsRoute):
                 continue
             self._measurements[k]=LabMeasurement(k,v,spec.unit,source,start,end,stamp,scope)
 
+    def stop_rate_monitor(self):
+        super().stop_rate_monitor()
+        # A new baseline or an explicit stop retires all three frame rates.
+        self._forget_source(Source.RATE_WINDOW)
+
     def sample_rate_window(self,ticket,requests,now_ms,stream,**evidence):
         current=self.coordinator.allowed(ticket)
         baseline=self._rate_baseline

@@ -2,8 +2,11 @@ package com.drivelink.foundation.settings
 
 // Pure JVM/LAB presentation model. No Android adapter, control or measurement.
 internal enum class MetricKey(val id:String, val unit:String, val rational:Boolean, val low:Long, val high:Long) {
+    PRODUCED_FPS("video.produced_fps","frames/s",true,0,Long.MAX_VALUE),
+    DELIVERED_FPS("video.delivered_fps","frames/s",true,0,Long.MAX_VALUE),
     PRESENTED_FPS("video.presented_fps","frames/s",true,0,Long.MAX_VALUE),
     PAYLOAD_RATE("performance.payload_rate","bit/s",true,0,Long.MAX_VALUE),
+    PRESENTATION_LATENCY("performance.presentation_latency","ms",true,0,Long.MAX_VALUE),
     CPU("performance.cpu","permille",false,0,1000),
     MEMORY("performance.memory","bytes",false,0,Long.MAX_VALUE),
     THERMAL("performance.thermal","android-thermal-status",false,0,6),
