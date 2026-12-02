@@ -4,6 +4,7 @@ from enum import Enum
 from fractions import Fraction
 
 from configuration_filter_model import FilterResult, filter_candidates
+from aspect_geometry_model import AspectPolicy, analyze_aspect
 from resolution_model import Resolution
 from screen_identity_model import validate_generation
 from video_codec_model import token
@@ -15,6 +16,7 @@ class SelectionState(Enum):
     VIEWPORT_CONFLICT = "viewport-conflict"
     NO_ELIGIBLE = "no-eligible-candidates"
     NO_MATCHING_ORIENTATION = "no-matching-orientation"
+    NO_ASPECT_FIT = "no-positive-raster-meeting-coverage"
 
 
 @dataclass(frozen=True)
@@ -80,16 +82,19 @@ class ResolutionSelection:
         return False
 
 
-def select_resolution(generation, requests, now_ms, stream, *, viewports=(), rotation=0, **evidence):
+def select_resolution(generation, requests, now_ms, stream, *, viewports=(), rotation=0, aspect_policy=AspectPolicy(), **evidence):
     """Recompute filter decisions; rank only eligible exact orientations.
 
     An explicit LAB viewport is not proof of OEM usable area. Explicit rotation
     changes geometry ranking only; no crop, new mode, fallback outside eligible set, FPS/codec ranking, or apply.
+    Reject zero-pixel fits or raster coverage below explicit policy before ranking.
     Keep all eligible exact candidates at the preferred geometry for 08.05/06.
     """
     validate_generation(generation)
     token(stream)
     rotated_geometry(Resolution(1,1),rotation)
+    if type(aspect_policy) is not AspectPolicy:
+        raise ValueError("explicit aspect policy required")
     if (type(viewports) is not tuple or len(viewports) > 32
             or any(type(v) is not ViewportReport for v in viewports)):
         raise ValueError("invalid viewport reports")
@@ -109,10 +114,14 @@ def select_resolution(generation, requests, now_ms, stream, *, viewports=(), rot
     else:
         matching = {Resolution(v.request.width,v.request.height) for v in filtered.eligible
                     if rotated_geometry(Resolution(v.request.width,v.request.height),rotation).orientation is viewport.orientation}
-        scores = tuple(sorted((score_geometry(r,viewport,rotation) for r in matching),
-                              key=lambda s:s.preference_key))
+        fitted=[]
+        for source in matching:
+            fit=analyze_aspect(rotated_geometry(source,rotation),viewport)
+            if fit is not None and fit.raster_coverage>=aspect_policy.min_raster_coverage:
+                fitted.append(score_geometry(source,viewport,rotation))
+        scores=tuple(sorted(fitted,key=lambda s:s.preference_key))
         if not scores:
-            state = SelectionState.NO_MATCHING_ORIENTATION
+            state=SelectionState.NO_ASPECT_FIT if matching else SelectionState.NO_MATCHING_ORIENTATION
         else:
             preferred = scores[0].resolution
             retained = tuple(v for v in filtered.eligible

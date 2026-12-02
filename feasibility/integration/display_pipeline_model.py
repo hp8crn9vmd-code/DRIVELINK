@@ -10,6 +10,8 @@ from configuration_validation_model import validate_configuration, ValidationSta
 from screen_profile_model import CaptureScope
 from screen_profile_version_store import VersionedProfileStore
 from resolution_model import Resolution
+from resolution_selection_model import rotated_geometry
+from aspect_geometry_model import AspectFit, analyze_aspect
 from video_codec_model import bounded
 
 
@@ -47,6 +49,7 @@ class PipelineResult:
     configuration: Plan | None=None
     layout: Layout | None=None
     historical_hint_state: object=None
+    aspect: AspectFit | None=None
 
     @property
     def activation_authorized(self):
@@ -112,6 +115,11 @@ def assess_pipeline(coordinator,grant,display,requests,now_ms,stream,*,
     layout=plan(replace(display.area,permitted=candidates),Size(q.width,q.height),cfg.rotation)
     if layout is None:
         return blocked()
+    aspect=analyze_aspect(rotated_geometry(Resolution(q.width,q.height),cfg.rotation),cfg.viewport)
+    if aspect is None or (layout.scale,layout.content)!=(
+            aspect.scale,Rect(layout.viewport.x+aspect.left,layout.viewport.y+aspect.top,
+                              aspect.width,aspect.height)):
+        return blocked()
     state=(PipelineState.NEEDS_TRIAL if result.state is ValidationState.NEEDS_TRIAL
            else PipelineState.READY if active else PipelineState.PREPARING)
-    return PipelineResult(state,cfg,layout,history)
+    return PipelineResult(state,cfg,layout,history,aspect)
