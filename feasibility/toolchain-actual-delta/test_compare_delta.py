@@ -96,3 +96,43 @@ class DeltaTests(unittest.TestCase):
         with self.assertRaises(HTTPError):
             verify_direct(key,hashlib.sha256(data).hexdigest(),opener)
         self.assertEqual(opener.open.call_count,1)
+
+    def test_exact_release_asset_requires_publisher_digest(self):
+        from compare_delta import release_asset_metadata, RELEASE_URL, COMPILER_KEY
+        sha="a"*64
+        asset={"name":COMPILER_KEY[3],"browser_download_url":RELEASE_URL,"digest":"sha256:"+sha,"size":100}
+        report={"tag_name":"v2.4.0","draft":False,"prerelease":False,"assets":[asset]}
+        self.assertEqual(release_asset_metadata(report,sha),asset)
+        for bad in ({"assets":[]},{"assets":[{**asset,"digest":"sha256:"+"b"*64}]},
+                    {"assets":[{**asset,"browser_download_url":"https://github.com/other/repo/file"}]},
+                    {"prerelease":True}):
+            with self.assertRaises(ValueError):
+                release_asset_metadata({**report,**bad},sha)
+
+    def test_release_asset_bytes_and_storage_redirect(self):
+        import hashlib
+        import io
+        from urllib.error import HTTPError
+        from unittest.mock import MagicMock
+        from compare_delta import verify_release_compiler, RELEASE_API, RELEASE_URL, COMPILER_KEY
+        data=b"compiler fixture"
+        sha=hashlib.sha256(data).hexdigest()
+        storage="https://release-assets.githubusercontent.com/example"
+        report={"tag_name":"v2.4.0","draft":False,"prerelease":False,"assets":[{
+            "name":COMPILER_KEY[3],"browser_download_url":RELEASE_URL,"digest":"sha256:"+sha,"size":len(data)}]}
+        class Response(io.BytesIO):
+            status=200
+            def __init__(self,body,url):
+                super().__init__(body)
+                self.url=url
+            def geturl(self): return self.url
+        opener=MagicMock()
+        opener.open.side_effect=[Response(json.dumps(report).encode(),RELEASE_API),
+            HTTPError(RELEASE_URL,302,"redirect",{"Location":storage},None),Response(data,storage)]
+        result=verify_release_compiler(COMPILER_KEY,sha,opener)
+        self.assertEqual(result["source"],RELEASE_URL)
+        self.assertEqual(result["publisher_digest"],"sha256:"+sha)
+        opener.open.side_effect=[Response(json.dumps(report).encode(),RELEASE_API),
+            HTTPError(RELEASE_URL,302,"redirect",{"Location":"https://unknown.example/file"},None)]
+        with self.assertRaises(ValueError):
+            verify_release_compiler(COMPILER_KEY,sha,opener)

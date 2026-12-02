@@ -114,6 +114,62 @@ def reuse_partial(archive,pins,known):
         raise ValueError("partial evidence incomplete")
     return report["new_evidence"]
 
+COMPILER_KEY=("org.jetbrains.kotlin","kotlin-compiler-embeddable","2.4.0","kotlin-compiler-embeddable-2.4.0.jar")
+RELEASE_API="https://api.github.com/repos/JetBrains/kotlin/releases/tags/v2.4.0"
+RELEASE_URL="https://github.com/JetBrains/kotlin/releases/download/v2.4.0/kotlin-compiler-embeddable-2.4.0.jar"
+RELEASE_STORAGE={"release-assets.githubusercontent.com","objects.githubusercontent.com"}
+
+def release_asset_metadata(report,expected):
+    if report.get("tag_name")!="v2.4.0" or report.get("draft") is not False or report.get("prerelease") is not False:
+        raise ValueError("unexpected publisher release")
+    matches=[a for a in report.get("assets",[]) if a.get("name")==COMPILER_KEY[3]]
+    if len(matches)!=1:
+        raise ValueError("exact compiler JAR not listed by publisher")
+    asset=matches[0]
+    if asset.get("browser_download_url")!=RELEASE_URL or asset.get("digest")!="sha256:"+expected or type(asset.get("size")) is not int or not 0<asset["size"]<=512*1024*1024:
+        raise ValueError("publisher release asset does not match observed compiler")
+    return asset
+
+def verify_release_compiler(key,expected,opener=None):
+    # Narrow exception for one exact publisher release asset, not arbitrary GitHub artifacts.
+    if key!=COMPILER_KEY:
+        raise ValueError("not the approved release lookup coordinate")
+    opener=opener or build_opener(NoRedirect())
+    with opener.open(Request(RELEASE_API,headers={"User-Agent":"DRIVELINK-dependency-audit","Accept":"application/vnd.github+json"}),timeout=30) as response:
+        if response.status!=200 or response.geturl()!=RELEASE_API:
+            raise ValueError("unexpected release API response")
+        data=response.read(MAX_EVIDENCE+1)
+    if len(data)>MAX_EVIDENCE:
+        raise ValueError("release metadata exceeds bound")
+    asset=release_asset_metadata(json.loads(data),expected)
+    url=RELEASE_URL
+    try:
+        response=opener.open(Request(url,headers={"User-Agent":"DRIVELINK-dependency-audit"}),timeout=60)
+    except HTTPError as exc:
+        code=exc.code
+        target=exc.headers.get("Location","") if exc.headers else ""
+        exc.close()
+        parsed=urlsplit(target)
+        if code not in (301,302,303,307,308) or parsed.scheme!="https" or parsed.netloc not in RELEASE_STORAGE or parsed.fragment:
+            raise ValueError("release asset redirect not allowed")
+        # One hop to GitHub's release storage only; never forward credentials.
+        url=target
+        response=opener.open(Request(url,headers={"User-Agent":"DRIVELINK-dependency-audit"}),timeout=60)
+    with response:
+        if response.status!=200 or response.geturl()!=url:
+            raise ValueError("unexpected release asset response")
+        h=hashlib.sha256()
+        size=0
+        for chunk in iter(lambda:response.read(1024*1024),b""):
+            size+=len(chunk)
+            if size>asset["size"]:
+                raise ValueError("release asset exceeds declared size")
+            h.update(chunk)
+    if size!=asset["size"] or h.hexdigest()!=expected:
+        raise ValueError("publisher asset bytes do not match")
+    return {"coordinate":list(key),"sha256":expected,"source":RELEASE_URL,"bytes":size,
+            "publisher_metadata":RELEASE_API,"publisher_digest":asset["digest"]}
+
 def verify_direct(key,expected,opener=None):
     # Both Central TLS endpoints are documented by Sonatype.
     # Never follow a redirect; request the exact artifact on the second
@@ -143,6 +199,8 @@ def verify_direct(key,expected,opener=None):
             target=urlsplit(exc.headers.get("Location","") if exc.headers else "").hostname
             exc.close()
             print("Publisher HTTP status:",code,"redirect host:",target or "(none)",flush=True)
+            if index==1 and key==COMPILER_KEY and code in (301,302,303,307,308) and target=="github.com":
+                return verify_release_compiler(key,expected,opener)
             if index!=0 or code not in (301,302,303,307,308):
                 raise
     raise AssertionError("unreachable")
