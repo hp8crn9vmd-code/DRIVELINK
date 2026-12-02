@@ -20,17 +20,25 @@ def encode_plan(plan):
     if type(plan) is not Plan:
         raise ValueError("invalid plan")
     q=plan.request
-    return canonical([[q.mime,q.width,q.height,q.fps,q.bitrate,q.profile,q.level],
-                      plan.encoder,plan.implementation.value,plan.dpi,
-                      [plan.viewport.width,plan.viewport.height]])
+    fields=[[q.mime,q.width,q.height,q.fps,q.bitrate,q.profile,q.level],
+            plan.encoder,plan.implementation.value,plan.dpi,
+            [plan.viewport.width,plan.viewport.height]]
+    # Keep legacy zero-rotation authenticated payloads byte-identical.
+    if plan.rotation:
+        fields.append(plan.rotation)
+    return canonical(fields)
 
 
 def decode_plan(payload):
     if type(payload) is not bytes or not 1<=len(payload)<=MAX_PLAN_BYTES:
         raise StorageError("invalid plan size")
     try:
-        q,encoder,implementation,dpi,viewport=json.loads(payload)
-        plan=Plan(Request(*q),encoder,Implementation(implementation),dpi,Resolution(*viewport))
+        fields=json.loads(payload)
+        if type(fields) is not list or len(fields) not in (5,6):
+            raise ValueError("invalid plan fields")
+        q,encoder,implementation,dpi,viewport=fields[:5]
+        rotation=fields[5] if len(fields)==6 else 0
+        plan=Plan(Request(*q),encoder,Implementation(implementation),dpi,Resolution(*viewport),rotation)
         if encode_plan(plan)!=payload:
             raise ValueError("noncanonical plan")
         return plan
