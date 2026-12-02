@@ -351,7 +351,7 @@ D02-01 اكتشاف USB والإذن وفتح/إغلاق descriptor؛ D02-02 ا�
 | 17.05 | تصميم الواجهة للشاشات الطولية | تخطيط portrait ومناطق Honda المسموحة | اختبار 15.1 بوصة ونسب مختلفة وRTL دون افتراض full screen | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY؛ [PR #153](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/153) |
 | 17.06 | تصميم الواجهة للشاشات الأفقية | تخطيط landscape responsive دون stretch | اختبار landscape وorientation changes وحفظ الحالة | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY؛ [PR #154](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/154) |
 | 17.07 | دعم الشاشات غير القياسية | square/ultrawide/split/unknown viewport وfallback | اختبار clipping وfont scaling وحدود لمس | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY؛ [PR #155](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/155) |
-| 17.08 | اختبار قابلية الاستخدام والسلامة | مصفوفة usability/accessibility/safety وتقييم الجهاز | معايير قابلة للقياس وصور حقيقية؛ عدم ادعاء تجربة ناجحة من mockup | مستعاد؛ RECOVERED_NOT_STARTED |
+| 17.08 | اختبار قابلية الاستخدام والسلامة | مصفوفة usability/accessibility/safety وتقييم الجهاز | معايير قابلة للقياس وصور حقيقية؛ عدم ادعاء تجربة ناجحة من mockup | مستعاد؛ LAB_IMPLEMENTED_CI_PENDING؛ [PR #156](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/156) |
 
 ## 35. المرحلة 18 — الأمان وتحسين الموارد
 
@@ -415,3 +415,6 @@ D02-01 اكتشاف USB والإذن وفتح/إغلاق descriptor؛ D02-02 ا�
 
 
 **Batch 12 / 17.07 checkpoint:** adaptive font geometry budget, fail-closed nonstandard viewport and preview hit boundaries in [PR #155](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/155), code `03fcd52bc150a3b6363283151e726aa6304ff4d7`. Four new JUnit methods, 13 synthetic fixtures across five scale values and two directions; 17.07 LAB code CI verified on `6104602ed6c810c9fd703eb4f62c5f478c7b4454`: [Android](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46940100537), [security](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46940100861), [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46940100527) all passed. Prior strict mismatch run 46939505478 resolved for this tested commit by exclusive Maven Central marker resolution; pinned hashes unchanged. Remote availability is not guaranteed. Exact-head CI and formal approval remain separate gates. Formal 8/160; field 0/7; no main merge. Next: 17.08 usability/accessibility/safety. 135/160 linked (84.375%); formal 8/160; field 0/7. Actual font metrics, rendering, receiver density, touch dispatch and resource measurement unverified. No main merge.
+
+
+**Batch 13 / 17.08 checkpoint:** LAB usability/accessibility/safety contract, explicit bilingual statuses, contrast tests, observed OEM revision replay rejection and ambiguous preview hit rejection in [PR #156](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/156), code `a61fa4f834909c504d541f476c233c63089deda1`. Five new JUnit methods, 312 synthetic policy combinations, device acceptance matrix NOT_RUN; CI pending. 136/160 linked (85%); formal 8/160; field 0/7. Native device accessibility, actual rendering, touch, real vehicle behavior and human usability unverified. No main merge.

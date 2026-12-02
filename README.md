@@ -11,7 +11,7 @@ Project Control V1.4.9 is separate project-management tooling, not Android task 
 
 ## Engineering master plan — start here
 
-The working plan covers 20 phases and 160 tasks. PRs link to 135 task IDs. 17.01 visual identity passed LAB CI on 2323df4; 17.02 phone UI passed LAB CI; next 17.03 first-setup journey. [PR #149](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/149). [Master plan](MASTER_PLAN.md) · [Execution matrix](docs/plan/EXECUTION_MATRIX.csv) · [Traceability](docs/plan/MASTER_PLAN_TRACEABILITY.csv) · [Continuation checkpoint](docs/plan/CONTINUATION.md).
+The working plan covers 20 phases and 160 tasks. PRs link to 136 task IDs. 17.01 visual identity passed LAB CI on 2323df4; 17.02 phone UI passed LAB CI; next 17.03 first-setup journey. [PR #149](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/149). [Master plan](MASTER_PLAN.md) · [Execution matrix](docs/plan/EXECUTION_MATRIX.csv) · [Traceability](docs/plan/MASTER_PLAN_TRACEABILITY.csv) · [Continuation checkpoint](docs/plan/CONTINUATION.md).
 
 ## CI efficiency and cost control — Engineering plan addendum
 
@@ -68,3 +68,6 @@ The seven workstreams continue on the review branch. Batch 05 recorded 1751 host
 
 
 **Batch 12 / 17.07 checkpoint:** adaptive font geometry budget, fail-closed nonstandard viewport and preview hit boundaries in [PR #155](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/155), code `03fcd52bc150a3b6363283151e726aa6304ff4d7`. Four new JUnit methods, 13 synthetic fixtures across five scale values and two directions; 17.07 LAB code CI verified on `6104602ed6c810c9fd703eb4f62c5f478c7b4454`: [Android](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46940100537), [security](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46940100861), [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46940100527) all passed. Prior strict mismatch run 46939505478 resolved for this tested commit by exclusive Maven Central marker resolution; pinned hashes unchanged. Remote availability is not guaranteed. Exact-head CI and formal approval remain separate gates. Formal 8/160; field 0/7; no main merge. Next: 17.08 usability/accessibility/safety. 135/160 linked (84.375%); formal 8/160; field 0/7. Actual font metrics, rendering, receiver density, touch dispatch and resource measurement unverified. No main merge.
+
+
+**Batch 13 / 17.08 checkpoint:** LAB usability/accessibility/safety contract, explicit bilingual statuses, contrast tests, observed OEM revision replay rejection and ambiguous preview hit rejection in [PR #156](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/156), code `a61fa4f834909c504d541f476c233c63089deda1`. Five new JUnit methods, 312 synthetic policy combinations, device acceptance matrix NOT_RUN; CI pending. 136/160 linked (85%); formal 8/160; field 0/7. Native device accessibility, actual rendering, touch, real vehicle behavior and human usability unverified. No main merge.
