@@ -46,7 +46,7 @@ class InputEventTests(unittest.TestCase):
     def event(self,event_id,action,now=1004,x=10,y=10,**changes):
         event = InputEvent(event_id,action) if action is Action.CANCEL else InputEvent(event_id,action,x,y)
         return self.route.process_input(event,self.receipt,self.ticket,self.requests,now,"fixture",
-                        **dict(self.kw,touch_reports=self.reports,**changes))
+                        **{**self.kw, "touch_reports": self.reports, **changes})
 
     def down(self):
         result=self.event(1,Action.DOWN)
