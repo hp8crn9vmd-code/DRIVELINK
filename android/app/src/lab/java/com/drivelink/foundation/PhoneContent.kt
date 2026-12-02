@@ -22,6 +22,7 @@ import com.drivelink.foundation.car.ScreenFixture
 import com.drivelink.foundation.car.Motion
 import com.drivelink.foundation.car.CarApp
 import com.drivelink.foundation.car.PreviewSelection
+import com.drivelink.foundation.car.UsabilityContract
 
 // Native offline LAB screen. No USB manager, permissions, intents or live settings.
 internal object PhoneContent {
@@ -107,7 +108,11 @@ internal object PhoneContent {
         listOf(shape,motionButton,oemButton,refresh,choose,font,unknownGrant).forEach { car.addView(it) }
         val diagram=CarDiagram(activity,palette)
         car.addView(diagram,LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(220)))
-        val legend=label("",V.bodySp,palette.text)
+        val legend=label("",V.bodySp,palette.text).apply {
+            accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        // The legend exposes the complete text equivalent; avoid duplicate focus.
+        diagram.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
         car.addView(legend)
         var fontPercent=100
         var selection=PreviewSelection()
@@ -149,19 +154,14 @@ internal object PhoneContent {
                 Motion.PARKED -> local("Parked fixture","متوقفة في المحاكاة")
             }
             val header=local("Screen: ","الشاشة: ")+shapeName+"\n"+local("Motion: ","الحركة: ")+motionName
-            val detail=if(oem) local("OEM owns the screen. No DRIVELINK controls.","قائمة السيارة تملك الشاشة. لا عناصر تحكم DRIVELINK.")
-                else if(layout.status==com.drivelink.foundation.car.LayoutStatus.TOO_SMALL)
-                    local("Controls do not fit. No preview controls.","المساحة لا تكفي لعناصر التحكم. المعاينة معطلة.")
-                else if(layout.tiles.isEmpty()) local("No usable grant.","لا مساحة ممنوحة صالحة.")
-                else layout.tiles.joinToString("\n") { tile ->
-                    "${tile.app.ordinal+1}. "+CarInterface.label(tile.app,locale)+
-                        if(tile.previewEligible) local(" — preview only"," — معاينة فقط") else local(" — blocked"," — محظور")
-                }
+            val status=UsabilityContract.status(layout.status,locale)
+            val detail=if(layout.tiles.isEmpty()) status
+                else status+"\n"+layout.tiles.joinToString("\n") { UsabilityContract.tileText(it,locale) }
             val visible=selection.visible(layout)
             val selected=local("Preferred preview: ","المعاينة المفضلة: ")+CarInterface.label(selection.preferred,locale)
             val actual=visible?.let { CarInterface.label(it,locale) } ?: local("Unavailable","غير متاح")
             val description=header+"\n"+local("Simulated font: ","الخط المحاكى: ")+fontPercent+"%\n"+detail+"\n"+selected+"\n"+local("Visible preview: ","المعاينة الظاهرة: ")+actual
-            legend.text=description
+            if(legend.text.toString()!=description) legend.text=description
             diagram.update(fixture,layout,description,visible)
         }
         shape.setOnClickListener {

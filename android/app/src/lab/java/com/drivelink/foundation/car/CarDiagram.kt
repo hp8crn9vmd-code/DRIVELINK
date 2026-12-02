@@ -43,7 +43,7 @@ internal class CarDiagram(context:Context,private val palette:VisualIdentity.Pal
         }
         for(t in layout.tiles) {
             draw(t.bounds,if(t.previewEligible) palette.accent else palette.error)
-            paint.color=(if(t.previewEligible) palette.onAccent else palette.background) or Color.BLACK
+            paint.color=(if(t.previewEligible) palette.onAccent else UsabilityContract.blockedInk(palette)) or Color.BLACK
             paint.textAlign=Paint.Align.CENTER
             paint.textSize=minOf(t.bounds.w,t.bounds.h)*scale*0.45f
             canvas.drawText((t.app.ordinal+1).toString(),dx+(t.bounds.x+t.bounds.w/2f)*scale,
