@@ -40,3 +40,7 @@ PR #137 exact head 49189f6d55acc437fe2da1ae9f5ebceff5d683cb: [source audit](http
 
 ## 15.08 candidate — 2026-12-02
 PR #138 exact head 7a6881107d02c0f874c254c08d16fe02424dcd19: [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46913950413), [consolidated](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46913951366) passed; 12/12 resource tests, 688 integration, 1638 distinct checks. 15.07 VERIFIED_LAB_FIXTURE_ONLY. 15.08 integrated recovery twelve methods pending CI; expected 1650 distinct checks if all pass. Host process-exit test demonstrates rejection of old disk record, not Android process death restoration. Next verify 15.08 and record Phase 15 LAB closure before 16.01. 119 linked IDs before candidate linkage; formal 8/160; D02-01–07 NOT RUN. No real Android/USB tests or main merge.
+
+
+## Phase 15 closure / 16.01 candidate — 2026-12-02
+PR #139 exact head 3091224cfd90dfb2a3d4f59173532ae971aa02ac: [source audit](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46914767592), [consolidated](https://github.com/hp8crn9vmd-code/DRIVELINK/actions/runs/46914767674) passed; 12/12 final recovery tests, 700 integration, 1650 distinct checks. Phase 15 LAB 8/8 verified; process death restoration unsupported. 16.01 schema candidate with 30 identifiers and sixteen tests pending CI; expected 1666 distinct checks if all pass. Next verify 16.01 before 16.02. 120 linked IDs before candidate linkage, formal 8/160, D02-01–07 NOT RUN. No Android or main merge.
