@@ -1,0 +1,29 @@
+import java.lang.management.ManagementFactory;
+// Host-only benchmark template. Insert one reviewed Apache-2.0 reference
+// method in an isolated temporary directory; do not import upstream code.
+class PrimitiveBench {
+    /* REFERENCE_METHOD */
+    static final int N = 1000000;
+    static long run(byte[][] data) {
+        long sum = 0;
+        for(int i=0; i<N; i++) {
+            byte[] record=data[i%4096];
+            sum += bytesToUshort(record,0)+bytesToUshort(record,2)+bytesToUshort(record,4);
+        }
+        return sum;
+    }
+    public static void main(String[] args) {
+        byte[][] data=new byte[4096][6];
+        for(int i=0;i<data.length;i++) for(int j=0;j<6;j++) data[i][j]=(byte)((i*6+j)*31+7);
+        var mx=ManagementFactory.getThreadMXBean();
+        if(!mx.isCurrentThreadCpuTimeSupported()) throw new IllegalStateException();
+        mx.setThreadCpuTimeEnabled(true);
+        for(int r=0;r<5;r++) {
+            long c=mx.getCurrentThreadCpuTime(), w=System.nanoTime();
+            long s=run(data);
+            long wall=System.nanoTime()-w, cpu=mx.getCurrentThreadCpuTime()-c;
+            if(s!=98685000000L) throw new AssertionError("unexpected checksum");
+            if(r>=2) System.out.println("reference_java,"+r+","+N+","+s+","+cpu+","+wall);
+        }
+    }
+}
