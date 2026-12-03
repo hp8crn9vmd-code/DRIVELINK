@@ -1,0 +1,85 @@
+name: Verified candidate repository reuse
+on:
+  push:
+    branches: [review/18-02-toolchain-candidate]
+    paths: ['feasibility/toolchain-cache/**', '.github/workflows/toolchain-cache.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  offline-reuse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test exact repository verification
+        run: python3 -W error -m unittest discover -s feasibility/toolchain-cache -p 'test_verified_repository.py' -v
+      - name: Test safe archive restoration
+        run: python3 -W error -m unittest discover -s feasibility/toolchain-cache -p 'test_restore_repository.py' -v
+      - name: Restore exact prior raw candidate files (no Maven downloads)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/artifacts/15647071868/zip > "$RUNNER_TEMP/prior-comparison.zip"
+          gh api repos/${{ github.repository }}/actions/artifacts/15647888053/zip > "$RUNNER_TEMP/verified-candidate.zip"
+          python3 -W error feasibility/toolchain-cache/restore_repository.py "$RUNNER_TEMP/prior-comparison.zip" "$RUNNER_TEMP/verified-candidate.zip" "$RUNNER_TEMP/candidate-maven"
+      - name: Observe offline graph and artifacts with strict candidate metadata
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/offline-candidate.XXXXXXXX")
+          export GRADLE_USER_HOME="$work/gradle-home"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.5.0-bin.zip -o "$work/gradle.zip"
+          echo "553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746  $work/gradle.zip" | sha256sum -c -
+          unzip -q "$work/gradle.zip" -d "$work"
+          mkdir -p "$work/project/gradle"
+          python3 - "$work/project" <<'PY'
+          import os, sys, pathlib, zipfile
+          p=pathlib.Path(sys.argv[1])
+          source=pathlib.Path("feasibility/toolchain-upgrade/metadata.build.gradle").read_text()
+          old="repositories { google(); mavenCentral() }"
+          assert source.count(old)==1
+          (p/"build.gradle").write_text(source.replace(old,"repositories { maven { url = uri(System.getenv('RUNNER_TEMP') + '/candidate-maven'); metadataSources { gradleMetadata(); mavenPom() } } }"))
+          (p/"settings.gradle").write_text("rootProject.name = 'offline-candidate'\n")
+          with zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"prior-comparison.zip") as z:
+              (p/"gradle/verification-metadata.xml").write_bytes(z.read("candidate-verification.xml"))
+          PY
+          python3 -W error feasibility/toolchain-cache/verified_repository.py verify "$RUNNER_TEMP/prior-comparison.zip" "$RUNNER_TEMP/candidate-maven"
+          "$work/gradle-9.5.0/bin/gradle" -p "$work/project" --offline --no-daemon --no-build-cache --no-configuration-cache --dependency-verification strict -PreviewSecurityConstraints=true observeArtifacts
+          python3 - "$work/project" <<'PY'
+          import sys, json, hashlib, pathlib
+          p=pathlib.Path(sys.argv[1])
+          sys.path.insert(0,"android")
+          sys.path.insert(0,"feasibility/toolchain-upgrade")
+          from verify_dependency_coverage import read_metadata
+          from verify_candidate_artifacts import validate
+          import os, zipfile
+          graph=json.loads((p/"observed-graph.json").read_text())
+          artifacts=json.loads((p/"observed-artifacts.json").read_text())
+          validate(graph,artifacts,read_metadata(p/"gradle/verification-metadata.xml"))
+          with zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"prior-comparison.zip") as z:
+              prior_graph=json.loads(z.read("candidate-graph.json"))
+              prior_artifacts=json.loads(z.read("candidate-artifacts.json"))
+          def edges(g):
+              return sorted(tuple(e) for e in g["edges"])
+          def files(rows):
+              return sorted((r["coordinate"],r["name"],r["sha256"]) for r in rows)
+          if edges(graph)!=edges(prior_graph) or files(artifacts)!=files(prior_artifacts):
+              raise ValueError("offline graph edges or resolved artifact set changed")
+          print("Strict offline candidate graph and artifact set match prior observation")
+          PY
+          cp "$work/project/observed-graph.json" "$RUNNER_TEMP/offline-candidate-graph.json"
+          cp "$work/project/observed-artifacts.json" "$RUNNER_TEMP/offline-candidate-artifacts.json"
+          python3 -W error feasibility/toolchain-cache/verified_repository.py verify "$RUNNER_TEMP/prior-comparison.zip" "$RUNNER_TEMP/candidate-maven"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: offline-candidate-observation-not-approved
+          path: |
+            ${{ runner.temp }}/offline-candidate-graph.json
+            ${{ runner.temp }}/offline-candidate-artifacts.json
+          if-no-files-found: error
+          retention-days: 14

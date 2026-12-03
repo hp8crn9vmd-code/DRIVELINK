@@ -36,7 +36,7 @@ def main():
     root=pathlib.Path(__file__).resolve().parent
     verify_source_manifests(root / "app/src")
     sdk=os.environ["ANDROID_SDK_ROOT"]
-    aapt=pathlib.Path(sdk)/"build-tools/35.0.0/aapt2"
+    aapt=pathlib.Path(sdk)/"build-tools/36.0.0/aapt2"
     for flavor,own,other in (("lab",b"DL_LAB_FIXTURE_ONLY",b"DL_ROAD_DISABLED"),("road",b"DL_ROAD_DISABLED",b"DL_LAB_FIXTURE_ONLY")):
         apk=root/f"app/build/outputs/apk/{flavor}/debug/app-{flavor}-debug.apk"
         print(flavor, 'raw APK bytes:', apk.stat().st_size, flush=True)

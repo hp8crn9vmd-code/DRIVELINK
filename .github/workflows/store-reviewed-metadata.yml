@@ -1,0 +1,60 @@
+name: Store exact verified candidate metadata object
+on:
+  push:
+    branches: [review/18-02-toolchain-candidate]
+    paths: ['.github/workflows/store-reviewed-metadata.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  store:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Check fixed successful evidence and write only the content-addressed Git blob
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "hp8crn9vmd-code/DRIVELINK"
+          test "$GITHUB_REF" = "refs/heads/review/18-02-toolchain-candidate"
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/46970181047 --jq .conclusion)" = success
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/46972024335 --jq .conclusion)" = success
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15654926212/zip > "$RUNNER_TEMP/build-evidence.zip"
+          echo "ebf8ce10b665d82aac9dc4aca54f93f1a89ac559ad204619f2ea2d6884b69a05  $RUNNER_TEMP/build-evidence.zip" | sha256sum -c -
+          python3 - <<'PY'
+          import base64, hashlib, json, os, re, zipfile
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          work=Path(os.environ["RUNNER_TEMP"])
+          name="android-trial/gradle/verification-metadata.xml"
+          with zipfile.ZipFile(work/"build-evidence.zip") as z:
+              assert z.namelist().count(name)==1 and z.getinfo(name).file_size==119798
+              data=z.read(name)
+          assert hashlib.sha256(data).hexdigest()=="dafb01b3217cd91c89df3379c40f56a4509745e19bcda4b5fd733a175977fb15"
+          assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()=="c32d75d804e88ee390625fc82fb7ca9ab2aba819"
+          ns="{https://schema.gradle.org/dependency-verification}"
+          root=ET.fromstring(data)
+          assert root.tag==ns+"verification-metadata" and [x.tag for x in root]==[ns+"configuration",ns+"components"]
+          cfg,components=root
+          assert [(x.tag,x.text,len(x),x.attrib) for x in cfg]==[(ns+"verify-metadata","true",0,{}),(ns+"verify-signatures","false",0,{})]
+          pins={}
+          for c in components:
+              assert c.tag==ns+"component" and set(c.attrib)=={"group","name","version"}
+              for a in c:
+                  assert a.tag==ns+"artifact" and set(a.attrib)=={"name"} and len(a)==1
+                  h=a[0]
+                  assert h.tag==ns+"sha256" and set(h.attrib)=={"value"} and re.fullmatch("[a-f0-9]{64}",h.attrib["value"])
+                  key=tuple(c.attrib[k] for k in ("group","name","version"))+(a.attrib["name"],)
+                  assert key not in pins
+                  pins[key]=h.attrib["value"]
+          assert len(pins)==542 and len({k[:3] for k in pins})==310
+          (work/"blob.json").write_text(json.dumps({"encoding":"base64","content":base64.b64encode(data).decode()}))
+          PY
+          sha=$(gh api --method POST repos/$GITHUB_REPOSITORY/git/blobs --input "$RUNNER_TEMP/blob.json" --jq .sha)
+          test "$sha" = c32d75d804e88ee390625fc82fb7ca9ab2aba819
+          printf 'Verified metadata Git blob: %s\n' "$sha"
+          # No ref update, commit, push, checkout, plugin execution or release.

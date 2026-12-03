@@ -1,0 +1,108 @@
+// Passive metadata graph only. Never apply or load either candidate plugin.
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import org.gradle.api.artifacts.result.UnresolvedDependencyResult
+import org.gradle.api.attributes.plugin.GradlePluginApiVersion
+import org.gradle.api.attributes.java.TargetJvmVersion
+import org.gradle.api.attributes.java.TargetJvmEnvironment
+
+// Built-in Gradle Java plugin registers the standard JVM variant matching rules.
+// No candidate plugin is applied; this task only reads the resolution result.
+plugins { id 'java' }
+repositories { google(); mavenCentral() }
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+def candidate = configurations.runtimeClasspath
+candidate.attributes {
+    attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment, TargetJvmEnvironment.STANDARD_JVM))
+    attribute(GradlePluginApiVersion.GRADLE_PLUGIN_API_VERSION_ATTRIBUTE, objects.named(GradlePluginApiVersion, '9.5.0'))
+}
+dependencies {
+    runtimeOnly 'com.android.application:com.android.application.gradle.plugin:9.3.1'
+    runtimeOnly 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21'
+}
+// A separate metadata experiment, not an active Android build constraint.
+def patched = providers.gradleProperty('reviewSecurityConstraints').orNull == 'true'
+def proposed = [
+    'com.google.guava:guava':'33.7.2-jre',
+    'org.apache.commons:commons-lang3':'3.18.0',
+    'org.bitbucket.b_c:jose4j':'0.9.6',
+    'org.bouncycastle:bcpkix-jdk18on':'1.85',
+    'org.bouncycastle:bcprov-jdk18on':'1.85',
+    'org.bouncycastle:bcutil-jdk18on':'1.85',
+    'org.jdom:jdom2':'2.0.6.1'
+]
+if (patched) {
+    dependencies {
+        constraints {
+            proposed.each { name, ver ->
+                add('runtimeOnly', "${name}:${ver}") {
+                    version { strictly(ver) }
+                    because('Isolated security candidate; not approved for execution')
+                }
+            }
+        }
+    }
+}
+tasks.register('observeGraph') {
+    doLast {
+        def graph = candidate.incoming.resolutionResult
+        def failures = graph.allDependencies.findAll { it instanceof UnresolvedDependencyResult }.collect { dep ->
+            def causes = []
+            def cause = dep.failure
+            for (int i=0; cause != null && i<8; i++) {
+                causes.add([type: cause.class.name, message: (cause.message ?: '').take(2000)])
+                def next = cause.cause
+                if (next == cause) break
+                cause = next
+            }
+            [requested: dep.requested.displayName, from: dep.from.id.displayName, causes: causes]
+        }.unique()
+        file('resolution-diagnostics.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(
+            [status: failures.isEmpty() ? 'RESOLVED_METADATA_ONLY' : 'INCOMPLETE', unresolved: failures]))
+        if (!failures.isEmpty()) {
+            failures.each { f -> logger.error("Unresolved: ${f.requested} from ${f.from}: ${f.causes}") }
+            throw new GradleException("Candidate metadata incomplete: ${failures.size()} unresolved edges")
+        }
+        assert graph.allDependencies.every { it instanceof ResolvedDependencyResult }
+        def root = graph.root.id
+        def node = { id ->
+            if (id == root) return '@root'
+            assert id instanceof ModuleComponentIdentifier
+            return "${id.group}:${id.module}:${id.version}".toString()
+        }
+        def components = graph.allComponents.collect { node(it.id) }.findAll { it != '@root' }.unique().sort()
+        if (patched) {
+            proposed.each { name, ver ->
+                if (!components.contains("${name}:${ver}".toString())) {
+                    throw new GradleException("Candidate constraint not selected: ${name}:${ver}")
+                }
+            }
+        }
+        def edges = graph.allDependencies.findAll { !it.constraint }.collect {
+            [node(it.from.id), node(it.selected.id)]
+        }.unique()
+        // Do NOT request artifact files, load classes, or execute candidate plugins.
+        file('observed-graph.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([components: components, edges: edges, status: 'OBSERVED_NOT_APPROVED']))
+    }
+}
+
+// Resolve artifact bytes only; no candidate classes are loaded or executed.
+tasks.register('observeArtifacts') {
+    dependsOn 'observeGraph'
+    doLast {
+        def artifacts = candidate.incoming.artifacts.artifacts
+        if (artifacts.isEmpty()) throw new GradleException('Empty candidate artifact inventory')
+        def records = artifacts.collect { a ->
+            def id = a.id.componentIdentifier
+            if (!(id instanceof ModuleComponentIdentifier)) throw new GradleException('Unexpected artifact component')
+            def digest = java.security.MessageDigest.getInstance('SHA-256')
+            a.file.withInputStream { stream ->
+                byte[] buffer = new byte[65536]
+                int n
+                while ((n = stream.read(buffer)) != -1) digest.update(buffer, 0, n)
+            }
+            [coordinate: "${id.group}:${id.module}:${id.version}".toString(), name: a.file.name, sha256: digest.digest().encodeHex().toString()]
+        }.sort { a -> a.coordinate + ':' + a.name }
+        file('observed-artifacts.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(records))
+    }
+}

@@ -1,0 +1,33 @@
+name: Offline candidate license evidence
+on:
+  push:
+    branches: [review/18-02-toolchain-candidate]
+    paths: ['feasibility/toolchain-license/offline_license.py', 'feasibility/toolchain-license/test_offline_license.py', '.github/workflows/toolchain-license-offline.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -W error -m unittest discover -s feasibility/toolchain-license -p 'test_offline_license.py' -v
+      - name: Restore exact verified repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/artifacts/15647071868/zip > "$RUNNER_TEMP/prior-comparison.zip"
+          gh api repos/${{ github.repository }}/actions/artifacts/15647888053/zip > "$RUNNER_TEMP/verified-candidate.zip"
+          python3 -W error feasibility/toolchain-cache/restore_repository.py "$RUNNER_TEMP/prior-comparison.zip" "$RUNNER_TEMP/verified-candidate.zip" "$RUNNER_TEMP/candidate-maven"
+      - name: Trace verified POM parent declarations and JAR notice digests
+        run: python3 -W error feasibility/toolchain-license/offline_license.py "$RUNNER_TEMP/prior-comparison.zip" "$RUNNER_TEMP/candidate-maven" "$RUNNER_TEMP/offline-license-evidence.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: offline-license-evidence-not-approved
+          path: ${{ runner.temp }}/offline-license-evidence.json
+          if-no-files-found: error
+          retention-days: 14

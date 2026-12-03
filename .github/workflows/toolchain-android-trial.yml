@@ -1,0 +1,55 @@
+name: Strict offline Android migration trial
+on:
+  push:
+    branches: [review/18-02-toolchain-candidate]
+    paths: ['feasibility/toolchain-android-trial/**', '.github/workflows/toolchain-android-trial.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Restore and reverify exact reviewed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/artifacts/15647071868/zip > "$RUNNER_TEMP/prior-comparison.zip"
+          gh api repos/${{ github.repository }}/actions/artifacts/15647888053/zip > "$RUNNER_TEMP/verified-candidate.zip"
+          python3 -W error feasibility/toolchain-cache/restore_repository.py "$RUNNER_TEMP/prior-comparison.zip" "$RUNNER_TEMP/verified-candidate.zip" "$RUNNER_TEMP/candidate-maven"
+      - name: Prepare checksum-pinned Gradle and Android SDK
+        run: |
+          set -euo pipefail
+          test -x "$JAVA_HOME_17_X64/bin/java"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.5.0-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          echo "553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          sed 's/35\.0\.0/36.0.0/g' feasibility/usb-probe/setup-sdk.sh > "$RUNNER_TEMP/setup-candidate-sdk.sh"
+          bash "$RUNNER_TEMP/setup-candidate-sdk.sh"
+      - name: Stage isolated copy of actual Android application
+        run: python3 -W error feasibility/toolchain-android-trial/stage.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/android-trial" "$RUNNER_TEMP/prior-comparison.zip"
+      - name: Attempt actual strict offline build; never generate new pins
+        run: |
+          set -euo pipefail
+          export DRIVELINK_CANDIDATE_MAVEN="$RUNNER_TEMP/candidate-maven"
+          export GRADLE_USER_HOME="$RUNNER_TEMP/trial-gradle-home"
+          python3 -W error feasibility/toolchain-cache/verified_repository.py verify "$RUNNER_TEMP/prior-comparison.zip" "$DRIVELINK_CANDIDATE_MAVEN"
+          g="$RUNNER_TEMP/gradle-9.5.0/bin/gradle"
+          "$g" -p "$RUNNER_TEMP/android-trial" --offline --no-daemon --no-build-cache --no-configuration-cache --dependency-verification strict verifyTrialClasspath :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/android-trial.log"
+          test -f "$RUNNER_TEMP/android-trial/app/build/outputs/apk/lab/debug/app-lab-debug.apk"
+          test -f "$RUNNER_TEMP/android-trial/app/build/outputs/apk/road/debug/app-road-debug.apk"
+          python3 -W error feasibility/toolchain-cache/verified_repository.py verify "$RUNNER_TEMP/prior-comparison.zip" "$DRIVELINK_CANDIDATE_MAVEN"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: strict-android-trial-log-not-approved
+          path: ${{ runner.temp }}/android-trial.log
+          if-no-files-found: warn
+          retention-days: 14

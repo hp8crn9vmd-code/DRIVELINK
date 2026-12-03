@@ -1,0 +1,30 @@
+name: Merged candidate supplemental license declarations
+on:
+  push:
+    branches: [review/18-02-toolchain-candidate]
+    paths: ['feasibility/toolchain-merged-license/supplement_merged.py', 'feasibility/toolchain-merged-license/test_supplement_merged.py', '.github/workflows/toolchain-merged-license-supplement.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -W error -m unittest discover -s feasibility/toolchain-merged-license -p 'test_supplement_merged.py' -v
+      - name: Fetch exact prior license report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/${{ github.repository }}/actions/artifacts/15652714340/zip > "$RUNNER_TEMP/merged-license.zip"
+      - name: Review missing declarations and parent POMs only
+        run: python3 -W error feasibility/toolchain-merged-license/supplement_merged.py "$RUNNER_TEMP/merged-license.zip" "$RUNNER_TEMP/merged-license-supplement.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: merged-license-supplement-not-approved
+          path: ${{ runner.temp }}/merged-license-supplement.json
+          if-no-files-found: warn
+          retention-days: 14

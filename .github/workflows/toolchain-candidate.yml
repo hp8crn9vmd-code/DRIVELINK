@@ -1,0 +1,75 @@
+name: Toolchain candidate metadata preflight
+on:
+  push:
+    branches: [review/18-02-toolchain-candidate]
+    paths: ['feasibility/toolchain-upgrade/**', '.github/workflows/toolchain-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -W error -m unittest discover -s feasibility/toolchain-upgrade -p 'test_preflight.py' -v
+      - run: python3 -W error feasibility/toolchain-upgrade/preflight.py feasibility/toolchain-upgrade/candidate.json "$RUNNER_TEMP/candidate-metadata.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: unapproved-toolchain-metadata
+          path: ${{ runner.temp }}/candidate-metadata.json
+          if-no-files-found: error
+          retention-days: 14
+  observe:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Resolve metadata with checksum-pinned Gradle, no candidate plugin application
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/metadata-only.XXXXXXXX")
+          export GRADLE_USER_HOME="$work/gradle-home"
+          echo "CANDIDATE_CACHE=$GRADLE_USER_HOME/caches/modules-2/files-2.1" >> "$GITHUB_ENV"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.5.0-bin.zip -o "$work/gradle.zip"
+          echo "553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746  $work/gradle.zip" | sha256sum -c -
+          unzip -q "$work/gradle.zip" -d "$work"
+          mkdir "$work/project"
+          cp feasibility/toolchain-upgrade/metadata.build.gradle "$work/project/build.gradle"
+          printf "rootProject.name = 'metadata-only'\n" > "$work/project/settings.gradle"
+          python3 -W error -m unittest discover -s feasibility/toolchain-upgrade -p 'test_retry_resolution.py' -v
+          python3 -W error feasibility/toolchain-upgrade/retry_resolution.py "$work/project" "$RUNNER_TEMP" "$work/gradle-9.5.0/bin/gradle" -p "$work/project" --no-daemon --no-build-cache --no-configuration-cache -PreviewSecurityConstraints=true observeGraph
+          cp "$work/project/observed-graph.json" "$RUNNER_TEMP/candidate-graph.json"
+          # Isolated project only: generate candidate evidence, never load candidate plugins.
+          "$work/gradle-9.5.0/bin/gradle" -p "$work/project" --no-daemon --no-build-cache --no-configuration-cache -PreviewSecurityConstraints=true --write-verification-metadata sha256 observeArtifacts
+          cp "$work/project/observed-artifacts.json" "$RUNNER_TEMP/candidate-artifacts.json"
+          cp "$work/project/gradle/verification-metadata.xml" "$RUNNER_TEMP/candidate-verification.xml"
+      - name: Compare observed artifact digests with independent official downloads
+        run: python3 -W error feasibility/toolchain-upgrade/verify_candidate_artifacts.py "$RUNNER_TEMP/candidate-graph.json" "$RUNNER_TEMP/candidate-artifacts.json" "$RUNNER_TEMP/candidate-verification.xml" "$RUNNER_TEMP/candidate-artifact-comparison.json"
+      - name: Test candidate license evidence
+        run: python3 -W error -m unittest discover -s feasibility/toolchain-upgrade -p 'test_candidate_license_evidence.py' -v
+      - name: Collect candidate license evidence after independent comparison
+        run: python3 -W error feasibility/toolchain-upgrade/candidate_license_evidence.py "$RUNNER_TEMP/candidate-graph.json" "$RUNNER_TEMP/candidate-artifacts.json" "$RUNNER_TEMP/candidate-verification.xml" "$RUNNER_TEMP/candidate-artifact-comparison.json" "$CANDIDATE_CACHE" "$RUNNER_TEMP/candidate-license-evidence.json"
+      - name: Query advisories for selected candidate metadata
+        run: python3 -W error feasibility/toolchain-upgrade/scan_candidate.py "$RUNNER_TEMP/candidate-graph.json" "$RUNNER_TEMP/candidate-advisories.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: unapproved-candidate-graph
+          path: |
+            ${{ runner.temp }}/candidate-graph.json
+            ${{ runner.temp }}/candidate-advisories.json
+            ${{ runner.temp }}/candidate-artifacts.json
+            ${{ runner.temp }}/candidate-verification.xml
+            ${{ runner.temp }}/candidate-artifact-comparison.json
+            ${{ runner.temp }}/candidate-license-evidence.json
+            ${{ runner.temp }}/candidate-resolution-diagnostics-attempt-*.json
+            ${{ runner.temp }}/candidate-resolution-attempt-*.log
+          if-no-files-found: error
+          retention-days: 14

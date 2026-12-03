@@ -1,0 +1,57 @@
+// Resolve only the missing script-classpath components; never apply candidate plugins.
+plugins { id 'java' }
+repositories {
+    mavenCentral {
+        content {
+            includeGroup('org.jetbrains.kotlin')
+            includeGroup('org.jetbrains')
+        }
+    }
+}
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+def roots = ['org.jetbrains.kotlin:kotlin-stdlib:2.3.20',
+             'org.jetbrains.kotlin:kotlin-reflect:2.3.20',
+             'org.jetbrains:annotations:13.0']
+roots.eachWithIndex { coord, i ->
+    def cfg = configurations.create("missingArtifact${i}") {
+        canBeResolved = true
+        canBeConsumed = false
+        transitive = true
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+            attribute(org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 17)
+        }
+    }
+    dependencies.add(cfg.name, coord)
+}
+tasks.register('observeMissing') {
+    doLast {
+        def selected = [] as Set
+        def artifacts = [] as Set
+        roots.eachWithIndex { coord, i ->
+            def cfg = configurations.getByName("missingArtifact${i}")
+            def graph = cfg.incoming.resolutionResult
+            assert graph.allDependencies.every { it instanceof org.gradle.api.artifacts.result.ResolvedDependencyResult }
+            graph.allComponents.each { c ->
+                if (c.id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier) {
+                    selected.add("${c.id.group}:${c.id.module}:${c.id.version}".toString())
+                }
+            }
+            cfg.incoming.artifacts.artifacts.each { a ->
+                def id = a.id.componentIdentifier
+                assert id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier
+                def digest = java.security.MessageDigest.getInstance('SHA-256')
+                a.file.withInputStream { input ->
+                    byte[] bytes = new byte[65536]
+                    int n
+                    while ((n = input.read(bytes)) != -1) digest.update(bytes, 0, n)
+                }
+                artifacts.add([coordinate:"${id.group}:${id.module}:${id.version}".toString(),name:a.file.name,sha256:digest.digest().encodeHex().toString()])
+            }
+        }
+        assert selected.containsAll(roots)
+        file('missing-observation.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([status:'OBSERVED_NOT_APPROVED', components:selected.sort(),artifacts:artifacts.sort{ it.coordinate+':'+it.name }]))
+    }
+}
