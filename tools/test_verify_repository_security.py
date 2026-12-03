@@ -40,6 +40,10 @@ class RepositorySecurityTests(unittest.TestCase):
     def test_read_only_workflow(self):
         self.assertEqual(workflow_findings(".github/workflows/example.yml", WORKFLOW), [])
 
+    def test_inline_permission_value_is_rejected(self):
+        self.assertIn("permission-block-shape", workflow_findings("x", WORKFLOW.replace(
+            "permissions:\n  contents: read", "permissions: read-all")))
+
     def test_missing_permissions(self):
         self.assertIn("missing-read-permissions", workflow_findings("x", WORKFLOW.replace(
             "permissions:\n  contents: read\n", "")))

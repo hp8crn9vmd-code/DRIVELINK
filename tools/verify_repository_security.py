@@ -37,10 +37,10 @@ def workflow_findings(path, text):
     if re.search(r"(?m)^\s*(?:pull_request_target|workflow_run)\s*:", text):
         findings.append("privileged-event")
     # Deny flow-style or quoted permissions keys and job-level overrides.
-    keys = re.findall(r"(?m)^([ \t]*)(?:permissions|['\"]permissions['\"])\s*:\s*(.*?)$", text)
+    keys = re.findall(r"(?m)^([ \t]*)(?:permissions|['\"]permissions['\"])[ \t]*:[ \t]*(.*?)$", text)
     if keys != [("", "")]:
         findings.append("permission-block-shape")
-    block = re.search(r"(?m)^permissions:\s*\n((?:  [^\n]+\n)+)", text)
+    block = re.search(r"(?m)^permissions:[ \t]*\n((?:  [^\n]+\n)+)", text)
     if not block:
         findings.append("missing-read-permissions")
     else:
