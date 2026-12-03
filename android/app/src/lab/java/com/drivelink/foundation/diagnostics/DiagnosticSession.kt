@@ -15,7 +15,12 @@ internal class DiagnosticSession(private val journal: DiagnosticJournal) {
         }
     }
     fun enable(explicitConsent: Boolean): Boolean {
-        if (!active || !explicitConsent) return false
+        // An explicit refusal also retires prior consent, even if the view remains visible.
+        if (!explicitConsent) {
+            disable()
+            return false
+        }
+        if (!active) return false
         journal.setEnabled(true)
         recording = true
         return true

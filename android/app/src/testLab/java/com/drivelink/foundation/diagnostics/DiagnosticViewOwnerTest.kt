@@ -67,6 +67,34 @@ class DiagnosticViewOwnerTest {
         view.expose(false)
         assertTrue(created.last().closed)
     }
+    @Test fun explicitRefusalReleasesControllerAndRequiresNewConsent() {
+        val created = mutableListOf<UsbController>()
+        val view = DiagnosticViewOwner { journal ->
+            UsbController(journal = journal).also { created.add(it) }
+        }
+        view.expose(true)
+        assertTrue(view.enable(true))
+        assertTrue(view.scan())
+        val old = created.single()
+        assertTrue(view.summary().contains("USB_SELECTED"))
+        assertFalse(view.enable(false))
+        assertTrue(view.active)
+        assertFalse(view.recording)
+        assertTrue(old.closed)
+        assertEquals(UsbPhase.IDLE, old.snapshot.phase)
+        assertEquals(0, old.retainedPayloadBytes)
+        assertTrue(view.summary().contains("DISABLED"))
+        assertFalse(view.scan())
+        assertFalse(view.enable(false))
+        assertTrue(view.enable(true))
+        assertFalse(view.summary().contains("USB_"))
+        assertTrue(view.scan())
+        assertEquals(2, created.size)
+        assertNotSame(old, created.last())
+        view.expose(false)
+        assertTrue(created.all { it.closed })
+    }
+
     @Test fun allExposurePredicatesRequiredAndAnyLossRetiresRecording() {
         val created=mutableListOf<UsbController>()
         val view=DiagnosticViewOwner { journal ->
