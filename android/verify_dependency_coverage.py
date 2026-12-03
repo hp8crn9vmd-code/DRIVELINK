@@ -20,8 +20,12 @@ ROOTS = (
     "https://plugins.gradle.org/m2/",
     # Sonatype canonical HTTPS endpoint: https://central.sonatype.org/faq/ssl/
     "https://repo1.maven.org/maven2/",
+    # Google Cloud hosted Central mirror, passive checksum audit only.
+    # https://docs.cloud.google.com/docs/buildpacks/java
+    "https://maven-central.storage-download.googleapis.com/maven2/",
 )
-HOSTS = {"dl.google.com", "repo.maven.apache.org", "plugins.gradle.org", "plugins-artifacts.gradle.org", "repo1.maven.org"}
+HOSTS = {"dl.google.com", "repo.maven.apache.org", "plugins.gradle.org", "plugins-artifacts.gradle.org", "repo1.maven.org",
+         "maven-central.storage-download.googleapis.com"}
 # Historical 443-pin baseline retained for isolated migration evidence readers.
 PIN = "23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f"
 ACTIVE_PIN = "dafb01b3217cd91c89df3379c40f56a4509745e19bcda4b5fd733a175977fb15"
@@ -85,7 +89,9 @@ class BlockedDownloadDestination(ValueError):
 def check_url(url):
     u = urlsplit(url)
     if (u.scheme != "https" or u.netloc not in HOSTS or u.fragment
-            or (u.netloc == "repo1.maven.org" and not u.path.startswith("/maven2/"))):
+            or (u.netloc in {"repo1.maven.org", "maven-central.storage-download.googleapis.com"}
+                and (not u.path.startswith("/maven2/") or u.query
+                     or "%" in u.path or any(part in (".", "..") for part in u.path.split("/"))))):
         raise BlockedDownloadDestination("unexpected download destination: " + repr(u.hostname))
     return url
 
@@ -101,6 +107,7 @@ def verify_missing(key, expected):
     relative = "/".join([g.replace(".", "/"),n,v,a])
     opener = build_opener(RestrictedRedirect())
     blocked = []
+    transient = []
     for root in ROOTS:
         url = check_url(root + relative)
         try:
@@ -127,11 +134,14 @@ def verify_missing(key, expected):
             blocked.append(f"{urlsplit(root).hostname}: {exc}")
             print("Blocked redirect for " + ":".join(key) + " via " + blocked[-1], flush=True)
         except HTTPError as exc:
-            if exc.code not in (404,410):
+            if exc.code in (408, 429, 500, 502, 503, 504):
+                transient.append(f"{urlsplit(root).hostname}: HTTP {exc.code}")
+                print("Temporary repository failure for " + ":".join(key) + " via " + transient[-1], flush=True)
+            elif exc.code not in (404, 410):
                 raise
             exc.close()
-    if blocked:
-        raise ValueError("missing pinned artifact after blocked redirects: " + ":".join(key) + "; " + "; ".join(blocked))
+    if blocked or transient:
+        raise ValueError("missing pinned artifact after repository failures: " + ":".join(key) + "; " + "; ".join(blocked + transient))
     raise ValueError("missing pinned artifact: " + ":".join(key))
 
 
