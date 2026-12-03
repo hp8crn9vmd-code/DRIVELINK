@@ -8,6 +8,8 @@ import android.util.AtomicFile
 import java.io.File
 import java.security.KeyStore
 import java.security.MessageDigest
+import java.util.concurrent.ScheduledThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
@@ -51,6 +53,16 @@ private class AndroidHintRecord(file: File) : HintRecordStorage {
 internal object AndroidLocalHints {
     private const val ALIAS = "drivelink.lab.session-hint.v1"
     private var owner: LocalHintStore? = null
+    // One deferred worker, no polling, no wake lock, no disk I/O on timer/UI thread.
+    private val executor by lazy {
+        ScheduledThreadPoolExecutor(1) { task ->
+            Thread(task, "drivelink-lab-expiry").apply { isDaemon = true }
+        }.apply { removeOnCancelPolicy = true }
+    }
+    private val scheduler = ExpiryScheduler { delay, action ->
+        val future = executor.schedule({ action() }, delay, TimeUnit.MILLISECONDS)
+        ExpiryTicket { future.cancel(false) }
+    }
 
     @Synchronized
     fun open(context: Context): LocalHintStore {
@@ -59,7 +71,8 @@ internal object AndroidLocalHints {
         val record = AndroidHintRecord(File(app.noBackupFilesDir, "session-hint-v1"))
         // Retire any leftover from a previous process; never restore authority.
         record.delete()
-        return LocalHintStore(record, HintCipher(::key), SystemClock::elapsedRealtime)
+        return LocalHintStore(record, HintCipher(::key), SystemClock::elapsedRealtime,
+            scheduler = scheduler)
             .also { owner = it }
     }
 

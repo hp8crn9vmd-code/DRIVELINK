@@ -19,11 +19,25 @@ class LocalHintStoreTest {
             bytes = null
         }
     }
+    private class ManualScheduler : ExpiryScheduler {
+        class Task(val delay: Long, val action: () -> Unit) {
+            var cancelled = false
+        }
+        val tasks = mutableListOf<Task>()
+        var reject = false
+        override fun schedule(delayMs: Long, action: () -> Unit): ExpiryTicket {
+            if (reject) error("schedule")
+            val task = Task(delayMs, action)
+            tasks += task
+            return ExpiryTicket { task.cancelled = true }
+        }
+    }
     private class Fixture {
         val disk = Memory()
         var now = 10L
         val cipher = HintCipher { SecretKeySpec(ByteArray(32) { 7 }, "AES") }
-        fun owner() = LocalHintStore(disk, cipher, { now }, 100)
+        fun owner(scheduler: ExpiryScheduler? = null) =
+            LocalHintStore(disk, cipher, { now }, 100, scheduler)
         val store = owner()
     }
     private fun rejects(block: () -> Unit) {
@@ -121,5 +135,93 @@ class LocalHintStoreTest {
         f.now = Long.MAX_VALUE
         rejects { f.store.save(HintApp.PHONE) }
         assertNull(f.store.consume())
+    }
+
+    @Test fun scheduledDeletionAtDeadline() {
+        val f = Fixture()
+        val timer = ManualScheduler()
+        val store = f.owner(timer)
+        store.save(HintApp.PHONE)
+        assertEquals(100L, timer.tasks.single().delay)
+        f.now = 110
+        timer.tasks.single().action()
+        assertNull(f.disk.bytes)
+        assertFalse(store.cleanupPending())
+        assertNull(store.consume())
+    }
+    @Test fun earlyTimerReschedulesWithoutDeleting() {
+        val f = Fixture()
+        val timer = ManualScheduler()
+        val store = f.owner(timer)
+        store.save(HintApp.MAPS)
+        f.now = 40
+        timer.tasks.single().action()
+        assertNotNull(f.disk.bytes)
+        assertEquals(70L, timer.tasks.last().delay)
+        f.now = 110
+        timer.tasks.last().action()
+        assertNull(f.disk.bytes)
+    }
+    @Test fun staleTimerCannotDeleteReplacementOrReviveClearedRecord() {
+        val f = Fixture()
+        val timer = ManualScheduler()
+        val store = f.owner(timer)
+        store.save(HintApp.PHONE)
+        val old = timer.tasks.single()
+        f.now = 20
+        store.save(HintApp.MAPS)
+        assertTrue(old.cancelled)
+        f.now = 110
+        old.action()
+        assertNotNull(f.disk.bytes)
+        assertEquals(HintApp.MAPS, store.consume()!!.app)
+        assertTrue(timer.tasks.last().cancelled)
+        timer.tasks.last().action()
+        assertNull(f.disk.bytes)
+    }
+    @Test fun failedScheduledDeletionIsObservableAndRetried() {
+        val f = Fixture()
+        val timer = ManualScheduler()
+        val store = f.owner(timer)
+        store.save(HintApp.PHONE)
+        f.disk.deleteFails = true
+        f.now = 110
+        timer.tasks.single().action()
+        assertTrue(store.cleanupPending())
+        assertNotNull(f.disk.bytes)
+        rejects { store.purgeExpired() }
+        f.disk.deleteFails = false
+        assertTrue(store.purgeExpired())
+        assertFalse(store.cleanupPending())
+        assertNull(store.consume())
+    }
+    @Test fun schedulingFailureAndClockRollbackFailClosed() {
+        val f = Fixture()
+        val timer = ManualScheduler()
+        val store = f.owner(timer)
+        timer.reject = true
+        rejects { store.save(HintApp.MAPS) }
+        assertNull(f.disk.bytes)
+        timer.reject = false
+        store.save(HintApp.PHONE)
+        f.now = 9
+        timer.tasks.single().action()
+        assertTrue(store.cleanupPending())
+        f.now = 10
+        assertTrue(store.purgeExpired())
+        assertNull(store.consume())
+    }
+    @Test fun explicitPurgeRespectsTtlAndCancelsTimer() {
+        val f = Fixture()
+        val timer = ManualScheduler()
+        val store = f.owner(timer)
+        store.save(HintApp.PHONE)
+        f.now = 109
+        assertFalse(store.purgeExpired())
+        f.now = 110
+        assertTrue(store.purgeExpired())
+        assertTrue(timer.tasks.single().cancelled)
+        assertNull(f.disk.bytes)
+        assertFalse(store.purgeExpired())
     }
 }

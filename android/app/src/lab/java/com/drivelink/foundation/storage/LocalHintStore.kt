@@ -21,6 +21,13 @@ internal interface HintRecordStorage {
     fun delete()
 }
 
+// Scheduler must defer callbacks and cancel without throwing; stale callbacks
+// can still arrive and are checked against the exact in-memory record owner.
+internal fun interface ExpiryTicket { fun cancel() }
+internal fun interface ExpiryScheduler {
+    fun schedule(delayMs: Long, action: () -> Unit): ExpiryTicket
+}
+
 internal class HintCipher(private val key: () -> SecretKey) {
     companion object {
         const val RECORD_BYTES = 46
@@ -64,11 +71,75 @@ internal class LocalHintStore(
     private val storage: HintRecordStorage,
     private val cipher: HintCipher,
     private val elapsedMs: () -> Long,
-    private val ttlMs: Long = 60_000L
+    private val ttlMs: Long = 60_000L,
+    private val scheduler: ExpiryScheduler? = null
 ) {
     init { require(ttlMs in 1L..600_000L) }
     private var lastTime = 0L
-    private var live: ByteArray? = null
+    private class LiveRecord(val digest: ByteArray, val expiresAt: Long)
+    private var live: LiveRecord? = null
+    private var expiryTicket: ExpiryTicket? = null
+    private var deletionPending = false
+
+    @Synchronized
+    fun cleanupPending(): Boolean = deletionPending
+
+    private fun retire() {
+        live = null
+        expiryTicket?.cancel()
+        expiryTicket = null
+    }
+
+    private fun deleteRecord() {
+        deletionPending = true
+        storage.delete()
+        deletionPending = false
+    }
+
+    private fun cleanupAfter(failure: Exception) {
+        retire()
+        try { deleteRecord() } catch (cleanup: Exception) {
+            if (cleanup !== failure) failure.addSuppressed(cleanup)
+        }
+    }
+
+    private fun schedule(record: LiveRecord, now: Long) {
+        expiryTicket = scheduler?.schedule(record.expiresAt - now) { expire(record) }
+    }
+
+    @Synchronized
+    private fun expire(record: LiveRecord) {
+        if (live !== record) return
+        try {
+            val now = time()
+            if (now < record.expiresAt) {
+                schedule(record, now)
+                return
+            }
+            retire()
+            deleteRecord()
+        } catch (failure: Exception) {
+            // Never return a hint following asynchronous cleanup failure.
+            // Report pending deletion; retry on explicit purge/clear/consume.
+            retire()
+            deletionPending = true
+        }
+    }
+
+    /** Call after wake/resume or to retry a failed scheduled deletion. */
+    @Synchronized
+    fun purgeExpired(): Boolean {
+        val now = try { time() } catch (failure: Exception) {
+            cleanupAfter(failure)
+            throw failure
+        }
+        val record = live
+        if (record != null && now < record.expiresAt) return false
+        if (record == null && !deletionPending) return false
+        retire()
+        deleteRecord()
+        return true
+    }
     private fun time(): Long {
         val now = elapsedMs()
         check(now >= lastTime) { "stale clock" }
@@ -79,16 +150,19 @@ internal class LocalHintStore(
 
     @Synchronized
     fun save(app: HintApp) {
-        live = null
+        retire()
         try {
             val now = time()
             check(now <= Long.MAX_VALUE - ttlMs)
             val record = cipher.encrypt(app, now, now + ttlMs)
             check(record.size == HintCipher.RECORD_BYTES)
             storage.replace(record)
-            live = digest(record)
+            deletionPending = false
+            val current = LiveRecord(digest(record), now + ttlMs)
+            live = current
+            schedule(current, now)
         } catch (failure: Exception) {
-            try { storage.delete() } catch (cleanup: Exception) { failure.addSuppressed(cleanup) }
+            cleanupAfter(failure)
             throw failure
         }
     }
@@ -96,28 +170,28 @@ internal class LocalHintStore(
     @Synchronized
     fun consume(): HistoricalHint? {
         val expected = live
-        live = null // retire before I/O, time validation or parsing
+        retire() // retire before I/O, time validation or parsing
         var result: HistoricalHint? = null
         try {
             val now = time()
             if (expected != null) {
                 val record = storage.read()
                 check(record.size == HintCipher.RECORD_BYTES &&
-                    MessageDigest.isEqual(expected, digest(record))) { "record unavailable" }
+                    MessageDigest.isEqual(expected.digest, digest(record))) { "record unavailable" }
                 result = cipher.decrypt(record, now, ttlMs)
             }
         } catch (failure: Exception) {
-            try { storage.delete() } catch (cleanup: Exception) { failure.addSuppressed(cleanup) }
+            cleanupAfter(failure)
             throw failure
         }
         // Deletion must succeed before any hint is returned.
-        storage.delete()
+        deleteRecord()
         return result
     }
 
     @Synchronized
     fun clear() {
-        live = null
-        storage.delete()
+        retire()
+        deleteRecord()
     }
 }
