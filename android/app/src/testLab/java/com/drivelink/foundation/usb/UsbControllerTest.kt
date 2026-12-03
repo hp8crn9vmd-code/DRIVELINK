@@ -138,4 +138,36 @@ class UsbControllerTest {
             assertEquals(DiscoveryResult.STALE,c.scan(2,listOf(a)))
         }
     }
+    @Test fun retiredControllerPermissionTicketCannotAuthorizeNewOwner() {
+        val old=UsbController()
+        old.scan(1,listOf(a),0)
+        val foreign=old.authorize(1,7,0,true,false).ticket!!
+        old.close()
+        val current=UsbController()
+        current.scan(1,listOf(a),0)
+        val ticket=current.authorize(1,7,0,true,false).ticket!!
+        assertEquals(foreign,ticket)
+        assertEquals(PermissionStatus.STALE,current.complete(foreign,99999,false,false))
+        assertEquals(PermissionStatus.STALE,current.complete(ticket.copy(),1,true,true))
+        assertEquals(UsbPhase.DISCOVERED,current.snapshot.phase)
+        assertEquals(PermissionStatus.GRANTED,current.complete(ticket,1,true,true))
+        assertEquals(UsbResult.ACCEPTED,current.open(1,7,true,true,true))
+    }
+    @Test fun retiredRetryTicketCannotResumeOrCancelNewOwner() {
+        val old=UsbController()
+        ready(old,1,1)
+        val foreign=old.transportFault(1,7,1,RetryCause.TIMEOUT)!!
+        old.close()
+        val current=UsbController()
+        ready(current,1,1)
+        val ticket=current.transportFault(1,7,1,RetryCause.TIMEOUT)!!
+        assertEquals(foreign,ticket)
+        assertEquals(UsbResult.UNAVAILABLE,current.retryConnection(foreign,99999,a,false,false))
+        assertEquals(UsbResult.UNAVAILABLE,current.retryConnection(foreign,ticket.due,a,true,true))
+        assertEquals(UsbResult.UNAVAILABLE,current.retryConnection(ticket.copy(),ticket.due,a,true,true))
+        assertEquals(UsbPhase.FAULT,current.snapshot.phase)
+        assertEquals(UsbResult.ACCEPTED,current.retryConnection(ticket,ticket.due,a,true,true))
+        assertEquals(2L,current.snapshot.generation)
+        assertEquals(UsbPhase.DISCOVERED,current.snapshot.phase)
+    }
 }

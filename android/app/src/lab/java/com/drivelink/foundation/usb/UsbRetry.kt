@@ -29,8 +29,11 @@ internal class UsbRetry {
         pending=ticket
         return ticket
     }
+    // A matching numeric generation/deadline from another owner grants nothing.
+    fun isPending(ticket: RetryTicket): Boolean = !stopped && ticket === pending
+
     fun consume(ticket: RetryTicket,now: Long): Long? {
-        if(stopped || ticket!=pending || now<clock || now<ticket.due ) return null
+        if(!isPending(ticket) || now<clock || now<ticket.due) return null
         clock=now; pending=null; attempt=ticket.attempt; generation++
         return generation
     }

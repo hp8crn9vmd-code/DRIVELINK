@@ -6,6 +6,7 @@ import subprocess
 import zipfile
 from quality import inspect_size
 from permission_manifest import verify_source_manifests
+from compiled_apk_guard import verify_compiled_manifest, verify_road_mapping, verify_road_dex_references
 
 def verify_archive(apk, own, other):
     with zipfile.ZipFile(apk) as z:
@@ -22,6 +23,8 @@ def verify_archive(apk, own, other):
         present=False
         for name in dex_names:
             dex=z.read(name)
+            if own == b"DL_ROAD_DISABLED":
+                verify_road_dex_references(dex)
             if other in dex:
                 raise ValueError("foreign variant marker")
             present=present or own in dex
@@ -44,7 +47,17 @@ def main():
         print(f'{flavor}: {size} bytes SHA256={digest}')
         verify_archive(apk,own,other)
         verify_permissions(subprocess.check_output([str(aapt),"dump","permissions",str(apk)],text=True),flavor)
-        print(f"{flavor}: marker and permission gate PASS")
+        tree=subprocess.check_output([str(aapt),"dump","xmltree",str(apk),"--file","AndroidManifest.xml"],text=True)
+        evidence=root/"app/build/reports/apk-security"
+        evidence.mkdir(parents=True,exist_ok=True)
+        (evidence/f"{flavor}-manifest.txt").write_text(tree,encoding="utf-8")
+        verify_compiled_manifest(tree,flavor)
+        if flavor=="road":
+            mapping=root/"app/build/outputs/mapping/roadDebug/mapping.txt"
+            verify_road_mapping(mapping.read_text(encoding="utf-8"))
+        print(f"{flavor}: marker, permission and compiled manifest gate PASS")
+        if flavor=="road":
+            print("road: original R8 class inventory and DEX reference gate PASS")
 
 if __name__=="__main__":
     main()

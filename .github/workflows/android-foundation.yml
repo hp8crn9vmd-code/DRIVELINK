@@ -71,6 +71,8 @@ jobs:
           name: drivelink-foundation-verification
           path: |
             android/app/build/test-results/**/*.xml
+            android/app/build/reports/apk-security/*.txt
+            android/app/build/outputs/mapping/roadDebug/mapping.txt
             ${{ runner.temp }}/strict-negative.log
             ${{ runner.temp }}/cache-negative.log
           if-no-files-found: warn
