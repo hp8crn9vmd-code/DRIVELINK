@@ -213,3 +213,42 @@ class SessionStorageTests(unittest.TestCase):
         self.assertEqual(self.anchor._now,1010)
         self.assertIsNone(self.route._apps)
         self.assertIsNone(self.store.consume(1011))
+
+    def test_rejected_live_records_removed_from_private_path(self):
+        for reason in ("expired","tampered","wrong_key"):
+            with self.subTest(reason=reason):
+                now=self.anchor._now+1
+                self.store.save(self.state(now),now)
+                reader=self.store
+                if reason=="tampered":
+                    self.path.write_bytes(b"x"*64)
+                elif reason=="wrong_key":
+                    reader=SessionStore(self.path,b"z"*32,self.anchor,ttl_ms=20)
+                with self.assertRaises(StorageError):
+                    reader.consume(now+20 if reason=="expired" else now+1)
+                self.assertFalse(self.path.exists())
+                self.assertIsNone(self.store.consume(self.anchor._now+1))
+
+    def test_rejected_live_record_cleanup_failure_is_explicit(self):
+        self.saved()
+        self.path.write_bytes(b"x"*64)
+        with patch.object(self.store,"_delete",side_effect=OSError("fixture failure")):
+            with self.assertRaisesRegex(StorageError,"cleanup failed"):
+                self.store.consume(1006)
+        self.assertTrue(self.path.exists())
+        self.assertIsNone(self.store.consume(1007))
+        self.store.clear(1008)
+        self.assertFalse(self.path.exists())
+
+    def test_rejected_symlink_removed_without_touching_target(self):
+        self.saved()
+        target=self.path.parent/"other"
+        self.path.rename(target)
+        before=target.read_bytes()
+        self.path.symlink_to(target)
+        with self.assertRaises(StorageError):
+            self.store.consume(1006)
+        self.assertFalse(self.path.is_symlink())
+        self.assertFalse(self.path.exists())
+        self.assertEqual(target.read_bytes(),before)
+        self.assertIsNone(self.store.consume(1007))
