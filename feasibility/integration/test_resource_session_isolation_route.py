@@ -287,3 +287,48 @@ class ResourceSessionIsolationTests(unittest.TestCase):
         self.assertTrue(census.quiescent)
         self.assertEqual(census.retained_hints,1)
         self.assertFalse(census.physical_resources_verified)
+
+    def test_superseded_optimization_window_in_same_generation_isolated(self):
+        self.start()
+        old=self.call(self.route.begin_optimization,1003)
+        new=self.call(self.route.begin_optimization,1004)
+        self.assertIsNotNone(old)
+        self.assertIsNotNone(new)
+        self.assertIsNot(old,new)
+        pending=self.route._optimization
+        before=self.route.resource_census()
+        for stale in (old,replace(new)):
+            with self.subTest(stale=stale):
+                self.assertIsNone(self.route.finish_optimization(stale,self.ticket,
+                    self.requests,1005,"fixture",**self.kw))
+                self.assertIs(self.route._optimization,pending)
+                self.assertIs(self.route._rate_baseline,pending[1])
+                self.assertIs(self.route._transfer_window,pending[2])
+                self.assertIs(self.route._timing_window,pending[3])
+                self.assertIs(self.route._resource_window,pending[4])
+                self.assertEqual(self.route.resource_census(),before)
+        self.assertTrue(self.c.allowed(self.ticket))
+        self.assertTrue(self.route.detach(1,1006))
+        self.assertTrue(self.route.resource_census().quiescent)
+
+    def test_same_generation_stale_monitor_tokens_do_not_retire_replacements(self):
+        self.start()
+        methods=((self.route.begin_transfer_window,self.route.finish_transfer_window,"_transfer_window"),
+                 (self.route.begin_latency_window,self.route.finish_latency_window,"_timing_window"),
+                 (self.route.begin_resource_window,self.route.finish_resource_window,"_resource_window"))
+        for index,(begin,finish,slot) in enumerate(methods):
+            with self.subTest(slot=slot):
+                now=1003+3*index
+                old=self.call(begin,now)
+                new=self.call(begin,now+1)
+                self.assertIsNotNone(old)
+                self.assertIsNotNone(new)
+                before=self.route.resource_census()
+                for stale in (old,replace(new)):
+                    self.assertIsNone(finish(stale,self.ticket,self.requests,
+                        now+2,"fixture",**self.kw))
+                    self.assertIs(getattr(self.route,slot),new)
+                    self.assertEqual(self.route.resource_census(),before)
+        self.assertTrue(self.c.allowed(self.ticket))
+        self.assertTrue(self.route.detach(1,1013))
+        self.assertTrue(self.route.resource_census().quiescent)
