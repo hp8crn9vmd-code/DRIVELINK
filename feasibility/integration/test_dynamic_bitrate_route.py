@@ -155,3 +155,25 @@ class DynamicBitrateTests(unittest.TestCase):
         w=self.ready()
         self.assertIsNotNone(self.call(self.route.begin_transfer_window,1010))
         self.assertIsNone(self.finish(w))
+
+    def test_rejected_supplemental_with_core_pressure_reports_blocked(self):
+        for pressure in (dict(low_memory=True),dict(thermal_status=3)):
+            for foreign in (dict(generation=2),dict(stream="other"),dict(sampled_ms=1011)):
+                with self.subTest(pressure=pressure,foreign=foreign):
+                    self.setUp()
+                    result=self.finish(self.ready(),telemetry=(self.extra(**foreign),),
+                        resource_samples=(self.core(**pressure),))
+                    self.assertIs(result.state,Advice.BLOCKED)
+                    self.assertIsNone(result.proposed)
+                    self.assertIsNone(result.applied_configuration)
+                    self.assertFalse(result.optimization_authorized)
+                    self.assertFalse(self.route.coordinator.allowed(self.ticket))
+                    self.assertEqual(self.route.stats.queued_bytes,0)
+                    self.assertIsNone(self.route._optimization)
+
+    def test_rejected_supplemental_with_healthy_core_reports_unknown(self):
+        result=self.finish(self.ready(),telemetry=(self.extra(stream="other"),))
+        self.assertIs(result.state,Advice.UNKNOWN)
+        self.assertIsNone(result.proposed)
+        self.assertTrue(self.route.coordinator.allowed(self.ticket))
+        self.assertIsNone(self.route._optimization)

@@ -105,7 +105,11 @@ class DynamicBitrateRoute(ResourceMonitoringRoute):
             if resource is not None and not resource.media_ready:
                 return advice(Advice.BLOCKED)
             if resource is None:
-                return advice(Advice.UNKNOWN)
+                # A rejected supplemental sample can coexist with accepted
+                # core pressure that retired the current media ticket.
+                # Missing observations must not hide that safety decision.
+                return advice(Advice.UNKNOWN if self.coordinator.allowed(ticket)
+                              else Advice.BLOCKED)
             fps = self.sample_rate_window(ticket, requests, now_ms, stream, **evidence)
             transfer = self.finish_transfer_window(pending[2], ticket, requests,
                 now_ms, stream, samples=samples, **evidence)
