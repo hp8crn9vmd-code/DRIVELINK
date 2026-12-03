@@ -17,6 +17,8 @@ jobs:
         run: echo "DRIVELINK_JOB_TREE_CACHE=$(mktemp -d)" >> "$GITHUB_ENV"
       - name: Unit tests
         run: python3 -m unittest discover -s tools -p 'test_*.py' -v
+      - name: Verify tracked source credential patterns and workflow policy
+        run: python3 -W error tools/verify_repository_security.py
       - name: Verify recovered requirements consistency
         run: python3 -W error tools/verify_requirements.py
       - name: Verify frozen requirements evidence and dispositions
