@@ -12,12 +12,16 @@ final class CarLifeHandshake {
     interface Sink {void send(byte[] message)throws IOException;}
     interface Screen {void requested(int w,int h,int fps);}
     private final Sink sink; private final Screen screen;
-    private final int sdk; private final String release;
+    private final int sdk; private final String release,brand,model;
+    private boolean peerInfoSeen;
     private Stage stage=Stage.WAIT_VERSION;
     private boolean videoSeen;
     CarLifeHandshake(int sdk,String release,Sink sink,Screen screen){
-        if(sdk<29||sdk>1000||release==null||release.length()>32)throw new IllegalArgumentException();
-        this.sdk=sdk;this.release=release;this.sink=sink;this.screen=screen;
+        this(sdk,release,"","",sink,screen);
+    }
+    CarLifeHandshake(int sdk,String release,String brand,String model,Sink sink,Screen screen){
+        if(sdk<29||sdk>1000||release==null||release.length()>32||brand==null||model==null||brand.length()>128||model.length()>128)throw new IllegalArgumentException();
+        this.sdk=sdk;this.release=release;this.brand=brand;this.model=model;this.sink=sink;this.screen=screen;
     }
     Stage stage(){return stage;}
     private static long number(byte[] p,int[] i)throws IOException{
@@ -77,7 +81,10 @@ final class CarLifeHandshake {
     }
     private byte[] deviceInfo(){
         ByteArrayOutputStream b=new ByteArrayOutputStream();
-        string(b,1,"Android");string(b,19,release);string(b,20,Integer.toString(sdk));
+        string(b,1,"Android");
+        if(!brand.isEmpty())string(b,4,brand);
+        if(!model.isEmpty())string(b,14,model);
+        string(b,19,release);string(b,20,Integer.toString(sdk));
         varint(b,21<<3);varint(b,sdk);
         return b.toByteArray();
     }
@@ -88,13 +95,13 @@ final class CarLifeHandshake {
             boolean match=v[0]==1&&v[1]==0;
             sink.send(envelope(VERSION_REPLY,new byte[]{8,(byte)(match?1:2)}));
             stage=match?Stage.VERSION_ACCEPTED:Stage.INCOMPATIBLE;
+            // Proactive factual device information, not a vehicle/display claim.
+            if(match){sink.send(envelope(INFO_REPLY,deviceInfo()));stage=Stage.INFO_SENT;}
         }else if(service==CarLifeReceiver.HU_INFO){
-            if(stage!=Stage.VERSION_ACCEPTED)throw new IOException("device info out of order");
-            validateDeviceInfo(p);
-            sink.send(envelope(INFO_REPLY,deviceInfo()));
-            stage=Stage.INFO_SENT;
+            if(stage!=Stage.INFO_SENT||peerInfoSeen)throw new IOException("device info out of order or repeated");
+            validateDeviceInfo(p);peerInfoSeen=true;
         }else if(service==CarLifeReceiver.VIDEO_INIT){
-            if(stage!=Stage.VERSION_ACCEPTED&&stage!=Stage.INFO_SENT)throw new IOException("video request out of order");
+            if(stage!=Stage.INFO_SENT)throw new IOException("video request out of order");
             int[] v=requiredInts(p,3);
             if(videoSeen)throw new IOException("repeated video init");
             videoSeen=true;

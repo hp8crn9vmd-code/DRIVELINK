@@ -98,7 +98,7 @@ public final class MainActivity extends Activity {
         scroll.addView(body);
         text(body,"DRIVELINK",30,ACCENT,true);
         text(body,"Connect. Adapt. Resume.",16,MUTED,false);
-        text(body,s("Runtime development • 0.7.0","نسخة تطوير تشغيلية • 0.7.0"),14,MUTED,false);
+        text(body,s("Runtime development • 0.8.0","نسخة تطوير تشغيلية • 0.8.0"),14,MUTED,false);
         LinearLayout connection=panel(body);
         text(connection,s("USB connection","اتصال USB"),20,TEXT,true);
         status=text(connection,s("Disconnected","غير متصل"),19,ACCENT,true);
@@ -159,8 +159,8 @@ public final class MainActivity extends Activity {
         videoButton.setOnClickListener(v->runVideo());
         LinearLayout safety=panel(body);
         text(safety,s("Test scope","نطاق الاختبار"),18,ACCENT,true);
-        text(safety,s("Stationary testing only. Sends only conditional version response and minimal Android OS/SDK information. No authentication, projection, touch, audio or app routing yet.",
-            "للاختبار والسيارة متوقفة فقط. يرسل رد الإصدار المشروط ومعلومات Android الأساسية فقط. المصادقة والعرض واللمس والصوت وتشغيل التطبيقات على السيارة غير مكتملة."),15,TEXT,false);
+        text(safety,s("Stationary testing only. Sends only conditional version response and actual Android brand/model and OS/SDK information. No authentication, projection, touch, audio or app routing yet.",
+            "للاختبار والسيارة متوقفة فقط. يرسل رد الإصدار المشروط ومعلومات Android الفعلية الأساسية فقط. المصادقة والعرض واللمس والصوت وتشغيل التطبيقات على السيارة غير مكتملة."),15,TEXT,false);
         setContentView(scroll);
         IntentFilter filter=new IntentFilter(permissionAction);
         if(Build.VERSION.SDK_INT>=33)registerReceiver(permissionReceiver,filter,Context.RECEIVER_NOT_EXPORTED);

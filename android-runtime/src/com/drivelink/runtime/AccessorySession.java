@@ -91,12 +91,13 @@ final class AccessorySession {
                 int flags=Os.fcntlInt(handle,OsConstants.F_GETFL,0);
                 Os.fcntlInt(handle,OsConstants.F_SETFL,flags|OsConstants.O_NONBLOCK);
                 state="USB open — negotiating";
-                CarLifeHandshake handshake=new CarLifeHandshake(Build.VERSION.SDK_INT,Build.VERSION.RELEASE,
+                CarLifeHandshake handshake=new CarLifeHandshake(Build.VERSION.SDK_INT,Build.VERSION.RELEASE,Build.BRAND,Build.MODEL,
                     packet->send(handle,usb,selected,packet),this::screenRequested);
                 // No authorized SDK or credential is provisioned in this build.
                 AuthorizationExchange authorization=new AuthorizationExchange(null,packet->send(handle,usb,selected,packet));
                 CarLifeReceiver receiver=new CarLifeReceiver((service,payload)->{
                     if(service==AuthorizationExchange.REQUEST||service==AuthorizationExchange.RESULT){
+                        if(handshake.stage()!=CarLifeHandshake.Stage.INFO_SENT){protocolRejected=true;auth="out-of-order authorization";throw new IOException("authorization before startup");}
                         try{authorization.accept(service,payload);}
                         finally{auth=authorization.state().name();}
                         if(authorization.state()==AuthorizationExchange.State.PROVIDER_UNAVAILABLE||authorization.state()==AuthorizationExchange.State.REJECTED){
@@ -126,8 +127,7 @@ final class AccessorySession {
                             bytes+=n;
                             try{receiver.feed(buf,n);}
                             catch(IOException e){protocolRejected=true;throw e;}
-                            finally{java.util.Arrays.fill(buf,0,n,(byte)0);}
-                            frames=receiver.frames();commands=receiver.commands();version=receiver.observedVersion();
+                            finally{java.util.Arrays.fill(buf,0,n,(byte)0);frames=receiver.frames();commands=receiver.commands();version=receiver.observedVersion();}
                             last=SystemClock.elapsedRealtime();
                         }
                     }
