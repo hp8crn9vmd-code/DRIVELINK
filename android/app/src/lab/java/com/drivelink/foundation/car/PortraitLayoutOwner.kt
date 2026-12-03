@@ -32,7 +32,9 @@ internal class PortraitLayoutOwner {
         revision=next.revision
         if(oem) return false
         // Copy mutable caller collection; a bad new observation replaces the old grant.
-        grant=next.copy(reserved=next.reserved.toList())
+        // Oversized evidence revokes the old grant without copying or iterating it.
+        grant=if(next.reserved.size>CarInterface.MAX_RESERVED_REGIONS) null
+            else next.copy(reserved=next.reserved.toList())
         invalidate()
         return true
     }
