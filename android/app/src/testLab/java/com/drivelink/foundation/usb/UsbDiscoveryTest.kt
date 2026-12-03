@@ -115,4 +115,24 @@ class UsbDiscoveryTest {
         assertEquals(DiscoveryResult.EMPTY,d.scan(6,emptyList()))
         assertEquals(UsbPhase.IDLE,d.snapshot.phase)
     }
+    @Test fun emptySnapshotsAdvanceSequenceAndRevokeOpenSelection() {
+        val lifecycle=UsbLifecycle()
+        val d=UsbDiscovery(lifecycle)
+        assertEquals(DiscoveryResult.SELECTED,d.scan(1,listOf(a)))
+        assertEquals(UsbResult.ACCEPTED,lifecycle.permission(1,true))
+        assertEquals(UsbResult.ACCEPTED,lifecycle.opened(1,true))
+        assertEquals(DiscoveryResult.EMPTY,d.scan(2,emptyList()))
+        assertEquals(UsbPhase.IDLE,d.snapshot.phase)
+        assertNull(d.selected)
+        for (seq in 3L..10002L)
+            assertEquals(DiscoveryResult.EMPTY,d.scan(seq,emptyList()))
+        assertEquals(1L,d.snapshot.generation)
+        assertEquals(DiscoveryResult.STALE,d.scan(10002,listOf(a)))
+        assertEquals(DiscoveryResult.SELECTED,d.scan(10003,listOf(a)))
+        assertEquals(2L,d.snapshot.generation)
+        assertEquals(DiscoveryResult.EXHAUSTED,d.scan(Long.MAX_VALUE,emptyList()))
+        assertNull(d.selected)
+        assertEquals(UsbPhase.IDLE,d.snapshot.phase)
+        assertEquals(DiscoveryResult.STALE,d.scan(Long.MAX_VALUE,listOf(a)))
+    }
 }

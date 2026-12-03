@@ -18,6 +18,12 @@ internal class UsbDiscovery(private val lifecycle: UsbLifecycle = UsbLifecycle()
             clear()
             return DiscoveryResult.EXHAUSTED
         }
+        // Empty snapshots still advance sequence and revoke the prior selection.
+        if (candidates.isEmpty()) {
+            lastSequence = sequence
+            clear()
+            return DiscoveryResult.EMPTY
+        }
         if (!validCandidates(candidates)) {
             lastSequence = sequence
             clear()
@@ -27,7 +33,6 @@ internal class UsbDiscovery(private val lifecycle: UsbLifecycle = UsbLifecycle()
         val candidate = candidates.singleOrNull()
         if (candidate != null && candidate == selected) return DiscoveryResult.DUPLICATE
         clear()
-        if (candidates.isEmpty()) return DiscoveryResult.EMPTY
         if (candidate == null) return DiscoveryResult.AMBIGUOUS
         if (candidate.mode != UsbMode.ACCESSORY) return DiscoveryResult.UNSUPPORTED
         if (snapshot.generation == Long.MAX_VALUE) return DiscoveryResult.EXHAUSTED
@@ -36,10 +41,9 @@ internal class UsbDiscovery(private val lifecycle: UsbLifecycle = UsbLifecycle()
         return DiscoveryResult.SELECTED
     }
 
-    // Empty/singleton snapshots need no duplicate-tracking collection.
+    // Singleton snapshots need no duplicate-tracking collection.
     private fun validCandidates(candidates: List<Candidate>): Boolean {
         return when (candidates.size) {
-            0 -> true
             1 -> candidates[0].token > 0
             in 2..64 -> {
                 val seen = HashSet<Long>()
