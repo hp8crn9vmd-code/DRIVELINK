@@ -109,6 +109,8 @@ internal class UsbController(capacity: Int = 65536, private val journal: Diagnos
         val g=snapshot.generation
         if (ticket.generation!=g || snapshot.phase!=UsbPhase.FAULT ||
             observed!=discovery.selected) return UsbResult.STALE
+        // Reject foreign/stale tickets before any state mutation, including denial.
+        if (!retry.isPending(ticket)) return UsbResult.UNAVAILABLE
         if (!consent || !grant) {
             retry.detach(g)
             return UsbResult.UNAVAILABLE

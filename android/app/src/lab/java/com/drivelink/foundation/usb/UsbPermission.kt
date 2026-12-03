@@ -36,8 +36,14 @@ internal class UsbPermission {
     }
     fun begin(g: Long,t: Long,now: Long,consent: Boolean,platformGranted: Boolean): PermissionDecision {
         if (!current(g,t)) return PermissionDecision(PermissionStatus.STALE)
+        // Current explicit consent loss is terminal even with a regressed clock.
+        if (!consent) {
+            time(now)
+            pending = null
+            blocked = true
+            return PermissionDecision(PermissionStatus.BLOCKED)
+        }
         if (!time(now)) return PermissionDecision(PermissionStatus.INVALID)
-        if (!consent) { pending = null; blocked = true; return PermissionDecision(PermissionStatus.BLOCKED) }
         if (blocked) return PermissionDecision(PermissionStatus.BLOCKED)
         pending?.let {
             if (now >= it.expires) { pending = null; blocked = true; return PermissionDecision(PermissionStatus.EXPIRED) }
@@ -51,8 +57,16 @@ internal class UsbPermission {
         return PermissionDecision(PermissionStatus.REQUEST,ticket)
     }
     fun complete(ticket: PermissionTicket,now: Long,consent: Boolean,platformGranted: Boolean): PermissionStatus {
-        if (ticket != pending || !current(ticket.generation,ticket.token)) return PermissionStatus.STALE
-        if (!time(now)) return PermissionStatus.INVALID
+        // Require the exact pending ticket from this owner, not equal fields.
+        if (ticket !== pending || !current(ticket.generation,ticket.token)) return PermissionStatus.STALE
+        if (!time(now)) {
+            if (!consent || !platformGranted) {
+                pending = null
+                blocked = true
+                return PermissionStatus.DENIED
+            }
+            return PermissionStatus.INVALID
+        }
         pending = null
         if (now >= ticket.expires) { blocked = true; return PermissionStatus.EXPIRED }
         if (!consent || !platformGranted) { blocked = true; return PermissionStatus.DENIED }

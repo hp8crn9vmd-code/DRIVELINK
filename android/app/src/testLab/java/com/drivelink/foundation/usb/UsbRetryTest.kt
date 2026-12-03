@@ -84,4 +84,21 @@ class UsbRetryTest {
         repeat(10000) { assertNull(r.fault(4,now,RetryCause.TRANSPORT)) }
         assertEquals(1750L,now)
     }
+    @Test fun foreignAndCopiedTicketsCannotConsumeOrAlterCurrentTicket() {
+        val old=UsbRetry()
+        assertTrue(old.attach(1,0))
+        val foreign=old.fault(1,0,RetryCause.TIMEOUT)!!
+        old.detach(1)
+        val current=UsbRetry()
+        assertTrue(current.attach(1,0))
+        val ticket=current.fault(1,0,RetryCause.TIMEOUT)!!
+        assertEquals(foreign,ticket)
+        assertNotSame(foreign,ticket)
+        assertFalse(current.isPending(foreign))
+        assertNull(current.consume(foreign,99999))
+        assertNull(current.consume(ticket.copy(),250))
+        assertTrue(current.isPending(ticket))
+        assertEquals(2L,current.consume(ticket,250))
+        assertFalse(current.isPending(ticket))
+    }
 }

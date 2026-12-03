@@ -94,4 +94,35 @@ class UsbPermissionTest {
         assertFalse(p.authorityLost(1,7))
         assertTrue(p.mayOpen(2,8,true,true))
     }
+    @Test fun identicalFieldsFromAnotherOwnerOrCopyDoNotCompleteOrAdvanceClock() {
+        val old=engine()
+        val oldTicket=old.begin(1,7,0,true,false).ticket!!
+        old.detach(1)
+        val current=engine()
+        val ticket=current.begin(1,7,0,true,false).ticket!!
+        assertEquals(oldTicket,ticket)
+        assertNotSame(oldTicket,ticket)
+        assertEquals(PermissionStatus.STALE,current.complete(oldTicket,99999,false,false))
+        assertEquals(PermissionStatus.STALE,current.complete(ticket.copy(),1,true,true))
+        assertFalse(current.mayOpen(1,7,true,true))
+        assertSame(ticket,current.begin(1,7,1,true,false).ticket)
+        assertEquals(PermissionStatus.GRANTED,current.complete(ticket,2,true,true))
+    }
+    @Test fun regressedClockCannotPreserveCurrentConsentLoss() {
+        val p=engine()
+        val ticket=p.begin(1,7,10,true,false).ticket!!
+        assertEquals(PermissionStatus.BLOCKED,p.begin(1,7,9,false,false).status)
+        assertEquals(PermissionStatus.STALE,p.complete(ticket,11,true,true))
+        assertFalse(p.mayOpen(1,7,true,true))
+        assertEquals(PermissionStatus.BLOCKED,p.begin(1,7,11,true,true).status)
+    }
+    @Test fun currentDenialWithRegressedClockRetiresPendingRequest() {
+        for ((consent,grant) in listOf(false to true,true to false,false to false)) {
+            val p=engine()
+            val ticket=p.begin(1,7,10,true,false).ticket!!
+            assertEquals(PermissionStatus.DENIED,p.complete(ticket,9,consent,grant))
+            assertFalse(p.mayOpen(1,7,true,true))
+            assertEquals(PermissionStatus.STALE,p.complete(ticket,11,true,true))
+        }
+    }
 }
