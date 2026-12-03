@@ -147,7 +147,7 @@
 "19.02","اختبار أجهزة Android متنوعة","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","https://github.com/hp8crn9vmd-code/DRIVELINK/pull/167","VERIFIED_LAB_FIXTURE_ONLY","NOT_APPROVED"
 "19.03","اختبار دقات وأبعاد شاشات متعددة","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","https://github.com/hp8crn9vmd-code/DRIVELINK/pull/168","VERIFIED_LAB_FIXTURE_ONLY","NOT_APPROVED"
 "19.04","اختبار الشاشات غير المعروفة","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","https://github.com/hp8crn9vmd-code/DRIVELINK/pull/169","VERIFIED_LAB_FIXTURE_ONLY","NOT_APPROVED"
-"19.05","اختبار أخطاء USB والبروتوكول","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","","RECOVERED_NOT_STARTED","NOT_APPROVED"
+"19.05","اختبار أخطاء USB والبروتوكول","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","https://github.com/hp8crn9vmd-code/DRIVELINK/pull/170","VERIFIED_LAB_FIXTURE_ONLY","NOT_APPROVED"
 "19.06","اختبار الضغط والتشغيل المستمر","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","","RECOVERED_NOT_STARTED","NOT_APPROVED"
 "19.07","مقارنة الأداء بالمستودعات الأصلية","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","","RECOVERED_NOT_STARTED","NOT_APPROVED"
 "19.08","إصلاح الأخطاء وإعادة الاختبارات الشاملة","RECOVERED_EXCERPT","docs/plan/RECOVERY_SOURCES.md","","RECOVERED_NOT_STARTED","NOT_APPROVED"
