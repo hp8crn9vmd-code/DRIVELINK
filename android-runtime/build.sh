@@ -19,7 +19,7 @@ java -cp "$work/tests" com.drivelink.runtime.SessionNegotiationTest
 javac --release 8 -encoding UTF-8 -cp "$jarfile" -d "$work/classes" $(find src -name '*.java' -print)
 jar cf "$work/classes.jar" -C "$work/classes" .
 "$tools/d8" --lib "$jarfile" --min-api 29 --output "$work/dex" "$work/classes.jar"
-"$tools/aapt2" link -I "$jarfile" --manifest AndroidManifest.xml --version-code 9 --version-name 0.9.0 -o "$work/raw.apk"
+"$tools/aapt2" link -I "$jarfile" --manifest AndroidManifest.xml --version-code 10 --version-name 0.10.0 -o "$work/raw.apk"
 (cd "$work/dex"; zip -q "$work/raw.apk" classes*.dex)
 "$tools/zipalign" -f 4 "$work/raw.apk" "$work/aligned.apk"
 # Ephemeral test-only key, never distributed or committed.

@@ -98,7 +98,7 @@ public final class MainActivity extends Activity {
         scroll.addView(body);
         text(body,"DRIVELINK",30,ACCENT,true);
         text(body,"Connect. Adapt. Resume.",16,MUTED,false);
-        text(body,s("Runtime development • 0.9.0","نسخة تطوير تشغيلية • 0.9.0"),14,MUTED,false);
+        text(body,s("LAB • 0.10.0","نسخة مختبرية • 0.10.0"),14,MUTED,false);
         LinearLayout connection=panel(body);
         text(connection,s("USB connection","اتصال USB"),20,TEXT,true);
         status=text(connection,s("Disconnected","غير متصل"),19,ACCENT,true);
@@ -153,7 +153,7 @@ public final class MainActivity extends Activity {
         videoMode.setAdapter(adapter);videoMode.setSelection(settings.manual());video.addView(videoMode);
         videoMode.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> p){}public void onItemSelected(android.widget.AdapterView<?> p,View v,int pos,long id){settings.manual(pos);}});
         videoButton=new Button(this);videoButton.setAllCaps(false);videoButton.setMinHeight(dp(48));
-        videoButton.setText(s("Encode local DRIVELINK interface","ترميز واجهة DRIVELINK محلياً"));
+        videoButton.setText(s("Encode and decode local DRIVELINK interface","ترميز وفك ترميز واجهة DRIVELINK محلياً"));
         video.addView(videoButton);
         videoResult=text(video,s("Requested: selected mode • Applied/Measured: unknown","المطلوب: الوضع المحدد • المطبق والمقاس: غير معروف"),15,TEXT,false);
         videoButton.setOnClickListener(v->runVideo());
@@ -202,6 +202,7 @@ public final class MainActivity extends Activity {
                 result=s("Requested: ","المطلوب: ")+r.w+" × "+r.h+" @ "+r.fps
                     +"\n"+s("Applied locally: ","المطبق محلياً: ")+r.codec+" / "+r.bitrate+" bit/s"
                     +"\n"+s("Measured output: ","المخرجات المقاسة: ")+r.frames+" frames / "+r.bytes+" bytes / "+r.ms+" ms"
+                    +"\n"+s("Decoded locally: ","فك الترميز محلياً: ")+r.decoded+" frames / "+r.decodeMs+" ms / "+r.decoder
                     +"\n"+s("Car projection: not authorized","عرض السيارة: غير مصرح به");
             }catch(Exception e){result=s("Local encoding failed or cancelled: ","فشل الترميز المحلي أو ألغي: ")+e.getClass().getSimpleName();}
             finally{VIDEO_BUSY.set(false);}
