@@ -190,3 +190,55 @@ class AutoConfigurationIntegrationTests(unittest.TestCase):
         self.assertIs(y.state,ValidationState.LAB_VALIDATED)
         self.assertEqual(y.proposed_plan,x.proposed_plan)
         self.assert_offline(y)
+
+    def test_rotation_uses_explicit_density_scope_and_source_logical_dimensions(self):
+        source=Resolution(1280,720)
+        viewport=Resolution(720,1280)
+        requests,kw=fixture(source)
+        kw.update(rotation=90,
+                  viewports=(ViewportReport(1,"fixture",viewport),),
+                  density_policy=DensityPolicy(240,800,400),
+                  density_reports=(DensityReport(1,"fixture",source,viewport,(160,240),90),))
+        for rotation in (90,270):
+            with self.subTest(rotation=rotation):
+                report=replace(kw["density_reports"][0],rotation=rotation)
+                x=run(requests,dict(kw,rotation=rotation,density_reports=(report,)))
+                self.assertIs(x.state,ValidationState.NEEDS_TRIAL)
+                self.assertEqual(x.proposed_plan.rotation,rotation)
+                self.assertEqual(x.proposed_plan.dpi,240)
+                self.assertEqual(x.upstream.rates.display.preferred_dpi,240)
+                self.assertEqual((x.upstream.rates.display.fit.width,
+                                  x.upstream.rates.display.fit.height),(720,1280))
+                stale=replace(report,rotation=0)
+                y=run(requests,dict(kw,rotation=rotation,density_reports=(stale,)))
+                self.assertIsNone(y.proposed_plan)
+                self.assert_offline(x)
+                self.assert_offline(y)
+
+    def test_rotation_change_never_inherits_trial_pass(self):
+        source=Resolution(1280,720)
+        viewport=Resolution(720,1280)
+        requests,kw=fixture(source)
+        report=DensityReport(1,"fixture",source,viewport,(160,240),90)
+        kw.update(rotation=90,viewports=(ViewportReport(1,"fixture",viewport),),
+                  density_reports=(report,))
+        plan=run(requests,kw).proposed_plan
+        self.assertIsNotNone(plan)
+        kw["trials"]=(trial(plan,TrialOutcome.PASS),)
+        self.assertIs(run(requests,kw).state,ValidationState.LAB_VALIDATED)
+        changed=dict(kw,rotation=270,density_reports=(replace(report,rotation=270),))
+        x=run(requests,changed)
+        self.assertIs(x.state,ValidationState.NEEDS_TRIAL)
+        self.assertEqual(x.proposed_plan,replace(plan,rotation=270))
+        self.assert_offline(x)
+
+    def test_rotated_geometry_conflicting_densities_fail_closed(self):
+        source=Resolution(1280,720)
+        viewport=Resolution(720,1280)
+        requests,kw=fixture(source)
+        report=DensityReport(1,"fixture",source,viewport,(160,240),90)
+        kw.update(rotation=90,viewports=(ViewportReport(1,"fixture",viewport),),
+                  density_reports=(report,replace(report,supported_dpi=(160,))))
+        x=run(requests,kw)
+        self.assertIsNone(x.proposed_plan)
+        self.assert_offline(x)
