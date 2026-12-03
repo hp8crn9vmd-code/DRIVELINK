@@ -58,7 +58,9 @@ jobs:
           grep -qi 'dependency verification failed' "$RUNNER_TEMP/strict-negative.log"
           cp "$RUNNER_TEMP/verification-original.xml" "$metadata"
           git diff --exit-code -- "$metadata"
+      - run: python3 -W error -m unittest discover -s android -p 'test_apk_entry_inventory.py' -v
       - run: python3 -W error android/verify_variants.py
+      - run: python3 -W error android/apk_entry_inventory.py
       - run: |
           set -euo pipefail
           for f in lab road; do
@@ -72,6 +74,7 @@ jobs:
           path: |
             android/app/build/test-results/**/*.xml
             android/app/build/reports/apk-security/*.txt
+            android/app/build/reports/apk-security/*-entry-inventory.json
             android/app/build/outputs/mapping/roadDebug/mapping.txt
             ${{ runner.temp }}/strict-negative.log
             ${{ runner.temp }}/cache-negative.log

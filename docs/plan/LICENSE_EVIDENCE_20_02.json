@@ -68,5 +68,58 @@
   "reference_import_approvals": 0,
   "product_license": "undecided",
   "release_approved": false,
-  "scope": "Historical resolved graph and license declarations; not current APK composition or redistribution clearance"
+  "scope": "Historical resolved graph and license declarations; not current APK composition or redistribution clearance",
+  "current_verified_snapshot": {
+    "head": "05aa456144e51440960203705c9f1fb554b72b79",
+    "archive_checks": [
+      {
+        "id": 15714830352,
+        "sha256": "53f415c0e31af873a377e98de43a4077e08a8190f05f5d301089dd85d0809ef3",
+        "files": 36
+      },
+      {
+        "id": 15714215625,
+        "sha256": "011ea429944f368be26a5e6eff62962c04d53ebfdcf044a30422139ed9d576db",
+        "files": 4
+      },
+      {
+        "id": 15713102610,
+        "sha256": "09bd81dd272426ff9b8e3cdc3c6eb375fcc6c309966ec5d325669b72f7ac5954",
+        "files": 1
+      }
+    ],
+    "all_sha256_matched": true,
+    "all_zip_crc_passed": true,
+    "baseline_artifacts": 542,
+    "pinned_components": 310,
+    "root_plugin_components": 111,
+    "resolved_components": 4,
+    "advisory_status": "NO_MATCHES_REPORTED",
+    "queried_at_utc": "2026-12-03T11:35:34.414441+00:00",
+    "runtime_candidates": [
+      "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+      "org.jetbrains:annotations:13.0"
+    ],
+    "test_only": [
+      "junit:junit:4.13.2",
+      "org.hamcrest:hamcrest-core:1.3"
+    ],
+    "license_evidence_exceptions": [
+      {
+        "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+        "current": "NO_PINNED_POM",
+        "historical": "Apache-2.0 declaration; not current pinned POM evidence"
+      },
+      {
+        "coordinate": "org.hamcrest:hamcrest-core:1.3",
+        "current": "NOT_DECLARED_OR_INHERITED",
+        "historical": "New BSD declaration and JAR license hash; obligations remain open"
+      }
+    ],
+    "apk_binaries_retained": false,
+    "manifest_reports_reviewed": 2,
+    "lab_tests": 223,
+    "road_tests": 8,
+    "release_approved": false
+  }
 }
