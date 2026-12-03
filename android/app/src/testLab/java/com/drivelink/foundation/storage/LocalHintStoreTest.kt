@@ -270,4 +270,34 @@ class LocalHintStoreTest {
         assertNull(f.disk.bytes)
         assertNull(store.consume())
     }
+    @Test fun replacementAndForeignRecordTokensCannotConsumeOrClearCurrentRecord() {
+        val f=Fixture()
+        val first=f.store.save(HintApp.PHONE)
+        val current=f.store.save(HintApp.MAPS)
+        val bytes=f.disk.bytes!!.copyOf()
+        for (token in listOf(first,HintRecordToken())) {
+            assertNull(f.store.consumeOwned(token))
+            assertFalse(f.store.clearOwned(token))
+            assertArrayEquals(bytes,f.disk.bytes)
+        }
+        assertFalse(f.store.clearOwned(null))
+        assertArrayEquals(bytes,f.disk.bytes)
+        assertEquals(HintApp.MAPS,f.store.consumeOwned(current)!!.app)
+        assertNull(f.disk.bytes)
+        assertNull(f.store.consumeOwned(current))
+        assertTrue(f.store.clearOwned(current))
+    }
+
+    @Test fun ownedCleanupRetriesDeletionFailureWithoutReturningHint() {
+        val f=Fixture()
+        val token=f.store.save(HintApp.ASSISTANT)
+        f.disk.deleteFails=true
+        rejects { f.store.consumeOwned(token) }
+        assertTrue(f.store.cleanupPending())
+        f.disk.deleteFails=false
+        assertNull(f.store.consumeOwned(token))
+        assertTrue(f.store.clearOwned(null))
+        assertFalse(f.store.cleanupPending())
+        assertNull(f.disk.bytes)
+    }
 }
