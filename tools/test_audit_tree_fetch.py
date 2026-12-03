@@ -37,6 +37,7 @@ class SharedTreeFetchTests(unittest.TestCase):
         for entries in ([valid, valid], [dict(valid, path="../outside")],
                         [dict(valid, path="/absolute")], [dict(valid, path="a//b")],
                         [dict(valid, sha="bad")], [dict(valid, mode="160000")],
+                        [dict(valid, mode="unknown", type=None)],
                         [None]):
             with self.subTest(entries=entries), patch.dict("os.environ", {"DRIVELINK_JOB_TREE_CACHE":""}), patch(
                     "audit_tree_fetch.urlopen", return_value=io.BytesIO(json.dumps(dict(self.tree, tree=entries)).encode())):

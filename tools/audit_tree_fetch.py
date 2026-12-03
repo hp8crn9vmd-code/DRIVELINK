@@ -35,7 +35,7 @@ def _validate(tree):
         path, mode, kind, sha = (row.get(k) for k in ("path", "mode", "type", "sha"))
         if (not isinstance(path, str) or any(p in ("", ".", "..") for p in path.split("/"))
                 or "\0" in path or path in seen
-                or not isinstance(mode, str) or MODE_TYPES.get(mode) != kind
+                or not isinstance(mode, str) or mode not in MODE_TYPES or MODE_TYPES[mode] != kind
                 or not isinstance(sha, str) or not SHA.fullmatch(sha)):
             raise ValueError("Invalid or duplicate tree entry")
         seen.add(path)
