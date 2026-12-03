@@ -100,16 +100,17 @@ class DynamicBitrateRoute(ResourceMonitoringRoute):
             current = window.attempt.plan
             def advice(state, proposed=None, reasons=()):
                 return BitrateAdvice(state,current,proposed,reasons)
+            allowed_before = self.coordinator.allowed(ticket)
             resource = self.finish_resource_window(pending[4], ticket, requests,
                 now_ms, stream, telemetry=telemetry, **evidence)
             if resource is not None and not resource.media_ready:
                 return advice(Advice.BLOCKED)
             if resource is None:
-                # A rejected supplemental sample can coexist with accepted
-                # core pressure that retired the current media ticket.
-                # Missing observations must not hide that safety decision.
-                return advice(Advice.UNKNOWN if self.coordinator.allowed(ticket)
-                              else Advice.BLOCKED)
+                # Classify a safety retirement during this evaluation, not
+                # an already-invalid ticket (e.g. prior OEM interruption).
+                # The host owner serializes these operations.
+                retired_here = allowed_before and not self.coordinator.allowed(ticket)
+                return advice(Advice.BLOCKED if retired_here else Advice.UNKNOWN)
             fps = self.sample_rate_window(ticket, requests, now_ms, stream, **evidence)
             transfer = self.finish_transfer_window(pending[2], ticket, requests,
                 now_ms, stream, samples=samples, **evidence)

@@ -177,3 +177,33 @@ class DynamicBitrateTests(unittest.TestCase):
         self.assertIsNone(result.proposed)
         self.assertTrue(self.route.coordinator.allowed(self.ticket))
         self.assertIsNone(self.route._optimization)
+
+    def test_preexisting_oem_revocation_not_reclassified_as_resource_block(self):
+        w=self.ready()
+        c=self.route.coordinator
+        self.assertTrue(self.route.receive_overlay(OverlayEvent(1,"menu",1,OverlayAction.OPEN),1010))
+        self.assertFalse(c.allowed(self.ticket))
+        epoch=c.epoch
+        blockers=set(c.blockers)
+        result=self.finish(w,telemetry=(self.extra(stream="other"),),
+                           resource_samples=(self.core(thermal_status=3),))
+        if result is not None:
+            self.assertIs(result.state,Advice.UNKNOWN)
+            self.assertIsNone(result.proposed)
+            self.assertFalse(result.optimization_authorized)
+        self.assertFalse(c.allowed(self.ticket))
+        self.assertEqual(c.epoch,epoch)
+        self.assertEqual(c.blockers,blockers)
+        self.assertIsNone(self.route._optimization)
+
+    def test_already_revoked_ticket_does_not_emit_new_block(self):
+        w=self.ready()
+        c=self.route.coordinator
+        self.assertTrue(c.fault(1,1010))
+        epoch=c.epoch
+        result=self.finish(w)
+        if result is not None:
+            self.assertIs(result.state,Advice.UNKNOWN)
+            self.assertIsNone(result.proposed)
+        self.assertFalse(c.allowed(self.ticket))
+        self.assertEqual(c.epoch,epoch)
