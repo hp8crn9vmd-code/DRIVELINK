@@ -35,7 +35,7 @@ public final class MainActivity extends Activity {
     private UsbAccessory selected;
     private PendingIntent pending;
     private String token;
-    private AccessorySession session;
+    private AccessorySession session,lastSession;
     private TextView status,detail,metrics;
     private Button connect;
     private boolean ar;
@@ -75,7 +75,7 @@ public final class MainActivity extends Activity {
         scroll.addView(body);
         text(body,"DRIVELINK",30,ACCENT,true);
         text(body,"Connect. Adapt. Resume.",16,MUTED,false);
-        text(body,s("Runtime development • 0.1.0","نسخة تطوير تشغيلية • 0.1.0"),14,MUTED,false);
+        text(body,s("Runtime development • 0.2.0","نسخة تطوير تشغيلية • 0.2.0"),14,MUTED,false);
         LinearLayout connection=panel(body);
         text(connection,s("USB connection","اتصال USB"),20,TEXT,true);
         status=text(connection,s("Disconnected","غير متصل"),19,ACCENT,true);
@@ -86,7 +86,7 @@ public final class MainActivity extends Activity {
         connect.setOnClickListener(v->{
             armed=!armed;
             if(!armed){cancelPermission();stopSession();}
-            else {attempts=0;asked=false;retryAt=0;}
+            else {attempts=0;asked=false;retryAt=0;lastSession=null;}
             refresh();
         });
         LinearLayout features=panel(body);
@@ -96,8 +96,8 @@ public final class MainActivity extends Activity {
         }
         LinearLayout safety=panel(body);
         text(safety,s("Test scope","نطاق الاختبار"),18,ACCENT,true);
-        text(safety,s("Stationary testing only. USB and incoming protocol observations are real. Screen projection, touch, audio, negotiation and app routing are not implemented. No data is sent to the car.",
-            "للاختبار والسيارة متوقفة فقط. اتصال USB وقراءة بيانات البروتوكول حقيقيان. بث الشاشة واللمس والصوت والتفاوض وتشغيل التطبيقات على السيارة غير منفذة بعد. لا تُرسل بيانات إلى السيارة."),15,TEXT,false);
+        text(safety,s("Stationary testing only. Sends only conditional version response and minimal Android OS/SDK information. No authentication, projection, touch, audio or app routing yet.",
+            "للاختبار والسيارة متوقفة فقط. يرسل رد الإصدار المشروط ومعلومات Android الأساسية فقط. المصادقة والعرض واللمس والصوت وتشغيل التطبيقات على السيارة غير مكتملة."),15,TEXT,false);
         setContentView(scroll);
         IntentFilter filter=new IntentFilter(permissionAction);
         if(Build.VERSION.SDK_INT>=33)registerReceiver(permissionReceiver,filter,Context.RECEIVER_NOT_EXPORTED);
@@ -124,15 +124,15 @@ public final class MainActivity extends Activity {
     private void refresh(){
         if(!active)return;
         long now=SystemClock.elapsedRealtime();
-        connect.setText(armed?s("Stop / disconnect","إيقاف الاتصال"):s("Connect via USB","اتصال عبر USB"));
+        connect.setText(armed?s("Stop / disconnect","إيقاف الاتصال"):s("Connect — vehicle parked","اتصال والسيارة متوقفة"));
         try{
             UsbAccessory a=matching();
             if(!java.util.Objects.equals(a,selected)){
-                cancelPermission();stopSession();selected=a;asked=false;attempts=0;retryAt=0;
+                cancelPermission();stopSession();selected=a;asked=false;attempts=0;retryAt=0;lastSession=null;
             }
             if(pending!=null&&now>=permissionUntil)cancelPermission();
             if(session!=null&&session.finished){
-                retryAt=now+2000;session=null;
+                retryAt=now+2000;lastSession=session;if(session.protocolRejected)attempts=3;session=null;
             }
             if(a==null){
                 status.setText(s("Waiting for Baidu CarLife","بانتظار Baidu CarLife"));
@@ -151,12 +151,17 @@ public final class MainActivity extends Activity {
                 session=AccessorySession.start(usb,a);
                 if(session!=null)attempts++;
             }
-            if(session!=null){
-                status.setText(session.state);
-                metrics.setText(s("Received bytes: ","البايتات المستلمة: ")+session.bytes
-                    +"\n"+s("Frames: ","الإطارات: ")+session.frames
-                    +"\n"+s("Command frames: ","إطارات الأوامر: ")+session.commands
-                    +"\n"+s("Peer protocol version: ","إصدار بروتوكول الطرف الآخر: ")+session.version
+            AccessorySession shown=session!=null?session:lastSession;
+            if(shown!=null){
+                status.setText(shown.state);
+                metrics.setText(s("Received bytes: ","البايتات المستلمة: ")+shown.bytes
+                    +"\n"+s("Frames: ","الإطارات: ")+shown.frames
+                    +"\n"+s("Command frames: ","إطارات الأوامر: ")+shown.commands
+                    +"\n"+s("Peer protocol version: ","إصدار بروتوكول الطرف الآخر: ")+shown.version
+                    +"\n"+s("Sent bytes: ","البايتات المرسلة: ")+shown.sentBytes
+                    +"\n"+s("Negotiation: ","التفاوض: ")+shown.negotiation
+                    +"\n"+s("Video request: ","طلب الفيديو: ")+shown.videoRequest
+                    +"\n"+s("H.264: ","ترميز H.264: ")+shown.encoderSupport
                     +"\n"+s("Projection: not ready","عرض السيارة: غير جاهز"));
             }else{
                 status.setText(attempts>=3?s("Retry limit reached — stop and reconnect","انتهت المحاولات — أوقف الاتصال وأعده"):s("Preparing USB","تهيئة USB"));
