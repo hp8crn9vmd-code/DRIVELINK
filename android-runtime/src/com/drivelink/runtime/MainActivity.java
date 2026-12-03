@@ -39,6 +39,11 @@ public final class MainActivity extends Activity {
     private TextView status,detail,metrics;
     private Button connect;
     private boolean ar;
+    private final java.util.concurrent.atomic.AtomicBoolean videoCancel=new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final java.util.concurrent.atomic.AtomicBoolean VIDEO_BUSY=new java.util.concurrent.atomic.AtomicBoolean(false);
+    private TextView videoResult;
+    private Button videoButton;
+    private android.widget.Spinner videoMode;
     private final Runnable tick=new Runnable(){public void run(){if(active){refresh();main.postDelayed(this,1000);}}};
     private final BroadcastReceiver permissionReceiver=new BroadcastReceiver(){
         @Override public void onReceive(Context c,Intent i){
@@ -75,7 +80,7 @@ public final class MainActivity extends Activity {
         scroll.addView(body);
         text(body,"DRIVELINK",30,ACCENT,true);
         text(body,"Connect. Adapt. Resume.",16,MUTED,false);
-        text(body,s("Runtime development • 0.2.0","نسخة تطوير تشغيلية • 0.2.0"),14,MUTED,false);
+        text(body,s("Runtime development • 0.3.0","نسخة تطوير تشغيلية • 0.3.0"),14,MUTED,false);
         LinearLayout connection=panel(body);
         text(connection,s("USB connection","اتصال USB"),20,TEXT,true);
         status=text(connection,s("Disconnected","غير متصل"),19,ACCENT,true);
@@ -94,6 +99,17 @@ public final class MainActivity extends Activity {
         for(String label:new String[]{"Phone / الهاتف","WhatsApp / واتساب","YouTube / يوتيوب","Google Maps / الخرائط","Google Assistant / المساعد"}){
             text(features,label+"  •  "+s("Not connected","غير متاح على السيارة"),15,MUTED,false);
         }
+        LinearLayout video=panel(body);
+        text(video,s("Video engine — verified settings","محرك الفيديو — الإعدادات الحقيقية"),20,TEXT,true);
+        videoMode=new android.widget.Spinner(this);
+        String[] modes={"640 × 360 @ 15 fps","360 × 640 @ 15 fps","1280 × 720 @ 30 fps","720 × 1280 @ 30 fps"};
+        android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,modes);
+        videoMode.setAdapter(adapter);video.addView(videoMode);
+        videoButton=new Button(this);videoButton.setAllCaps(false);videoButton.setMinHeight(dp(48));
+        videoButton.setText(s("Encode local DRIVELINK interface","ترميز واجهة DRIVELINK محلياً"));
+        video.addView(videoButton);
+        videoResult=text(video,s("Requested: selected mode • Applied/Measured: unknown","المطلوب: الوضع المحدد • المطبق والمقاس: غير معروف"),15,TEXT,false);
+        videoButton.setOnClickListener(v->runVideo());
         LinearLayout safety=panel(body);
         text(safety,s("Test scope","نطاق الاختبار"),18,ACCENT,true);
         text(safety,s("Stationary testing only. Sends only conditional version response and minimal Android OS/SDK information. No authentication, projection, touch, audio or app routing yet.",
@@ -103,6 +119,30 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=33)registerReceiver(permissionReceiver,filter,Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(permissionReceiver,filter);
         registered=true;
+    }
+    private void runVideo(){
+        if(armed||AccessorySession.isBusy()){
+            videoResult.setText(s("Disconnect USB before local encoding","أوقف اتصال USB قبل الترميز المحلي"));return;
+        }
+        if(!VIDEO_BUSY.compareAndSet(false,true))return;
+        videoCancel.set(false);videoButton.setEnabled(false);videoMode.setEnabled(false);connect.setEnabled(false);
+        int mode=videoMode.getSelectedItemPosition();
+        int[][] modes={{640,360,15},{360,640,15},{1280,720,30},{720,1280,30}};
+        int[] m=modes[Math.max(0,Math.min(3,mode))];
+        videoResult.setText(s("Encoding actual app-owned pixels…","يجري ترميز إطارات التطبيق الفعلية…"));
+        new Thread(()->{
+            String result;
+            try{
+                NativeVideoEngine.Result r=NativeVideoEngine.run(m[0],m[1],m[2],ar,videoCancel);
+                result=s("Requested: ","المطلوب: ")+r.w+" × "+r.h+" @ "+r.fps
+                    +"\n"+s("Applied locally: ","المطبق محلياً: ")+r.codec+" / "+r.bitrate+" bit/s"
+                    +"\n"+s("Measured output: ","المخرجات المقاسة: ")+r.frames+" frames / "+r.bytes+" bytes / "+r.ms+" ms"
+                    +"\n"+s("Car projection: not authorized","عرض السيارة: غير مصرح به");
+            }catch(Exception e){result=s("Local encoding failed or cancelled: ","فشل الترميز المحلي أو ألغي: ")+e.getClass().getSimpleName();}
+            finally{VIDEO_BUSY.set(false);}
+            final String report=result;
+            main.post(()->{if(!isDestroyed()){videoResult.setText(report);videoButton.setEnabled(true);videoMode.setEnabled(true);connect.setEnabled(true);}});
+        },"DRIVELINK-local-encoder").start();
     }
     private void cancelPermission(){if(pending!=null)pending.cancel();pending=null;token=null;permissionUntil=0;}
     private void stopSession(){if(session!=null)session.stop();}
@@ -147,7 +187,7 @@ public final class MainActivity extends Activity {
                 if(!asked&&pending==null&&!AccessorySession.isBusy())ask(a);
                 return;
             }
-            if(session==null&&!AccessorySession.isBusy()&&now>=retryAt&&attempts<3){
+            if(session==null&&!AccessorySession.isBusy()&&!VIDEO_BUSY.get()&&now>=retryAt&&attempts<3){
                 session=AccessorySession.start(usb,a);
                 if(session!=null)attempts++;
             }
@@ -174,7 +214,7 @@ public final class MainActivity extends Activity {
         }
     }
     @Override protected void onStart(){super.onStart();active=true;main.removeCallbacks(tick);tick.run();}
-    @Override protected void onStop(){active=false;main.removeCallbacks(tick);stopSession();super.onStop();}
-    @Override protected void onDestroy(){active=false;main.removeCallbacksAndMessages(null);cancelPermission();stopSession();
+    @Override protected void onStop(){active=false;videoCancel.set(true);main.removeCallbacks(tick);stopSession();super.onStop();}
+    @Override protected void onDestroy(){active=false;videoCancel.set(true);main.removeCallbacksAndMessages(null);cancelPermission();stopSession();
         if(registered)unregisterReceiver(permissionReceiver);super.onDestroy();}
 }

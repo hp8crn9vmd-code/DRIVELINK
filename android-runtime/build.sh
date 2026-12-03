@@ -7,13 +7,14 @@ tools="$sdk/build-tools/36.0.0"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/classes" "$work/tests" "$work/dex" out
-javac --release 8 -d "$work/tests" src/com/drivelink/runtime/CarLifeReceiver.java src/com/drivelink/runtime/CarLifeHandshake.java test/com/drivelink/runtime/ReceiverTest.java test/com/drivelink/runtime/HandshakeTest.java
+javac --release 8 -d "$work/tests" src/com/drivelink/runtime/CarLifeReceiver.java src/com/drivelink/runtime/CarLifeHandshake.java src/com/drivelink/runtime/AdaptiveGeometry.java src/com/drivelink/runtime/Yuv420.java test/com/drivelink/runtime/ReceiverTest.java test/com/drivelink/runtime/HandshakeTest.java test/com/drivelink/runtime/VideoContractTest.java
 java -cp "$work/tests" com.drivelink.runtime.ReceiverTest
 java -cp "$work/tests" com.drivelink.runtime.HandshakeTest
+java -cp "$work/tests" com.drivelink.runtime.VideoContractTest
 javac --release 8 -encoding UTF-8 -cp "$jarfile" -d "$work/classes" $(find src -name '*.java' -print)
 jar cf "$work/classes.jar" -C "$work/classes" .
 "$tools/d8" --lib "$jarfile" --min-api 29 --output "$work/dex" "$work/classes.jar"
-"$tools/aapt2" link -I "$jarfile" --manifest AndroidManifest.xml --version-code 2 --version-name 0.2.0 -o "$work/raw.apk"
+"$tools/aapt2" link -I "$jarfile" --manifest AndroidManifest.xml --version-code 3 --version-name 0.3.0 -o "$work/raw.apk"
 (cd "$work/dex"; zip -q "$work/raw.apk" classes*.dex)
 "$tools/zipalign" -f 4 "$work/raw.apk" "$work/aligned.apk"
 # Ephemeral test-only key, never distributed or committed.
