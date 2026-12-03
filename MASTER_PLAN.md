@@ -381,7 +381,7 @@ D02-01 اكتشاف USB والإذن وفتح/إغلاق descriptor؛ D02-02 ا�
 | 19.05 | اختبار أخطاء USB والبروتوكول | fault injection للتجزئة والقطع والإذن وtimeouts | لا crash/leak/unsafe retry؛ إعادة تحقق حقيقية | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY؛ [PR #170](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/170) |
 | 19.06 | اختبار الضغط والتشغيل المستمر | اختبار sustained load وحرارة وذاكرة وطاقة وlatency | مدة وحمل وشروط موثقة؛ إيقاف عند حرارة أو خلل | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY؛ [PR #171](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/171) |
 | 19.07 | مقارنة الأداء بالمستودعات الأصلية | مقارنة مرجع مرخص على نفس العتاد ونفس الحمل | نتائج قابلة لإعادة القياس، لا نسب 100x افتراضية | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY؛ [PR #172](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/172) |
-| 19.08 | إصلاح الأخطاء وإعادة الاختبارات الشاملة | triage وإصلاح وإعادة تشغيل مصفوفة الانحدار | ربط bug بالاختبار والإصلاح والنتيجة؛ لا إغلاق دون دليل | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY |
+| 19.08 | إصلاح الأخطاء وإعادة الاختبارات الشاملة | triage وإصلاح وإعادة تشغيل مصفوفة الانحدار | ربط bug بالاختبار والإصلاح والنتيجة؛ لا إغلاق دون دليل | مستعاد؛ VERIFIED_LAB_FIXTURE_ONLY؛ [PR #173](https://github.com/hp8crn9vmd-code/DRIVELINK/pull/173) |
 
 ## 37. المرحلة 20 — التحقق النهائي والإصدار
 
