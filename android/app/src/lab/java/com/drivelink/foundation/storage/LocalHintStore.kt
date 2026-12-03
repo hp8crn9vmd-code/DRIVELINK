@@ -79,6 +79,8 @@ internal class LocalHintStore(
     private class LiveRecord(val digest: ByteArray, val expiresAt: Long)
     private var live: LiveRecord? = null
     private var expiryTicket: ExpiryTicket? = null
+    // Distinguish callbacks for the same record after an early reschedule.
+    private var expiryOwner: Any? = null
     private var deletionPending = false
 
     @Synchronized
@@ -86,6 +88,11 @@ internal class LocalHintStore(
 
     private fun retire() {
         live = null
+        cancelExpiry()
+    }
+
+    private fun cancelExpiry() {
+        expiryOwner = null
         expiryTicket?.cancel()
         expiryTicket = null
     }
@@ -104,12 +111,16 @@ internal class LocalHintStore(
     }
 
     private fun schedule(record: LiveRecord, now: Long) {
-        expiryTicket = scheduler?.schedule(record.expiresAt - now) { expire(record) }
+        val timer = scheduler ?: return
+        cancelExpiry()
+        val owner = Any()
+        expiryOwner = owner
+        expiryTicket = timer.schedule(record.expiresAt - now) { expire(record, owner) }
     }
 
     @Synchronized
-    private fun expire(record: LiveRecord) {
-        if (live !== record) return
+    private fun expire(record: LiveRecord, owner: Any) {
+        if (live !== record || expiryOwner !== owner) return
         try {
             val now = time()
             if (now < record.expiresAt) {

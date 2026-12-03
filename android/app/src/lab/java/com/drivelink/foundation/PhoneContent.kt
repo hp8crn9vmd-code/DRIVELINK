@@ -11,6 +11,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.drivelink.foundation.design.VisualIdentity as V
 import com.drivelink.foundation.phone.PhoneFixture
+import com.drivelink.foundation.phone.PhonePage
 import com.drivelink.foundation.phone.PhonePresentation
 import com.drivelink.foundation.phone.FirstSetup
 import com.drivelink.foundation.phone.SetupState
@@ -211,28 +212,41 @@ internal object PhoneContent {
         val panels = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         content.addView(panels)
         var current = PhoneFixture.EMPTY
-        fun render() {
-            val model = PhonePresentation.present(current, locale)
-            scenario.text = if (rtl) "تغيير السيناريو المختبري" else "Change LAB scenario"
-            panels.removeAllViews()
-            panels.addView(label(model.notice, V.bodySp, palette.warning))
-            model.panels.forEach { panel ->
-                val group = LinearLayout(activity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setBackgroundColor(color(palette.surface))
-                    setPadding(dp(12), dp(8), dp(12), dp(8))
-                }
-                group.addView(label(panel.title, V.bodySp, palette.accent, true))
-                group.addView(label(panel.body, V.bodySp, palette.text))
-                panels.addView(group, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(8) })
+        scenario.text = local("Change LAB scenario", "تغيير السيناريو المختبري")
+        val notice = label("", V.bodySp, palette.warning)
+        panels.addView(notice)
+        val panelViews = PhonePage.values().map {
+            val group = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(color(palette.surface))
+                setPadding(dp(12), dp(8), dp(12), dp(8))
             }
+            val title = label("", V.bodySp, palette.accent, true)
+            val body = label("", V.bodySp, palette.text)
+            group.addView(title)
+            group.addView(body)
+            panels.addView(group, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) })
+            title to body
+        }
+        fun setChanged(view:TextView,value:String) {
+            if(view.text.toString()!=value) view.text=value
+        }
+        fun render():String {
+            val model = PhonePresentation.present(current, locale)
+            check(model.panels.size==panelViews.size)
+            setChanged(notice,model.notice)
+            model.panels.forEachIndexed { index,panel ->
+                val (title,body)=panelViews[index]
+                setChanged(title,panel.title)
+                setChanged(body,panel.body)
+            }
+            return model.panels[1].body
         }
         scenario.setOnClickListener {
             current = PhoneFixture.values()[(current.ordinal + 1) % PhoneFixture.values().size]
-            render()
-            panels.announceForAccessibility(PhonePresentation.present(current, locale).panels[1].body)
+            panels.announceForAccessibility(render())
         }
         render()
         // Separate, explicitly labelled synthetic diagnostic demonstration.

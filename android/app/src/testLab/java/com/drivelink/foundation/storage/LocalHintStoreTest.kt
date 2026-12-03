@@ -224,4 +224,50 @@ class LocalHintStoreTest {
         assertNull(f.disk.bytes)
         assertFalse(store.purgeExpired())
     }
+
+    @Test fun repeatedEarlyCallbackCannotMultiplyScheduledWork() {
+        val f = Fixture()
+        val timer = ManualScheduler()
+        val store = f.owner(timer)
+        store.save(HintApp.MAPS)
+        val original = timer.tasks.single()
+        f.now = 40
+        original.action()
+        assertTrue(original.cancelled)
+        assertEquals(2,timer.tasks.size)
+        val replacement = timer.tasks.last()
+        assertEquals(70L,replacement.delay)
+        repeat(10000) { original.action() }
+        assertEquals(2,timer.tasks.size)
+        assertEquals(1,timer.tasks.count { !it.cancelled })
+        assertNotNull(f.disk.bytes)
+        f.now = 110
+        original.action()
+        assertNotNull(f.disk.bytes)
+        replacement.action()
+        assertNull(f.disk.bytes)
+        assertTrue(replacement.cancelled)
+        repeat(10000) { replacement.action() }
+        assertEquals(2,timer.tasks.size)
+        assertFalse(store.cleanupPending())
+        assertNull(store.consume())
+    }
+
+    @Test fun earlyRescheduleFailureRetiresTimerAndAuthority() {
+        val f = Fixture()
+        val timer = ManualScheduler()
+        val store = f.owner(timer)
+        store.save(HintApp.PHONE)
+        val original = timer.tasks.single()
+        timer.reject = true
+        f.now = 40
+        original.action()
+        assertTrue(original.cancelled)
+        assertTrue(store.cleanupPending())
+        repeat(1000) { original.action() }
+        assertEquals(1,timer.tasks.size)
+        assertTrue(store.purgeExpired())
+        assertNull(f.disk.bytes)
+        assertNull(store.consume())
+    }
 }

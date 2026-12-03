@@ -11,22 +11,19 @@ import com.drivelink.foundation.design.VisualIdentity
 // A noninteractive, scaled diagram on the phone, never a receiver surface.
 internal class CarDiagram(context:Context,private val palette:VisualIdentity.Palette):View(context) {
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
-    private var fixture=ScreenFixture.PORTRAIT
-    private var layout=CarLayout(LayoutStatus.NO_GRANT)
-    private var previewFrame:Area?=null
+    private val state=DiagramRenderState()
     private val tileLabels=CarApp.values().map { (it.ordinal+1).toString() }
     private val rect=RectF()
     fun update(f:ScreenFixture,v:CarLayout,description:String,visible:CarApp?=null) {
-        fixture=f
-        layout=v
-        previewFrame=if(visible!=null && v.status==LayoutStatus.READY)
-            v.content?.let { LandscapeLayout.fit(16,9,it) } else null
-        contentDescription=description
-        invalidate()
+        val changed=state.update(f,v,visible)
+        if(contentDescription?.toString()!=description) contentDescription=description
+        if(changed) invalidate()
     }
     override fun onDraw(canvas:Canvas) {
         super.onDraw(canvas)
         if(width<=0 || height<=0) return
+        val fixture=state.fixture
+        val layout=state.layout
         val area=fixture.canvas
         val scale=minOf(width.toFloat()/area.w,height.toFloat()/area.h)
         val dx=(width-area.w*scale)/2
@@ -41,7 +38,7 @@ internal class CarDiagram(context:Context,private val palette:VisualIdentity.Pal
         draw(fixture.grant,palette.background)
         layout.content?.let {
             draw(it,palette.surface)
-            previewFrame?.let { frame -> draw(frame,palette.background) }
+            state.previewFrame?.let { frame -> draw(frame,palette.background) }
         }
         for(t in layout.tiles) {
             draw(t.bounds,if(t.previewEligible) palette.accent else palette.error)

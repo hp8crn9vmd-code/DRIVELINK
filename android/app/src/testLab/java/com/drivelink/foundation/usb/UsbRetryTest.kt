@@ -67,4 +67,21 @@ class UsbRetryTest {
         assertEquals(2L,r.consume(t,Long.MAX_VALUE))
         assertNull(r.fault(2,Long.MAX_VALUE,RetryCause.TIMEOUT))
     }
+    @Test fun repeatedFaultsReuseOneTicketAndCannotExtendBudget() {
+        val r=UsbRetry()
+        assertTrue(r.attach(1,0))
+        var now=0L
+        for (g in 1L..3L) {
+            val ticket=r.fault(g,now,RetryCause.TRANSPORT)!!
+            repeat(10000) {
+                assertSame(ticket,r.fault(g,now,RetryCause.TIMEOUT))
+            }
+            assertNull(r.consume(ticket,ticket.due-1))
+            now=ticket.due
+            assertEquals(g+1,r.consume(ticket,now))
+            assertNull(r.consume(ticket,now))
+        }
+        repeat(10000) { assertNull(r.fault(4,now,RetryCause.TRANSPORT)) }
+        assertEquals(1750L,now)
+    }
 }
