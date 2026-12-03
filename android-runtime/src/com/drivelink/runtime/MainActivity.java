@@ -98,7 +98,7 @@ public final class MainActivity extends Activity {
         scroll.addView(body);
         text(body,"DRIVELINK",30,ACCENT,true);
         text(body,"Connect. Adapt. Resume.",16,MUTED,false);
-        text(body,s("Runtime development • 0.8.0","نسخة تطوير تشغيلية • 0.8.0"),14,MUTED,false);
+        text(body,s("Runtime development • 0.9.0","نسخة تطوير تشغيلية • 0.9.0"),14,MUTED,false);
         LinearLayout connection=panel(body);
         text(connection,s("USB connection","اتصال USB"),20,TEXT,true);
         status=text(connection,s("Disconnected","غير متصل"),19,ACCENT,true);
@@ -282,6 +282,7 @@ public final class MainActivity extends Activity {
                     +"\n"+s("Sent bytes: ","البايتات المرسلة: ")+shown.sentBytes
                     +"\n"+s("Negotiation: ","التفاوض: ")+shown.negotiation
                     +"\n"+s("Authentication: ","المصادقة: ")+(shown.auth.equals("PROVIDER_UNAVAILABLE")?s("Authorized Baidu provider required","يتطلب اعتماد Baidu مصرحاً به"):shown.auth)
+                    +"\n"+s("Feature negotiation: ","التفاوض على الإمكانيات: ")+shown.features
                     +"\n"+s("Video request: ","طلب الفيديو: ")+shown.videoRequest
                     +"\n"+s("H.264: ","ترميز H.264: ")+shown.encoderSupport
                     +"\n"+s("Projection: not ready","عرض السيارة: غير جاهز"));

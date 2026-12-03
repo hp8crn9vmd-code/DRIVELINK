@@ -25,7 +25,7 @@ final class AccessorySession {
     volatile long bytes,sentBytes,frames,commands;
     volatile int screenWidth,screenHeight,screenFps;
     volatile boolean finished,protocolRejected;
-    volatile String auth="not observed";
+    volatile String auth="not observed",features="NOT_REQUESTED";
     volatile boolean retired;
     static boolean isBusy(){return OWNED.get();}
     static AccessorySession start(UsbManager usb,UsbAccessory selected){
@@ -93,21 +93,11 @@ final class AccessorySession {
                 state="USB open — negotiating";
                 CarLifeHandshake handshake=new CarLifeHandshake(Build.VERSION.SDK_INT,Build.VERSION.RELEASE,Build.BRAND,Build.MODEL,
                     packet->send(handle,usb,selected,packet),this::screenRequested);
-                // No authorized SDK or credential is provisioned in this build.
-                AuthorizationExchange authorization=new AuthorizationExchange(null,packet->send(handle,usb,selected,packet));
+                // Production USB build has no authorized provider yet.
+                SessionNegotiation negotiationOwner=new SessionNegotiation(handshake,null,packet->send(handle,usb,selected,packet));
                 CarLifeReceiver receiver=new CarLifeReceiver((service,payload)->{
-                    if(service==AuthorizationExchange.REQUEST||service==AuthorizationExchange.RESULT){
-                        if(handshake.stage()!=CarLifeHandshake.Stage.INFO_SENT){protocolRejected=true;auth="out-of-order authorization";throw new IOException("authorization before startup");}
-                        try{authorization.accept(service,payload);}
-                        finally{auth=authorization.state().name();}
-                        if(authorization.state()==AuthorizationExchange.State.PROVIDER_UNAVAILABLE||authorization.state()==AuthorizationExchange.State.REJECTED){
-                            protocolRejected=true;throw new IOException("authorized CarLife provider required");
-                        }
-                        return;
-                    }
-                    handshake.command(service,payload);
-                    negotiation=handshake.stage().name();
-                    if(handshake.stage()==CarLifeHandshake.Stage.INCOMPATIBLE)protocolRejected=true;
+                    try{negotiationOwner.command(service,payload);}
+                    finally{auth=negotiationOwner.auth();negotiation=negotiationOwner.stage();features=negotiationOwner.features();}
                 });
                 byte[] buf=new byte[16384];
                 StructPollfd event=new StructPollfd();event.fd=handle;event.events=(short)OsConstants.POLLIN;
