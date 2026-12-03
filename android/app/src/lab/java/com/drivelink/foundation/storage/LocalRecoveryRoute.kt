@@ -1,10 +1,10 @@
 package com.drivelink.foundation.storage
 
-import com.drivelink.foundation.car.CarApp
-import com.drivelink.foundation.car.CarInterface
+import com.drivelink.foundation.car.PortraitLayoutOwner
 import com.drivelink.foundation.car.Grant
 import com.drivelink.foundation.car.LayoutStatus
 import com.drivelink.foundation.car.Motion
+import com.drivelink.foundation.usb.CleanDetach
 import com.drivelink.foundation.usb.UsbController
 import com.drivelink.foundation.usb.UsbPhase
 
@@ -12,11 +12,12 @@ import com.drivelink.foundation.usb.UsbPhase
 // never real vehicle identity or Android grants. No launch, projection or auto resume.
 internal class LocalRecoveryRoute(
     private val usb: UsbController,
-    private val store: LocalHintStore
+    private val store: LocalHintStore,
+    private val displayOwner: PortraitLayoutOwner
 ) {
     private data class Saved(val generation: Long, val token: Long)
     private var saved: Saved? = null
-    private var disconnected = false
+    private var detached: CleanDetach? = null
 
     private fun eligible(
         g: Long, t: Long, consent: Boolean, platformGrant: Boolean,
@@ -24,8 +25,8 @@ internal class LocalRecoveryRoute(
         app: HintApp
     ): Boolean {
         if (!usb.permitsHistoricalHint(g,t,consent,platformGrant)) return false
-        if (display.generation != g || display.revision <= 0) return false
-        val layout = CarInterface.layout(g,display.revision,display,oem,motion,parkedFresh,false)
+        if (oem || display.generation != g || !displayOwner.matchesCurrentGrant(display)) return false
+        val layout = displayOwner.layout(motion,parkedFresh,false)
         return layout.status == LayoutStatus.READY &&
             layout.tiles.any { it.app.name == app.name && it.previewEligible }
     }
@@ -51,7 +52,12 @@ internal class LocalRecoveryRoute(
         val current = saved ?: return false
         if (g != current.generation || usb.snapshot.generation != g) return false
         if (usb.snapshot.phase != UsbPhase.IDLE) return false
-        disconnected = true
+        val proof = usb.cleanDetach
+        if (proof == null || proof.generation != g || proof.token != current.token) {
+            revoke()
+            return false
+        }
+        detached = proof
         return true
     }
 
@@ -61,7 +67,7 @@ internal class LocalRecoveryRoute(
     ): HistoricalHint? {
         if (g != usb.snapshot.generation) return null
         val current = saved ?: return null
-        if (!disconnected || current.generation == Long.MAX_VALUE ||
+        if (detached == null || detached !== usb.cleanDetach || current.generation == Long.MAX_VALUE ||
             g != current.generation + 1 || t != current.token ||
             !usb.permitsHistoricalHint(g,t,consent,platformGrant) ||
             display.generation != g || oem) {
@@ -69,7 +75,7 @@ internal class LocalRecoveryRoute(
             return null
         }
         saved = null
-        disconnected = false
+        detached = null
         // Consume and delete before current preview eligibility is evaluated.
         val hint = store.consume() ?: return null
         return hint.takeIf {
@@ -81,17 +87,17 @@ internal class LocalRecoveryRoute(
     // Never retain a historical scope when cleanup fails.
     fun revoke() {
         saved = null
-        disconnected = false
+        detached = null
         store.clear()
     }
 
     fun purgeExpired(): Boolean = try {
         val purged = store.purgeExpired()
-        if (purged) { saved = null; disconnected = false }
+        if (purged) { saved = null; detached = null }
         purged
     } catch (failure: Exception) {
         saved = null
-        disconnected = false
+        detached = null
         throw failure
     }
 }

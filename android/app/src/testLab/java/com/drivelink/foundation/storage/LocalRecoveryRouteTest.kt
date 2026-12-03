@@ -1,5 +1,6 @@
 package com.drivelink.foundation.storage
 
+import com.drivelink.foundation.car.PortraitLayoutOwner
 import com.drivelink.foundation.car.Motion
 import com.drivelink.foundation.car.ScreenFixture
 import com.drivelink.foundation.usb.*
@@ -24,11 +25,14 @@ class LocalRecoveryRouteTest {
         var now = 10L
         val store = LocalHintStore(disk,
             HintCipher { SecretKeySpec(ByteArray(32) { 9 }, "AES") }, { now }, 100)
-        val route = LocalRecoveryRoute(usb,store)
+        val displayOwner = PortraitLayoutOwner()
+        val route = LocalRecoveryRoute(usb,store,displayOwner)
         fun open(seq: Long, g: Long, t: Long = 7) {
             assertEquals(DiscoveryResult.SELECTED,usb.scan(seq,listOf(Candidate(t,UsbMode.ACCESSORY))))
             assertEquals(PermissionStatus.GRANTED,usb.authorize(g,t,seq,true,true).status)
             assertEquals(UsbResult.ACCEPTED,usb.open(g,t,true,true,true))
+            assertTrue(displayOwner.attach(g))
+            assertTrue(displayOwner.update(grant(g)))
         }
         fun grant(g: Long) = ScreenFixture.PORTRAIT.evidence().copy(generation=g)
         fun save(app: HintApp = HintApp.MAPS, motion: Motion = Motion.UNKNOWN, fresh: Boolean = false) =
@@ -106,6 +110,82 @@ class LocalRecoveryRouteTest {
         f.disk.failDelete=false
         assertNull(f.recover())
         f.route.revoke()
+        assertNull(f.disk.bytes)
+    }
+
+    @Test fun ambiguousInvalidAndUnsupportedScansNeverProveDetach() {
+        val cases = listOf(
+            listOf(Candidate(7,UsbMode.ACCESSORY),Candidate(8,UsbMode.ACCESSORY)),
+            listOf(Candidate(0,UsbMode.ACCESSORY)),
+            listOf(Candidate(7,UsbMode.HOST))
+        )
+        for (candidates in cases) {
+            val f=Fixture()
+            f.open(1,1); assertTrue(f.save())
+            f.usb.scan(2,candidates)
+            assertFalse(f.route.observeDisconnect(1))
+            assertNull(f.disk.bytes)
+            f.open(3,2)
+            assertNull(f.recover())
+        }
+    }
+
+    @Test fun ambiguousScanAfterCleanDetachInvalidatesProof() {
+        val f=Fixture()
+        f.open(1,1); assertTrue(f.save()); f.disconnect()
+        assertEquals(DiscoveryResult.AMBIGUOUS,f.usb.scan(3,listOf(
+            Candidate(7,UsbMode.ACCESSORY),Candidate(8,UsbMode.ACCESSORY))))
+        f.open(4,2)
+        assertNull(f.recover()); assertNull(f.disk.bytes)
+    }
+
+    @Test fun repeatedEmptyObservationKeepsExactCleanProof() {
+        val f=Fixture()
+        f.open(1,1); assertTrue(f.save()); f.disconnect()
+        val proof=f.usb.cleanDetach
+        assertNotNull(proof)
+        assertEquals(DiscoveryResult.EMPTY,f.usb.scan(3,emptyList()))
+        assertSame(proof,f.usb.cleanDetach)
+        f.open(4,2)
+        assertNotNull(f.recover())
+    }
+
+    @Test fun staleOrConflictingDisplayGrantCannotSave() {
+        val f=Fixture()
+        f.open(1,1)
+        val latest=f.grant(1).copy(revision=2)
+        assertTrue(f.displayOwner.update(latest))
+        assertFalse(f.save())
+        val conflict=latest.copy(reservationsKnown=false)
+        assertFalse(f.route.savePreview(1,7,HintApp.MAPS,true,true,conflict,Motion.UNKNOWN,false,false))
+        assertTrue(f.route.savePreview(1,7,HintApp.MAPS,true,true,latest,Motion.UNKNOWN,false,false))
+    }
+
+    @Test fun oldDisplayRevisionCannotRecoverAfterNewObservation() {
+        val f=Fixture()
+        f.open(1,1); assertTrue(f.save()); f.disconnect(); f.open(3,2)
+        assertTrue(f.displayOwner.update(f.grant(2).copy(revision=2)))
+        assertNull(f.recover())
+        assertNull(f.disk.bytes)
+    }
+
+    @Test fun oemReleaseRequiresNewOwnerGrantEvenIfCallerClaimsAvailable() {
+        val f=Fixture()
+        f.open(1,1); assertTrue(f.save()); f.disconnect(); f.open(3,2)
+        assertTrue(f.displayOwner.setOem(true))
+        assertTrue(f.displayOwner.setOem(false))
+        assertFalse(f.displayOwner.update(f.grant(2)))
+        assertNull(f.recover(oem=false))
+        assertNull(f.disk.bytes)
+    }
+
+    @Test fun faultBeforeEmptyScanDoesNotProveCleanDetach() {
+        val f=Fixture()
+        f.open(1,1); assertTrue(f.save())
+        f.usb.drain(1,7,true,false,ByteArray(1))
+        assertEquals(UsbPhase.FAULT,f.usb.snapshot.phase)
+        assertEquals(DiscoveryResult.EMPTY,f.usb.scan(2,emptyList()))
+        assertFalse(f.route.observeDisconnect(1))
         assertNull(f.disk.bytes)
     }
 }
