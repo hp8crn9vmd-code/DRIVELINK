@@ -139,18 +139,37 @@ class Session:
         if self.deadline is not None and now >= self.deadline:
             self._end(State.BLOCKED, "timeout")
 
+    def _terminal_tick(self, generation, now):
+        # A current authoritative loss event cannot leave live state behind
+        # merely because its clock is invalid. Preserve the last valid clock.
+        try:
+            self.tick(generation, now)
+        except ValueError:
+            self._end(State.BLOCKED, "invalid terminal clock")
+        return self.state not in TERMINAL
+
     def detach(self, generation, now):
         if not self._current(generation) or self.state in TERMINAL:
             return
-        self.tick(generation, now)
-        if self.state not in TERMINAL:
+        if self._terminal_tick(generation, now):
             self._end(State.CLOSED, "detached")
+
+    def revoke_authorization(self, generation, now):
+        """External fixture revocation, never a peer message or platform API."""
+        if not self._current(generation) or self.state in TERMINAL:
+            return
+        if self._terminal_tick(generation, now):
+            self._end(State.BLOCKED, "authorization revoked")
 
     def authorization_outcome(self, generation, now, *, granted):
         # Test harness only. No peer frame can invoke this operation.
         if not self._current(generation) or self.state is not State.AUTHORIZATION_PENDING:
             return
-        self.tick(generation, now)
+        if granted is not True:
+            if not self._terminal_tick(generation, now):
+                return
+        else:
+            self.tick(generation, now)
         if self.state != State.AUTHORIZATION_PENDING:
             return
         if self.decoder.buffer:
@@ -199,8 +218,7 @@ class Session:
     def eof(self, generation, now):
         if not self._current(generation) or self.state in TERMINAL:
             return
-        self.tick(generation, now)
-        if self.state in (State.BLOCKED, State.CLOSED, State.DISCONNECTED):
+        if not self._terminal_tick(generation, now):
             return
         try:
             self.decoder.finish()
