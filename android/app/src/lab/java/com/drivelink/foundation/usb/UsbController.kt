@@ -16,9 +16,27 @@ internal class UsbController(capacity: Int = 65536, private val journal: Diagnos
     val snapshot get() = lifecycle.snapshot
     val queued get() = transport.queued
     val retainedPayloadBytes get() = transport.retainedPayloadBytes
+    var closed = false
+        private set
+
+    // Terminal owner disposal, not a clean disconnect or recovery authorization.
+    // Idempotent; no new observations can revive this instance.
+    fun close() {
+        if (closed) return
+        closed = true
+        val old = snapshot
+        cleanDetach = null
+        retry.detach(old.generation)
+        permission.detach(old.generation)
+        if (old.phase == UsbPhase.OPEN)
+            check(transport.close(old.generation) == TransferStatus.OK)
+        // Exhaust the discovery sequence and release any selected fixture.
+        discovery.invalidate(Long.MAX_VALUE)
+    }
     var cleanDetach: CleanDetach? = null
         private set
     fun scan(sequence: Long, candidates: List<Candidate>, now: Long = sequence): DiscoveryResult {
+        if (closed) return DiscoveryResult.STALE
         val old = snapshot
         val oldToken = discovery.selected?.token
         val validTime = now >= retryClock && now <= Long.MAX_VALUE-1000
@@ -87,6 +105,7 @@ internal class UsbController(capacity: Int = 65536, private val journal: Diagnos
         return retry.fault(g,now,cause)
     }
     fun retryConnection(ticket: RetryTicket,now: Long,observed: Candidate,consent: Boolean,grant: Boolean): UsbResult {
+        if (closed) return UsbResult.STALE
         val g=snapshot.generation
         if (ticket.generation!=g || snapshot.phase!=UsbPhase.FAULT ||
             observed!=discovery.selected) return UsbResult.STALE
@@ -113,7 +132,7 @@ internal class UsbController(capacity: Int = 65536, private val journal: Diagnos
             journal?.record(DiagnosticEvent.GRANT_DENIED)
         }
     }
-    private fun matches(g: Long,t: Long) = g==snapshot.generation && discovery.selected?.token==t
+    private fun matches(g: Long,t: Long) = !closed && g==snapshot.generation && discovery.selected?.token==t
     // Read-only synthetic eligibility; not a platform permission or launch grant.
     fun permitsHistoricalHint(g: Long, t: Long, consent: Boolean, grant: Boolean): Boolean =
         matches(g,t) && snapshot.phase == UsbPhase.OPEN && permission.mayOpen(g,t,consent,grant)

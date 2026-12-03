@@ -24,11 +24,7 @@ import com.drivelink.foundation.car.Motion
 import com.drivelink.foundation.car.CarApp
 import com.drivelink.foundation.car.PreviewSelection
 import com.drivelink.foundation.car.UsabilityContract
-import com.drivelink.foundation.diagnostics.DiagnosticJournal
-import com.drivelink.foundation.diagnostics.DiagnosticSession
-import com.drivelink.foundation.usb.UsbController
-import com.drivelink.foundation.usb.Candidate
-import com.drivelink.foundation.usb.UsbMode
+import com.drivelink.foundation.diagnostics.DiagnosticViewOwner
 
 // Native offline LAB screen. No USB manager, permissions, intents or live settings.
 internal object PhoneContent {
@@ -126,19 +122,21 @@ internal object PhoneContent {
         var motion=Motion.UNKNOWN
         var oem=false
         val layoutOwner=PortraitLayoutOwner()
+        var displayGeneration=1L
+        var displayAttached=true
         var revision=1L
-        layoutOwner.attach(1)
+        layoutOwner.attach(displayGeneration)
         layoutOwner.update(fixture.evidence())
         fun refreshGrant() {
-            if(oem) return
+            if(!displayAttached || oem || revision==Long.MAX_VALUE) return
             revision++
-            layoutOwner.update(fixture.evidence().copy(revision=revision))
+            layoutOwner.update(fixture.evidence().copy(generation=displayGeneration,revision=revision))
         }
         fun renderCar() {
             // All motion values are fixtures; parkedFresh never represents real telemetry.
             val layout=layoutOwner.layout(motion,motion==Motion.PARKED,rtl,fontPercent)
-            refresh.isEnabled=!oem
-            unknownGrant.isEnabled=!oem
+            refresh.isEnabled=displayAttached && !oem
+            unknownGrant.isEnabled=displayAttached && !oem
             val shapeName=when(fixture) {
                 ScreenFixture.PORTRAIT -> local("Portrait","طولية")
                 ScreenFixture.LANDSCAPE -> local("Landscape","عرضية")
@@ -196,12 +194,32 @@ internal object PhoneContent {
             renderCar()
         }
         unknownGrant.setOnClickListener {
-            if(!oem) {
+            if(displayAttached && !oem && revision<Long.MAX_VALUE) {
                 revision++
                 motion=Motion.UNKNOWN
-                layoutOwner.update(fixture.evidence().copy(revision=revision,reservationsKnown=false))
+                layoutOwner.update(fixture.evidence().copy(generation=displayGeneration,revision=revision,reservationsKnown=false))
                 renderCar()
             }
+        }
+        fun detachDisplay() {
+            if(!displayAttached) return
+            displayAttached=false
+            layoutOwner.detach(displayGeneration)
+            motion=Motion.UNKNOWN
+            oem=false
+            revision=0
+            renderCar()
+        }
+        fun attachDisplay() {
+            if(displayAttached || displayGeneration==Long.MAX_VALUE) return
+            displayGeneration++
+            check(layoutOwner.attach(displayGeneration))
+            displayAttached=true
+            revision=0
+            motion=Motion.UNKNOWN
+            oem=false
+            refreshGrant() // fresh synthetic evidence, never the old grant
+            renderCar()
         }
         renderCar()
         val scenario = Button(activity).apply {
@@ -250,9 +268,7 @@ internal object PhoneContent {
         }
         render()
         // Separate, explicitly labelled synthetic diagnostic demonstration.
-        val journal = DiagnosticJournal()
-        val diagnostic = DiagnosticSession(journal)
-        val syntheticUsb = UsbController(journal = journal)
+        val diagnostic = DiagnosticViewOwner()
         val privacy = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(color(palette.surface))
@@ -284,13 +300,13 @@ internal object PhoneContent {
             report.text = if (diagnostic.recording) diagnostic.summary()
                 else local("Recording disabled", "التسجيل معطل")
         }
-        var scanSequence = 0L
-        var selected = false
         val root = object : ScrollView(activity) {
             var exposure: (() -> Unit)? = null
+            var onEnter: (() -> Unit)? = null
             var onLeave: (() -> Unit)? = null
             override fun onAttachedToWindow() {
                 super.onAttachedToWindow()
+                onEnter?.invoke()
                 exposure?.invoke()
             }
             override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
@@ -302,32 +318,32 @@ internal object PhoneContent {
                 exposure?.invoke()
             }
             override fun onDetachedFromWindow() {
-                onLeave?.invoke()
-                super.onDetachedFromWindow()
+                try { onLeave?.invoke() } finally { super.onDetachedFromWindow() }
             }
         }
         fun syncExposure() {
-            if (root.isAttachedToWindow && root.windowVisibility == View.VISIBLE && root.hasWindowFocus())
-                diagnostic.enter()
-            else diagnostic.leave()
+            diagnostic.expose(root.isAttachedToWindow && root.windowVisibility == View.VISIBLE && root.hasWindowFocus())
             renderPrivacy()
         }
         root.exposure = ::syncExposure
-        root.onLeave = { diagnostic.leave(); renderPrivacy() }
+        root.onEnter = ::attachDisplay
+        root.onLeave = {
+            try { diagnostic.expose(false) }
+            finally { detachDisplay(); renderPrivacy() }
+        }
         enableLog.setOnClickListener {
             syncExposure()
             diagnostic.enable(explicitConsent = true)
             renderPrivacy()
         }
-        disableLog.setOnClickListener { diagnostic.disable(); renderPrivacy() }
+        disableLog.setOnClickListener {
+            diagnostic.disable()
+            renderPrivacy()
+        }
         clearLog.setOnClickListener { diagnostic.clear(); renderPrivacy() }
         simulateLog.setOnClickListener {
             syncExposure()
-            if (diagnostic.recording && scanSequence < Long.MAX_VALUE - 1001) {
-                selected = !selected
-                syntheticUsb.scan(++scanSequence,
-                    if (selected) listOf(Candidate(1, UsbMode.ACCESSORY)) else emptyList())
-            }
+            diagnostic.scan()
             renderPrivacy()
         }
         renderPrivacy()

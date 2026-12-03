@@ -92,4 +92,31 @@ class PortraitLayoutOwnerTest {
         assertNull(field.get(o))
         assertEquals(LayoutStatus.OEM_ACTIVE,o.layout(Motion.UNKNOWN,false,false,150).status)
     }
+    @Test fun repeatedDetachReleasesGrantAndCacheAndRejectsOldEvidence() {
+        val owner=PortraitLayoutOwner()
+        val grantField=PortraitLayoutOwner::class.java.getDeclaredField("grant").apply { isAccessible=true }
+        val cacheField=PortraitLayoutOwner::class.java.getDeclaredField("cached").apply { isAccessible=true }
+        val state=DiagramRenderState()
+        for(g in 1L..1000L) {
+            assertTrue(owner.attach(g))
+            assertEquals(LayoutStatus.NO_GRANT,owner.layout(Motion.UNKNOWN,false,false).status)
+            val evidence=grant(g,1)
+            assertTrue(owner.update(evidence))
+            val ready=owner.layout(Motion.PARKED,true,false)
+            assertEquals(LayoutStatus.READY,ready.status)
+            assertTrue(state.update(ScreenFixture.SPLIT,ready,CarApp.MAPS))
+            assertNotNull(state.previewFrame)
+            assertTrue(owner.detach(g))
+            assertNull(grantField.get(owner))
+            assertNull(cacheField.get(owner))
+            assertFalse(owner.matchesCurrentGrant(evidence))
+            assertFalse(owner.update(evidence.copy(revision=2)))
+            val empty=owner.layout(Motion.UNKNOWN,false,false)
+            assertEquals(LayoutStatus.NO_GRANT,empty.status)
+            assertTrue(state.update(ScreenFixture.SPLIT,empty,null))
+            assertNull(state.previewFrame)
+            assertTrue(state.layout.tiles.isEmpty())
+            assertFalse(owner.attach(g))
+        }
+    }
 }

@@ -74,4 +74,68 @@ class UsbControllerTest {
         assertEquals(PermissionStatus.STALE,c.complete(t,3,true,true))
         assertEquals(UsbResult.UNAVAILABLE,c.open(1,7,true,true,true))
     }
+    @Test fun terminalCloseWipesQueuedPayloadAndRejectsAllLaterOperations() {
+        val c=UsbController(8)
+        ready(c,1,1)
+        assertEquals(TransferStatus.OK,c.offer(1,7,true,true,byteArrayOf(1,2,3)).status)
+        assertEquals(8,c.retainedPayloadBytes)
+        c.close()
+        assertTrue(c.closed)
+        assertEquals(0,c.queued)
+        assertEquals(0,c.retainedPayloadBytes)
+        assertEquals(UsbPhase.IDLE,c.snapshot.phase)
+        assertNull(c.cleanDetach)
+        assertFalse(c.permitsHistoricalHint(1,7,true,true))
+        assertEquals(DiscoveryResult.STALE,c.scan(2,listOf(a)))
+        assertEquals(PermissionStatus.STALE,c.authorize(1,7,2,true,true).status)
+        assertEquals(UsbResult.STALE,c.open(1,7,true,true,true))
+        assertEquals(TransferStatus.STALE,c.offer(1,7,true,true,byteArrayOf(9)).status)
+        assertEquals(TransferStatus.STALE,c.drain(1,7,true,true,ByteArray(8)).status)
+        assertNull(c.transportFault(1,7,2,RetryCause.TRANSPORT))
+        repeat(10000) { c.close() }
+        assertEquals(0,c.retainedPayloadBytes)
+    }
+
+    @Test fun terminalCloseRevokesPendingPermissionAndRetry() {
+        val pending=UsbController()
+        pending.scan(1,listOf(a))
+        val permission=pending.authorize(1,7,1,true,false).ticket!!
+        pending.close()
+        assertEquals(PermissionStatus.STALE,pending.complete(permission,2,true,true))
+        assertEquals(UsbPhase.IDLE,pending.snapshot.phase)
+
+        val faulted=UsbController()
+        ready(faulted,1,1)
+        val retry=faulted.transportFault(1,7,2,RetryCause.TIMEOUT)!!
+        faulted.close()
+        assertEquals(UsbResult.STALE,faulted.retryConnection(retry,retry.due,a,true,true))
+        assertNull(faulted.transportFault(1,7,retry.due,RetryCause.TIMEOUT))
+        assertEquals(UsbPhase.IDLE,faulted.snapshot.phase)
+    }
+
+    @Test fun disposalClearsCleanDetachAndDoesNotAuthorizeRecovery() {
+        val c=UsbController()
+        ready(c,1,1)
+        c.scan(2,emptyList())
+        assertNotNull(c.cleanDetach)
+        c.close()
+        assertNull(c.cleanDetach)
+        assertEquals(DiscoveryResult.STALE,c.scan(3,listOf(a)))
+        assertFalse(c.permitsHistoricalHint(1,7,true,true))
+    }
+
+    @Test fun oneThousandIndependentOwnerLifecyclesReleasePayload() {
+        repeat(1000) {
+            val c=UsbController(4096)
+            ready(c,1,1)
+            assertEquals(TransferStatus.OK,c.offer(1,7,true,true,ByteArray(4096){7}).status)
+            assertEquals(4096,c.retainedPayloadBytes)
+            c.close()
+            assertEquals(0,c.retainedPayloadBytes)
+            assertEquals(0,c.queued)
+            assertNull(c.cleanDetach)
+            assertEquals(UsbPhase.IDLE,c.snapshot.phase)
+            assertEquals(DiscoveryResult.STALE,c.scan(2,listOf(a)))
+        }
+    }
 }
