@@ -72,6 +72,7 @@ jobs:
           python3 -W error -m unittest discover -s android -p 'test_dependency_coverage.py' -v
           python3 -W error -m unittest discover -s android -p 'test_active_coverage.py' -v
       - name: Verify every committed pin using strict build cache or independent official download
+        id: pin_coverage
         run: |
           set -euo pipefail
           python3 -W error android/verify_active_coverage.py android/gradle/verification-metadata.xml "$GRADLE_USER_HOME/caches/modules-2/files-2.1" "$RUNNER_TEMP/verification-coverage.json"
@@ -98,7 +99,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Upload coverage evidence
-        if: always() && hashFiles(format('{0}/verification-coverage.json', runner.temp)) != ''
+        # hashFiles is scoped to the workspace; the report is in runner.temp.
+        # A successful coverage step must publish its report, or fail this job.
+        if: always() && steps.pin_coverage.conclusion == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: independent-dependency-coverage
