@@ -124,14 +124,16 @@ class ResourceMonitoringRoute(LatencyMonitoringRoute):
         if now_ms - stamp > evidence["max_resource_age_ms"]:
             self._check(ticket, requests, now_ms, stream, **evidence)
             return None
+        # Supplemental identity failure must not hide current core pressure.
+        # Revalidate media readiness before refusing an unrelated extra sample.
+        ready = self._check(ticket, requests, now_ms, stream, **evidence)
+        if not ready:
+            self._clear_media()
+            self.coordinator.fault(generation, now_ms)
         if any((s.generation,s.stream,s.sampled_ms)!=(generation,stream,stamp)
                for s in telemetry):
             return None
         values = set(telemetry)
         conflict = len(values)>1
         supplemental = next(iter(values)) if len(values)==1 and not phone.resource_conflict else None
-        ready = self._check(ticket, requests, now_ms, stream, **evidence)
-        if not ready:
-            self._clear_media()
-            self.coordinator.fault(generation, now_ms)
         return ResourceObservation(pending,now_ms,phone,supplemental,conflict,ready)
