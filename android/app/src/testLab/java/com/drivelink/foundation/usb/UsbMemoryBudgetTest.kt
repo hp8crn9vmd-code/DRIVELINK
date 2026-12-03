@@ -27,17 +27,17 @@ class UsbMemoryBudgetTest {
         assertEquals(0,q.retainedPayloadBytes)
         assertEquals(0,q.queued)
     }
-    @Test fun retainsExactlyOneConfiguredPayloadUntilClose() {
+    @Test fun retainsOneAdaptivePayloadUntilClose() {
         val q=UsbTransport(65536)
         q.start(1)
         val src=ByteArray(4096){it.toByte()}
         val dst=ByteArray(4096)
         repeat(10000) {
             assertEquals(Transfer(TransferStatus.OK,4096),q.offer(1,src,0,src.size))
-            assertEquals(65536,q.retainedPayloadBytes)
+            assertEquals(4096,q.retainedPayloadBytes)
             assertEquals(Transfer(TransferStatus.OK,4096),q.drain(1,dst,0,dst.size))
             assertArrayEquals(src,dst)
-            assertEquals(65536,q.retainedPayloadBytes)
+            assertEquals(4096,q.retainedPayloadBytes)
             assertEquals(0,q.queued)
         }
         assertEquals(TransferStatus.OK,q.close(1))
@@ -91,5 +91,63 @@ class UsbMemoryBudgetTest {
         assertEquals(TransferStatus.CLOSED,c.drain(2,7,true,false,ByteArray(1)).status)
         assertEquals(0,c.retainedPayloadBytes)
         assertEquals(0,c.queued)
+    }
+    @Test fun wrappedGrowthPreservesFifoAndWipesReplacedArray() {
+        val q=UsbTransport(16384)
+        q.start(1)
+        val a=ByteArray(3500){(it%251).toByte()}
+        val b=ByteArray(3000){(it%127).toByte()}
+        val c=ByteArray(2000){(it%97).toByte()}
+        assertEquals(TransferStatus.OK,q.offer(1,a,0,a.size).status)
+        assertEquals(3500,q.retainedPayloadBytes)
+        val discarded=ByteArray(3000)
+        assertEquals(3000,q.drain(1,discarded,0,discarded.size).count)
+        assertArrayEquals(a.copyOfRange(0,3000),discarded)
+        assertEquals(TransferStatus.OK,q.offer(1,b,0,b.size).status)
+        assertEquals(3500,q.retainedPayloadBytes)
+        // Test-only reflection checks the actual superseded array, not just the metric.
+        val field=UsbTransport::class.java.getDeclaredField("payload").apply { isAccessible=true }
+        val old=field.get(q) as ByteArray
+        assertEquals(TransferStatus.OK,q.offer(1,c,0,c.size).status)
+        assertEquals(7000,q.retainedPayloadBytes)
+        assertTrue(old.all { it==0.toByte() })
+        val out=ByteArray(5500)
+        assertEquals(5500,q.drain(1,out,0,out.size).count)
+        assertArrayEquals(a.copyOfRange(3000,3500)+b+c,out)
+        val active=field.get(q) as ByteArray
+        q.close(1)
+        assertTrue(active.all { it==0.toByte() })
+        assertNull(field.get(q))
+    }
+    @Test fun growthCapsAtNonPowerOfTwoAndRejectionDoesNotGrow() {
+        val q=UsbTransport(10000)
+        q.start(1)
+        val src=ByteArray(10000){7}
+        assertEquals(TransferStatus.OK,q.offer(1,src,0,6000).status)
+        assertEquals(6000,q.retainedPayloadBytes)
+        assertEquals(TransferStatus.FULL,q.offer(1,src,0,4001).status)
+        assertEquals(6000,q.retainedPayloadBytes)
+        assertEquals(6000,q.queued)
+        assertEquals(TransferStatus.OK,q.offer(1,src,6000,4000).status)
+        assertEquals(10000,q.retainedPayloadBytes)
+        val out=ByteArray(10000)
+        assertEquals(10000,q.drain(1,out,0,out.size).count)
+        assertArrayEquals(src,out)
+    }
+    @Test fun initialFloorAndSmallSessionChurn() {
+        val q=UsbTransport(65536)
+        val bytes=byteArrayOf(42)
+        val out=ByteArray(1)
+        repeat(1000) { i ->
+            val g=i+1L
+            assertEquals(TransferStatus.OK,q.start(g))
+            assertEquals(0,q.retainedPayloadBytes)
+            assertEquals(TransferStatus.OK,q.offer(g,bytes,0,1).status)
+            assertEquals(1024,q.retainedPayloadBytes)
+            assertEquals(1,q.drain(g,out,0,1).count)
+            assertArrayEquals(bytes,out)
+            assertEquals(TransferStatus.OK,q.close(g))
+            assertEquals(0,q.retainedPayloadBytes)
+        }
     }
 }

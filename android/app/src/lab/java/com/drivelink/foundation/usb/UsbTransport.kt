@@ -6,7 +6,7 @@ internal data class Transfer(val status: TransferStatus, val count: Int = 0)
 // Single-owner, bounded byte FIFO. No USB I/O or protocol framing.
 internal class UsbTransport(private val capacity: Int = 65536) {
     init { require(capacity in 1..1048576) }
-    // Allocate only for the first accepted non-empty offer; retain at most one array per open session.
+    // Allocate only for accepted non-empty data. Grow geometrically within the configured bound.
     private var payload: ByteArray? = null
     private var head = 0
     private var size = 0
@@ -35,12 +35,30 @@ internal class UsbTransport(private val capacity: Int = 65536) {
         if (offset < 0 || length < 0 || offset > bytes.size || length > bytes.size-offset) return TransferStatus.INVALID
         return TransferStatus.OK
     }
+    // Called only after generation, range and total occupancy validation.
+    private fun ensurePayload(required: Int): ByteArray {
+        val old = payload
+        if (old != null && required <= old.size) return old
+        // A 1 KiB initial floor avoids repeated small growth; double only on demand.
+        // Capacity <= 1 MiB, so doubling cannot overflow Int.
+        val target = minOf(capacity, maxOf(required, if (old == null) 1024 else old.size * 2))
+        val next = ByteArray(target)
+        if (old != null) {
+            val first = minOf(size, old.size - head)
+            old.copyInto(next, 0, head, head + first)
+            if (first < size) old.copyInto(next, first, 0, size - first)
+            old.fill(0)
+        }
+        head = 0
+        payload = next
+        return next
+    }
     fun offer(g: Long, src: ByteArray, offset: Int, length: Int): Transfer {
         val status = validate(g,src,offset,length)
         if (status != TransferStatus.OK) return Transfer(status)
         if (length > capacity-size) return Transfer(TransferStatus.FULL)
         if (length == 0) return Transfer(TransferStatus.OK)
-        val buffer = payload ?: ByteArray(capacity).also { payload = it }
+        val buffer = ensurePayload(size + length)
         val tail = (head+size)%buffer.size
         val first = minOf(length,buffer.size-tail)
         src.copyInto(buffer,tail,offset,offset+first)
