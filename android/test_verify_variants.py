@@ -85,3 +85,65 @@ class VariantGateTests(unittest.TestCase):
             (src/"lab/AndroidManifest.xml").write_text(source,encoding="utf-8")
             with self.assertRaises(ValueError):
                 verify_source_manifests(src)
+
+
+from compiled_apk_guard import verify_compiled_manifest, verify_road_mapping, verify_road_dex_references
+
+COMPILED_FIXTURE = "N: android=http://schemas.android.com/apk/res/android\n  E: manifest (line=2)\n    A: package=\"com.drivelink.foundation.lab\" (Raw: \"com.drivelink.foundation.lab\")\n    A: android:versionCode(0x0101021b)=1\n    E: uses-sdk (line=3)\n      A: android:minSdkVersion(0x0101020c)=29\n      A: android:targetSdkVersion(0x01010270)=35\n    E: application (line=4)\n      A: android:label(0x01010001)=\"DRIVELINK Foundation\"\n      A: android:theme(0x01010000)=@0x01030224\n      A: android:allowBackup(0x01010280)=false\n      A: android:debuggable(0x0101000f)=true\n      E: activity (line=5)\n        A: android:name(0x01010003)=\"com.drivelink.foundation.MainActivity\"\n        A: android:exported(0x01010010)=true\n        E: intent-filter (line=6)\n          E: action (line=7)\n            A: android:name(0x01010003)=\"android.intent.action.MAIN\"\n          E: category (line=8)\n            A: android:name(0x01010003)=\"android.intent.category.LAUNCHER\"\n"
+
+class CompiledGateTests(unittest.TestCase):
+    def test_compiled_manifest_expected_debug_variants(self):
+        verify_compiled_manifest(COMPILED_FIXTURE, "lab")
+        verify_compiled_manifest(COMPILED_FIXTURE.replace(".foundation.lab", ".foundation.road")
+            .replace("=false", "=(type 0x12)0x0")
+            .replace("=true", "=(type 0x12)0xffffffff")
+            .replace("android:", "http://schemas.android.com/apk/res/android:"), "road")
+
+    def test_compiled_manifest_rejects_extra_components_and_filters(self):
+        for extra in (
+            "      E: receiver (line=9)\n",
+            "      E: service (line=9)\n",
+            "      E: provider (line=9)\n",
+            "      E: activity-alias (line=9)\n",
+            "        E: intent-filter (line=9)\n",
+            "          E: data (line=9)\n",
+            "    E: uses-permission (line=9)\n",
+        ):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                verify_compiled_manifest(COMPILED_FIXTURE+extra,"lab")
+
+    def test_compiled_manifest_rejects_authority_and_backup_changes(self):
+        for changed in (
+            COMPILED_FIXTURE.replace("=false","=true"),
+            COMPILED_FIXTURE.replace("android:exported(0x01010010)=true","android:exported(0x01010010)=false"),
+            COMPILED_FIXTURE.replace("foundation.MainActivity","foundation.OtherActivity"),
+            COMPILED_FIXTURE.replace("action.MAIN","action.VIEW"),
+            COMPILED_FIXTURE.replace("category.LAUNCHER","category.DEFAULT"),
+            COMPILED_FIXTURE.replace('A: android:debuggable','A: android:backupAgent="X"\n      A: android:debuggable'),
+            COMPILED_FIXTURE.replace("android:allowBackup(0x01010280)=false","android:allowBackup(0x01010280)=false\n      A: android:allowBackup(0x01010280)=true"),
+            COMPILED_FIXTURE.replace("foundation.lab","foundation.road"),
+        ):
+            with self.assertRaises(ValueError):
+                verify_compiled_manifest(changed,"lab")
+
+    def test_compiled_manifest_rejects_missing_or_malformed_output(self):
+        for changed in ("", "unrecognized", COMPILED_FIXTURE.split("E: activity")[0],
+                        COMPILED_FIXTURE.replace('A: android:allowBackup(0x01010280)=false','bad line')):
+            with self.assertRaises(ValueError):
+                verify_compiled_manifest(changed,"lab")
+
+    def test_road_original_class_inventory_rejects_lab_classes(self):
+        normal="# compiler: R8\ncom.drivelink.foundation.MainActivity -> a.a:\n    void onCreate() -> a\n"
+        verify_road_mapping(normal)
+        for namespace in ("car","diagnostics","phone","settings","storage","usb"):
+            with self.assertRaises(ValueError):
+                verify_road_mapping(normal+f"com.drivelink.foundation.{namespace}.Unexpected -> b.b:\n")
+        for malformed in ("", "# compiler: R8\n", "not a mapping\n"):
+            with self.assertRaises(ValueError):
+                verify_road_mapping(malformed)
+
+    def test_road_dex_references_reject_lab_namespace_without_marker(self):
+        verify_road_dex_references(b"Lcom/drivelink/foundation/MainActivity;")
+        for namespace in ("car","diagnostics","phone","settings","storage","usb"):
+            with self.assertRaises(ValueError):
+                verify_road_dex_references(f"Lcom/drivelink/foundation/{namespace}/Unexpected;".encode())
