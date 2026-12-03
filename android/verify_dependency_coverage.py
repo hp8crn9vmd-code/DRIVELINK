@@ -18,8 +18,10 @@ ROOTS = (
     "https://dl.google.com/dl/android/maven2/",
     "https://repo.maven.apache.org/maven2/",
     "https://plugins.gradle.org/m2/",
+    # Sonatype canonical HTTPS endpoint: https://central.sonatype.org/faq/ssl/
+    "https://repo1.maven.org/maven2/",
 )
-HOSTS = {"dl.google.com", "repo.maven.apache.org", "plugins.gradle.org", "plugins-artifacts.gradle.org"}
+HOSTS = {"dl.google.com", "repo.maven.apache.org", "plugins.gradle.org", "plugins-artifacts.gradle.org", "repo1.maven.org"}
 # Historical 443-pin baseline retained for isolated migration evidence readers.
 PIN = "23c95d609c517a69696881fed83e545bf29ed0dd6e6e671e18ce96ea0dd3ad3f"
 ACTIVE_PIN = "dafb01b3217cd91c89df3379c40f56a4509745e19bcda4b5fd733a175977fb15"
@@ -82,7 +84,8 @@ class BlockedDownloadDestination(ValueError):
 
 def check_url(url):
     u = urlsplit(url)
-    if u.scheme != "https" or u.netloc not in HOSTS or u.fragment:
+    if (u.scheme != "https" or u.netloc not in HOSTS or u.fragment
+            or (u.netloc == "repo1.maven.org" and not u.path.startswith("/maven2/"))):
         raise BlockedDownloadDestination("unexpected download destination: " + repr(u.hostname))
     return url
 

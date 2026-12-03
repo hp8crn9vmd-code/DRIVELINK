@@ -67,3 +67,26 @@ class CoverageTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "download hash mismatch"):
                 verify_missing(("g", "a", "1", "a-1.jar"), "0" * 64)
             self.assertEqual(opener.open.call_count, 1)
+
+    def test_canonical_central_fallback_after_blocked_redirects(self):
+        key = ("org.jetbrains.kotlin", "kotlin-compiler-embeddable", "2.4.0",
+               "kotlin-compiler-embeddable-2.4.0.jar")
+        relative = "org/jetbrains/kotlin/kotlin-compiler-embeddable/2.4.0/kotlin-compiler-embeddable-2.4.0.jar"
+        data = b"fixed verified bytes"
+        digest = hashlib.sha256(data).hexdigest()
+        self.assertEqual(ROOTS[-1], "https://repo1.maven.org/maven2/")
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.status = 200
+        response.geturl.return_value = ROOTS[-1] + relative
+        response.read.side_effect = [data, b""]
+        with patch("verify_dependency_coverage.build_opener") as factory:
+            opener = factory.return_value
+            opener.open.side_effect = [BlockedDownloadDestination("blocked")] * (len(ROOTS)-1) + [response]
+            self.assertEqual(verify_missing(key, digest)["sha256"], digest)
+            self.assertEqual([call.args[0].full_url for call in opener.open.call_args_list],
+                             [root + relative for root in ROOTS])
+        for url in ("https://github.com/any/artifact", "https://repo1.maven.org.evil.test/maven2/a",
+                    "http://repo1.maven.org/maven2/a", "https://repo1.maven.org/other/a"):
+            with self.assertRaises(BlockedDownloadDestination):
+                check_url(url)
