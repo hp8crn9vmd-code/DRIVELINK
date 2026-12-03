@@ -1,0 +1,220 @@
+{
+  "scope": "EXACT_COMPLETE_FILE_BLOB_COMPARISON_ONLY",
+  "baseline": "72708ad9a524958ac0f53718ba096b77162d7e59",
+  "runtime": [
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/EnvironmentNotice.kt",
+      "blob_sha": "80551852ad42d83809a28795ca3f4b0401426619"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/PhoneContent.kt",
+      "blob_sha": "bb00eb23f7667637a60a322ee098d6de0ba2c45f"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/car/AdaptiveViewport.kt",
+      "blob_sha": "233b81de6f240f9c9cb6a85b90d6a86a789aa270"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/car/CarDiagram.kt",
+      "blob_sha": "d820d6ffce6485f611898095e14ce5087dae423f"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/car/CarInterface.kt",
+      "blob_sha": "a15e4a7399fe1c679bc3f33b567ad8f5ba364dc7"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/car/DiagramRenderState.kt",
+      "blob_sha": "76e1f9d9f16f3c2e62c1517b6ba3eb2159d52650"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/car/LandscapeLayout.kt",
+      "blob_sha": "4e3ad0307d15ff0de79eded3bc7ce0ddc2342525"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/car/PortraitLayoutOwner.kt",
+      "blob_sha": "4bb8ca704b68ff06ba425e28af60ed6f8f7beafe"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/car/UsabilityContract.kt",
+      "blob_sha": "a58e894be0befbe600ca85df704c610a4fe78ba7"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/diagnostics/DiagnosticJournal.kt",
+      "blob_sha": "25594972fe5112493d4e1518d5d53a29b55b5c73"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/diagnostics/DiagnosticSession.kt",
+      "blob_sha": "14ec30fcc570039ec1b9ca1ededf0f108de84771"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/diagnostics/DiagnosticViewOwner.kt",
+      "blob_sha": "e1775bd6daa1f9e65fba8843dff5f3b619c525db"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/phone/FirstSetup.kt",
+      "blob_sha": "8a1025d28061d86d8a3397d34a1c091dadb5542b"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/phone/PhonePresentation.kt",
+      "blob_sha": "4689bed09fe89dd8eafec51dca0cf635b211678b"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/settings/MeasurementPresenter.kt",
+      "blob_sha": "0f7e587feb36f52475b844f983abbaafe63821d9"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/settings/ModePolicy.kt",
+      "blob_sha": "252bcedfb4f90f4377c9ed851cfa63fb6a7c75ab"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/settings/SettingsControlPresenter.kt",
+      "blob_sha": "ecafc290fe8007ba0638c242a0ac3d306681e869"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/storage/AndroidLocalHints.kt",
+      "blob_sha": "6b3cc014c21916c95d4835828d259bda73b4c6ee"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/storage/IdleExpiryScheduler.kt",
+      "blob_sha": "9147f7450a4d19b23735d9075ba56dd1abaf17fe"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/storage/LocalHintStore.kt",
+      "blob_sha": "2a322db4fe138daa1fb42da15ba1e9ba9050547d"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/storage/LocalRecoveryRoute.kt",
+      "blob_sha": "064e016b870fdb28b16c252e961cca5cc7405f97"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/usb/UsbController.kt",
+      "blob_sha": "446b713a3a7808d2638b0f6bc27692879bb5a33b"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/usb/UsbDiscovery.kt",
+      "blob_sha": "f2f9c1f1b736e58c696a89315b944a98b72ccc73"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/usb/UsbLifecycle.kt",
+      "blob_sha": "173351a7feb5b977acbd42b8ca6215893f9dd427"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/usb/UsbPermission.kt",
+      "blob_sha": "5930efba1b501204c0779b79d6f71c5a7dda463b"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/usb/UsbRetry.kt",
+      "blob_sha": "703ee735341e76d88bc07db6858f3b632c4f09e5"
+    },
+    {
+      "path": "android/app/src/lab/java/com/drivelink/foundation/usb/UsbTransport.kt",
+      "blob_sha": "e3481c0834ddf8a76e2877963ab5034ff0bf1581"
+    },
+    {
+      "path": "android/app/src/main/java/com/drivelink/foundation/MainActivity.kt",
+      "blob_sha": "5fe959cfb5e3ff1cde01b5a3221d854050a9a41b"
+    },
+    {
+      "path": "android/app/src/main/java/com/drivelink/foundation/design/VisualIdentity.kt",
+      "blob_sha": "bcc8dd782ad07ee6c42e3fe6117f11866e93a3fd"
+    },
+    {
+      "path": "android/app/src/road/java/com/drivelink/foundation/EnvironmentNotice.kt",
+      "blob_sha": "284084501f92a0df1971070dd5ad75eb832dd06a"
+    },
+    {
+      "path": "android/app/src/road/java/com/drivelink/foundation/PhoneContent.kt",
+      "blob_sha": "488052916bb4acee1a58da8c6687ab45e01c7812"
+    }
+  ],
+  "public_references": [
+    {
+      "repository": "YegorkaPomidorka/headswap",
+      "revision": "366fc4b924eca063167136f9d2716e250623bea9",
+      "blob_entries": 756,
+      "truncated": false,
+      "matching_runtime_files": []
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap",
+      "revision": "9d7d052b06b9e431ce1571e42f06eed01367897d",
+      "blob_entries": 682,
+      "truncated": false,
+      "matching_runtime_files": []
+    },
+    {
+      "repository": "hp8crn9vmd-code/headswap_desk",
+      "revision": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "blob_entries": 753,
+      "truncated": false,
+      "matching_runtime_files": []
+    },
+    {
+      "repository": "hp8crn9vmd-code/HSD",
+      "revision": "1cc8cd3a60d415c1d776e8139f8933090e508cfb",
+      "blob_entries": 1094,
+      "truncated": false,
+      "matching_runtime_files": []
+    },
+    {
+      "repository": "hp8crn9vmd-code/carlife",
+      "revision": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "blob_entries": 1312,
+      "truncated": false,
+      "matching_runtime_files": []
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarProjection",
+      "revision": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "blob_entries": 127,
+      "truncated": false,
+      "matching_runtime_files": []
+    },
+    {
+      "repository": "hp8crn9vmd-code/CarPToCarL",
+      "revision": "2cecbe399f343b7d187b392ebc3db5120471ba53",
+      "blob_entries": 526,
+      "truncated": false,
+      "matching_runtime_files": []
+    },
+    {
+      "repository": "SadykovIV/headswap_desk",
+      "revision": "a421819dcbebd4992057820b1b8dc17f54d1ff8e",
+      "blob_entries": 753,
+      "truncated": false,
+      "matching_runtime_files": []
+    },
+    {
+      "repository": "SadykovIV/HSD",
+      "revision": "e46710b0d20d866e02e07b7432dd6ff60b0d1375",
+      "blob_entries": 31,
+      "truncated": false,
+      "matching_runtime_files": []
+    },
+    {
+      "repository": "674809/carlife",
+      "revision": "f9522db31a5244b89a2f3f555b2e0ad882b48674",
+      "blob_entries": 1312,
+      "truncated": false,
+      "matching_runtime_files": []
+    },
+    {
+      "repository": "aa112901/CarProjection",
+      "revision": "b1ae81117e4baaf809d594fd11af25a0534051fa",
+      "blob_entries": 127,
+      "truncated": false,
+      "matching_runtime_files": []
+    },
+    {
+      "repository": "jjuugk/CarPToCarL",
+      "revision": "6c6bd46c85d3fa00577d9e836033d52ce7df44c9",
+      "blob_entries": 526,
+      "truncated": false,
+      "matching_runtime_files": []
+    }
+  ],
+  "excluded": "Private myproject source and two release references; no APK comparison",
+  "partial_or_modified_copy_checked": false,
+  "rights_cleared": false,
+  "import_approved": false
+}

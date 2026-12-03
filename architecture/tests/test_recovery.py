@@ -91,3 +91,39 @@ class RecoveryTests(unittest.TestCase):
         self.assertTrue(self.r.blocked)
         self.assertIsNone(self.r.pending)
         self.assertEqual(self.r.retry(t,250),Error.STALE)
+
+    def test_clock_upper_bound_rejected_without_mutation(self):
+        maximum=2**63-1
+        self.assertEqual(self.r.start(2,maximum+1),Error.INVALID)
+        self.assertEqual(self.r.dispatcher.model.state.generation,1)
+        self.assertEqual(self.r.now,0)
+        self.assertEqual(self.r.fault(1,Cause.TIMEOUT,maximum+1),Error.INVALID)
+        self.assertEqual(self.r.dispatcher.model.state.phase,Phase.NEGOTIATING)
+        t=self.r.fault(1,Cause.TIMEOUT,0)
+        self.assertEqual(self.r.retry(t,maximum+1),Error.INVALID)
+        self.assertEqual(self.r.pending,t)
+        self.assertEqual(self.r.now,0)
+
+    def test_deadline_overflow_retires_authority_without_ticket(self):
+        from state_model import Signal
+        maximum=2**63-1
+        self.r.dispatcher.submit(1,1,Signal.PROTOCOL_READY)
+        self.assertEqual(self.r.fault(1,Cause.TIMEOUT,maximum-249),Error.OVERFLOW)
+        self.assertEqual(self.r.dispatcher.model.state.phase,Phase.FAULT)
+        self.assertFalse(self.r.dispatcher.model.state.protocol)
+        self.assertEqual(len(self.r.dispatcher.pending),0)
+        self.assertTrue(self.r.blocked)
+        self.assertIsNone(self.r.pending)
+        self.assertEqual(self.r.attempt,0)
+        self.assertEqual(self.r.retry(Ticket(1,1,maximum),maximum),Error.STALE)
+
+    def test_exact_maximum_deadline_is_valid(self):
+        maximum=2**63-1
+        t=self.r.fault(1,Cause.TRANSPORT,maximum-250)
+        self.assertEqual(t,Ticket(1,1,maximum))
+        self.assertEqual(self.r.retry(t,maximum-1),Error.TIMEOUT)
+        self.assertIsNone(self.r.retry(t,maximum))
+        self.assertEqual(self.r.dispatcher.model.state.generation,2)
+        self.assertEqual(self.r.fault(2,Cause.TIMEOUT,maximum),Error.OVERFLOW)
+        self.assertIsNone(self.r.pending)
+        self.assertTrue(self.r.blocked)

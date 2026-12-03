@@ -30,7 +30,13 @@ internal class DiagnosticViewOwner(
     fun syncExposure(attached: Boolean, windowVisible: Boolean, shown: Boolean, focused: Boolean) =
         expose(attached && windowVisible && shown && focused)
 
-    fun enable(explicitConsent: Boolean) = session.enable(explicitConsent)
+    fun enable(explicitConsent: Boolean): Boolean {
+        if (!explicitConsent) {
+            disable()
+            return false
+        }
+        return session.enable(true)
+    }
 
     fun disable() {
         session.disable()

@@ -311,3 +311,19 @@ class IntegratedSessionRecoveryTests(unittest.TestCase):
         self.assertIs(self.route._playback_checkpoint,cp)
         self.detach(1,1010)
         self.assertEqual(self.route.resource_census().retained_hints,1)
+
+    def test_recovery_advice_retired_across_audio_interruption_in_final_route(self):
+        from audio_interruption_route import AudioInterruption, InterruptionAction
+        self.save_all()
+        x=self.reconnect()
+        a=self.advice(x)
+        self.assertTrue(self.route.receive_audio_interruption(
+            AudioInterruption(2,"focus",1,InterruptionAction.BEGIN),1024))
+        self.assertTrue(self.route.receive_audio_interruption(
+            AudioInterruption(2,"focus",1,InterruptionAction.END),1025))
+        self.assertEqual(self.accept_app(x,a,1026),("stale",None))
+        self.assertEqual(self.proposal(x,1027),("absent",None))
+        self.assertIsNone(self.route._recovery_advice)
+        self.assertTrue(self.c.allowed(self.ticket))
+        self.assertEqual(self.route.resource_census().retained_hints,2)
+        self.detach(2,1028)

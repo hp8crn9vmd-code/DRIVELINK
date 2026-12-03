@@ -109,20 +109,29 @@ class CallAudioRoute(AudioPriorityRoute):
     def observe_call(self,event,now_ms):
         if type(event) is not CallEvent:
             raise ValueError("explicit call fixture event required")
-        current=self._call_scope(now_ms)
-        if current is None:
+        # Reject foreign, replayed or illegal events before advancing the
+        # shared audio clock or resetting call state for a different grant.
+        bounded(now_ms,0,MAX_TIME)
+        owner=self._owner
+        display,grant=owner._display,owner._grant
+        if (display is None or grant is None or
+                (event.scope,event.request_id,event.sampled_ms)!=
+                (display.scope,display.request_id,now_ms)):
             return False
-        display,grant=current
-        if ((event.scope,event.request_id,event.sampled_ms)!=(display.scope,display.request_id,now_ms)
-                or event.sequence<=self._call_sequence):
+        same_grant=grant is self._call_grant
+        sequence=self._call_sequence if same_grant else 0
+        last_id=self._last_call_id if same_grant else 0
+        old=self._call_event if same_grant else None
+        if event.sequence<=sequence:
             return False
-        old=self._call_event
         if old is None:
-            if (event.call_id<=self._last_call_id or
+            if (event.call_id<=last_id or
                     event.state not in (CallState.INCOMING,CallState.OUTGOING)):
                 return False
         elif (event.call_id!=old.call_id or
                 event.state not in (old.state,CallState.ACTIVE,CallState.ENDED)):
+            return False
+        if self._call_scope(now_ms) is None:
             return False
         self._call_sequence=event.sequence
         self._last_call_id=event.call_id

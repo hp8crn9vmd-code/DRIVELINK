@@ -227,3 +227,42 @@ class CallAudioTests(unittest.TestCase):
         r,e,focus=self.active_call()
         with self.assertRaises(ValueError):
             self.evidence(r,e,focus,system_route_allowed=1)
+
+    def test_foreign_call_event_cannot_advance_audio_clock(self):
+        lease=self.focus(AudioPurpose.MEDIA,1001)
+        before=self.route._audio_last_ms
+        for changes in (dict(scope=replace(self.d.scope,revision=2)),
+                        dict(request_id=self.d.request_id+1),
+                        dict(sampled_ms=4999)):
+            with self.subTest(changes=changes):
+                e=self.event(CallState.INCOMING,5000,**changes)
+                self.assertFalse(self.route.observe_call(e,5000))
+                self.assertEqual(self.route._audio_last_ms,before)
+                self.assertIs(self.route._focus,lease)
+        self.assertIs(self.route.current_audio_focus(1002),lease)
+        self.observe(CallState.INCOMING,1003)
+        self.assertIs(self.route.current_audio_focus(1004).purpose,AudioPurpose.CALL)
+
+    def test_replay_and_illegal_call_events_preserve_current_clock_and_focus(self):
+        e=self.observe(CallState.INCOMING,1001)
+        lease=self.route.current_audio_focus(1002)
+        before=self.route._audio_last_ms
+        for invalid in (self.event(CallState.ACTIVE,5000,1),
+                        self.event(CallState.OUTGOING,5000,2),
+                        self.event(CallState.ENDED,5000,2,2)):
+            self.assertFalse(self.route.observe_call(invalid,5000))
+            self.assertEqual(self.route._audio_last_ms,before)
+            self.assertIs(self.route._call_event,e)
+            self.assertIs(self.route._focus,lease)
+        active=self.observe(CallState.ACTIVE,1003,2)
+        self.assertIs(self.route.current_call(1004),active)
+        self.assertIs(self.route.current_audio_focus(1004),lease)
+
+    def test_invalid_initial_call_does_not_create_state_or_advance_clock(self):
+        self.focus(AudioPurpose.MEDIA,1001)
+        before=(self.route._audio_last_ms,self.route._call_grant,self.route._call_sequence)
+        self.assertFalse(self.route.observe_call(self.event(CallState.ACTIVE,5000),5000))
+        self.assertEqual((self.route._audio_last_ms,self.route._call_grant,
+                          self.route._call_sequence),before)
+        self.assertIsNone(self.route.current_call(1002))
+        self.observe(CallState.OUTGOING,1003)

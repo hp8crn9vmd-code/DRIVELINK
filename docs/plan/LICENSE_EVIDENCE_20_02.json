@@ -1,0 +1,213 @@
+{
+  "baseline_commit": "614ceb875901fd63575fc548fec76ec805c56591",
+  "license_artifact": {
+    "id": 15653394948,
+    "run_id": 46972024335,
+    "head": "b90936c07bf88e6dca25f2389c9b15adf30ce3e9",
+    "sha256": "16ca5a313671faf76940be5cd62e171907348090ea23d5d28ae1893d0e0b0959",
+    "archive_sha256_matched": true,
+    "zip_crc_passed": true,
+    "records": 310,
+    "unique_coordinates": 310,
+    "release_approved": false,
+    "categories": {
+      "PERMISSIVE_DECLARATION_NOTICE_REVIEW": 282,
+      "SDK_TERMS_REVIEW": 5,
+      "COPYLEFT_REVIEW": 6,
+      "MULTIPLE_DECLARATIONS_REVIEW": 9,
+      "EXCEPTION_AND_DUAL_TERMS_REVIEW": 1,
+      "METADATA_ONLY_NO_DECLARATION": 3,
+      "CUSTOM_TERMS_REVIEW": 4
+    }
+  },
+  "components": [
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+      "scope": "APP_RUNTIME_CANDIDATE",
+      "declared_license": "Apache-2.0",
+      "jar_notices": [],
+      "decision": "NOTICE_AND_DISTRIBUTION_REVIEW_REQUIRED"
+    },
+    {
+      "coordinate": "org.jetbrains:annotations:13.0",
+      "scope": "APP_RUNTIME_CANDIDATE",
+      "declared_license": "Apache-2.0",
+      "jar_notices": [],
+      "decision": "NOTICE_AND_DISTRIBUTION_REVIEW_REQUIRED"
+    },
+    {
+      "coordinate": "junit:junit:4.13.2",
+      "scope": "UNIT_TEST_ONLY",
+      "declared_license": "EPL-1.0",
+      "jar_notices": [
+        {
+          "name": "LICENSE-junit.txt",
+          "sha256": "9648bb2891b9813970bddb68d4be8a5e6ec8280d0180a53dfb29236b579c55bb"
+        }
+      ],
+      "decision": "NOT_APPROVED_FOR_REDISTRIBUTION"
+    },
+    {
+      "coordinate": "org.hamcrest:hamcrest-core:1.3",
+      "scope": "UNIT_TEST_ONLY",
+      "declared_license": "New BSD License (BSD-3-Clause declaration)",
+      "jar_notices": [
+        {
+          "name": "LICENSE.txt",
+          "sha256": "1cde867cab5c8e842929da5391cef98b4017314822270e934e8e2eef3767c666"
+        }
+      ],
+      "decision": "NOT_APPROVED_FOR_REDISTRIBUTION"
+    }
+  ],
+  "reference_license_decisions": {
+    "hold-copyleft": 8,
+    "conditional-permissive": 4,
+    "no-copy": 3
+  },
+  "reference_import_approvals": 0,
+  "product_license": "undecided",
+  "release_approved": false,
+  "scope": "Historical resolved graph and license declarations; not current APK composition or redistribution clearance",
+  "current_verified_snapshot": {
+    "head": "05aa456144e51440960203705c9f1fb554b72b79",
+    "archive_checks": [
+      {
+        "id": 15714830352,
+        "sha256": "53f415c0e31af873a377e98de43a4077e08a8190f05f5d301089dd85d0809ef3",
+        "files": 36
+      },
+      {
+        "id": 15714215625,
+        "sha256": "011ea429944f368be26a5e6eff62962c04d53ebfdcf044a30422139ed9d576db",
+        "files": 4
+      },
+      {
+        "id": 15713102610,
+        "sha256": "09bd81dd272426ff9b8e3cdc3c6eb375fcc6c309966ec5d325669b72f7ac5954",
+        "files": 1
+      }
+    ],
+    "all_sha256_matched": true,
+    "all_zip_crc_passed": true,
+    "baseline_artifacts": 542,
+    "pinned_components": 310,
+    "root_plugin_components": 111,
+    "resolved_components": 4,
+    "advisory_status": "NO_MATCHES_REPORTED",
+    "queried_at_utc": "2026-12-03T11:35:34.414441+00:00",
+    "runtime_candidates": [
+      "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+      "org.jetbrains:annotations:13.0"
+    ],
+    "test_only": [
+      "junit:junit:4.13.2",
+      "org.hamcrest:hamcrest-core:1.3"
+    ],
+    "license_evidence_exceptions": [
+      {
+        "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+        "current": "NO_PINNED_POM",
+        "historical": "Apache-2.0 declaration; not current pinned POM evidence"
+      },
+      {
+        "coordinate": "org.hamcrest:hamcrest-core:1.3",
+        "current": "NOT_DECLARED_OR_INHERITED",
+        "historical": "New BSD declaration and JAR license hash; obligations remain open"
+      }
+    ],
+    "apk_binaries_retained": false,
+    "manifest_reports_reviewed": 2,
+    "lab_tests": 223,
+    "road_tests": 8,
+    "release_approved": false
+  },
+  "latest_verified_snapshot": {
+    "head": "8c6c08ced9e8eaef7349d082cffed74cc7bc8d02",
+    "verified_on": "2026-12-03",
+    "archive_checks": [
+      {
+        "id": 15715464505,
+        "run": 47100692783,
+        "sha256": "cc3429855fdcc8b1fcb5d8b8621a25aa39bb7d5754c1d5394a92c2cb08052a98",
+        "files": 38
+      },
+      {
+        "id": 15715638749,
+        "run": 47100692608,
+        "sha256": "7b94524da514c53b9be9d98bf26247aee408ead975b6aaa0c1e69ab931c1dd36",
+        "files": 1
+      },
+      {
+        "id": 15715628746,
+        "run": 47100692608,
+        "sha256": "959d39bf0d6f717ea95cdfd46e058b34ea6436cece75e23d4f804dd474ab7f85",
+        "files": 5
+      }
+    ],
+    "all_sha256_matched": true,
+    "all_zip_crc_passed": true,
+    "lab_tests": 223,
+    "road_tests": 8,
+    "failures_errors_skips": 0,
+    "active_pins": 542,
+    "pinned_coordinates": 310,
+    "root_plugin_components": 111,
+    "resolved_components": 4,
+    "osv_status": "NO_MATCHES_REPORTED",
+    "queried_at_utc": "2026-12-03T11:58:53.082230+00:00",
+    "apk_inventory": [
+      {
+        "flavor": "lab",
+        "bytes": 184396,
+        "sha256": "cd03a0e567d37ab9b243ffa531a32c684c56d54455c8ae52900a57fb82a351ab",
+        "entries": 20,
+        "notice_candidates": 0
+      },
+      {
+        "flavor": "road",
+        "bytes": 27108,
+        "sha256": "c39871a37722151ec5e99b2bd4cbacedbb688e81043c3c665133cf30e16429d5",
+        "entries": 20,
+        "notice_candidates": 0
+      }
+    ],
+    "jar_inventory": [
+      {
+        "coordinate": "junit:junit:4.13.2",
+        "scope": "UNIT_TEST_ONLY",
+        "jar_sha256": "8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3",
+        "entries": 389,
+        "pom_status": "DECLARED_REVIEW_REQUIRED",
+        "notice_candidates": 1
+      },
+      {
+        "coordinate": "org.hamcrest:hamcrest-core:1.3",
+        "scope": "UNIT_TEST_ONLY",
+        "jar_sha256": "66fdef91e9739348df7a096aa384a5685f4e875584cce89386a7a47251c4d8e9",
+        "entries": 52,
+        "pom_status": "NOT_DECLARED_OR_INHERITED",
+        "notice_candidates": 1
+      },
+      {
+        "coordinate": "org.jetbrains:annotations:13.0",
+        "scope": "APP_RUNTIME_CANDIDATE",
+        "jar_sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478",
+        "entries": 45,
+        "pom_status": "DECLARED_REVIEW_REQUIRED",
+        "notice_candidates": 0
+      },
+      {
+        "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+        "scope": "APP_RUNTIME_CANDIDATE",
+        "jar_sha256": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
+        "entries": 1059,
+        "pom_status": "NO_PINNED_POM",
+        "notice_candidates": 0
+      }
+    ],
+    "apk_attribution_verified": false,
+    "notice_completeness_verified": false,
+    "release_approved": false
+  }
+}

@@ -52,6 +52,18 @@ class ApplicationRecoveryRoute(USBDisconnectionRoute):
         self._recovery_advice=None
         super()._on_application_request(request)
 
+    def observe_call(self,event,now_ms):
+        accepted=super().observe_call(event,now_ms)
+        if accepted:
+            self._recovery_advice=None
+        return accepted
+
+    def receive_audio_interruption(self,event,now_ms):
+        accepted=super().receive_audio_interruption(event,now_ms)
+        if accepted:
+            self._recovery_advice=None
+        return accepted
+
     def _recovery_ready(self,inventory,ticket,now_ms):
         if (type(inventory) is not AppInventory or inventory is not self._apps
                 or ticket is not self._apps_ticket
@@ -74,6 +86,12 @@ class ApplicationRecoveryRoute(USBDisconnectionRoute):
                 or not self._recovery_ready(inventory,ticket,now_ms)):
             return "not_ready",None
         if self._recovery_advice is not None:
+            # Do not retain expired advice as an indefinitely busy operation.
+            # The underlying hint was consumed at proposal; never recreate it.
+            advice,_,_=self._recovery_advice
+            if now_ms>=advice.expires_ms:
+                self._recovery_advice=None
+                return "expired",None
             return "busy",None
         try:
             hint=self._session_store.consume(now_ms)

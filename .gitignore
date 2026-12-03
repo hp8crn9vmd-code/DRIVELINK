@@ -1,0 +1,24 @@
+# Machine-local configuration and credentials; never commit signing material.
+.env
+.env.*
+.netrc
+credentials.json
+local.properties
+key.properties
+keystore.properties
+signing.properties
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+*.[jJ][kK][sS]
+*.[kK][eE][yY][sS][tT][oO][rR][eE]
+*.[pP]12
+*.[pP][fF][xX]
+*.[pP][kK][cC][sS]12
+*.[pP][eE][mM]
+*.[kK][eE][yY]
+
+# Python local build/test byproducts.
+__pycache__/
+*.py[cod]

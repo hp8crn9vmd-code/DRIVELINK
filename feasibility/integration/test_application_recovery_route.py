@@ -255,3 +255,48 @@ class ApplicationRecoveryTests(unittest.TestCase):
         self.assertEqual((status,receipt),("launch_failed",None))
         self.assertIsNone(self.route.current_application(self.ticket,1026))
         self.assertEqual(self.accept(x,a,1027),("stale",None))
+
+    def test_expired_proposal_releases_busy_state_without_recreating_hint(self):
+        self.saved()
+        x=self.reconnect()
+        a=self.advice(x)
+        self.assertEqual(self.proposal(x,a.expires_ms-1),("busy",None))
+        self.assertEqual(self.proposal(x,a.expires_ms),("expired",None))
+        self.assertIsNone(self.route._recovery_advice)
+        self.assertFalse(self.path.exists())
+        self.assertEqual(self.proposal(x,a.expires_ms+1),("absent",None))
+        self.assertEqual(self.accept(x,a,a.expires_ms+2),("stale",None))
+
+    def test_completed_call_or_audio_interruption_cannot_revive_advice(self):
+        for kind in ("call","audio"):
+            with self.subTest(kind=kind):
+                self.setUp()
+                self.saved()
+                x=self.reconnect()
+                a=self.advice(x)
+                if kind=="call":
+                    self.assertTrue(self.route.observe_call(CallEvent(self.d.scope,
+                        self.d.request_id,1,1,CallState.INCOMING,1024),1024))
+                    self.assertTrue(self.route.observe_call(CallEvent(self.d.scope,
+                        self.d.request_id,2,1,CallState.ENDED,1025),1025))
+                else:
+                    self.assertTrue(self.route.receive_audio_interruption(
+                        AudioInterruption(2,"focus",1,InterruptionAction.BEGIN),1024))
+                    self.assertTrue(self.route.receive_audio_interruption(
+                        AudioInterruption(2,"focus",1,InterruptionAction.END),1025))
+                self.assertIsNone(self.route._recovery_advice)
+                self.assertEqual(self.accept(x,a,1026),("stale",None))
+                self.assertFalse(self.path.exists())
+                self.assertEqual(self.proposal(x,1027),("absent",None))
+                self.assertIs(self.route.session_state(1027).phase,SessionPhase.READY)
+
+    def test_rejected_interruption_does_not_destroy_valid_recovery_advice(self):
+        self.saved()
+        x=self.reconnect()
+        a=self.advice(x)
+        self.assertFalse(self.route.receive_audio_interruption(
+            AudioInterruption(1,"focus",1,InterruptionAction.BEGIN),1024))
+        self.assertFalse(self.route.observe_call(CallEvent(replace(self.d.scope,generation=1),
+            self.d.request_id,1,1,CallState.INCOMING,1024),1024))
+        self.assertIs(self.route._recovery_advice[0],a)
+        self.assertEqual(self.accept(x,a,1025)[0],"eligible_for_attempt")

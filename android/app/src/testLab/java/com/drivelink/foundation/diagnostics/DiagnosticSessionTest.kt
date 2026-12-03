@@ -47,6 +47,23 @@ class DiagnosticSessionTest {
         s.leave(); s.leave()
         assertFalse(s.enable(true))
     }
+    @Test fun explicitRefusalRetiresPreviouslyGrantedConsent() {
+        val journal = DiagnosticJournal()
+        val session = DiagnosticSession(journal)
+        session.enter()
+        assertTrue(session.enable(true))
+        journal.record(DiagnosticEvent.USB_SELECTED)
+        assertTrue(session.summary().contains("USB_SELECTED"))
+        assertFalse(session.enable(false))
+        assertTrue(session.active)
+        assertFalse(session.recording)
+        assertTrue(session.summary().contains("DISABLED"))
+        journal.record(DiagnosticEvent.USB_REJECTED)
+        assertFalse(session.enable(false))
+        assertTrue(session.enable(true))
+        assertFalse(session.summary().contains("USB_"))
+    }
+
     @Test fun independentOwnerStartsDisabled() {
         val j=DiagnosticJournal(); val s=DiagnosticSession(j)
         s.enter(); s.enable(true); j.record(DiagnosticEvent.USB_SELECTED)

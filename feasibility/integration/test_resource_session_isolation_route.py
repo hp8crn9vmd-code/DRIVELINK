@@ -287,3 +287,107 @@ class ResourceSessionIsolationTests(unittest.TestCase):
         self.assertTrue(census.quiescent)
         self.assertEqual(census.retained_hints,1)
         self.assertFalse(census.physical_resources_verified)
+
+    def test_superseded_optimization_window_in_same_generation_isolated(self):
+        self.start()
+        old=self.call(self.route.begin_optimization,1003)
+        new=self.call(self.route.begin_optimization,1004)
+        self.assertIsNotNone(old)
+        self.assertIsNotNone(new)
+        self.assertIsNot(old,new)
+        pending=self.route._optimization
+        before=self.route.resource_census()
+        for stale in (old,replace(new)):
+            with self.subTest(stale=stale):
+                self.assertIsNone(self.route.finish_optimization(stale,self.ticket,
+                    self.requests,1005,"fixture",**self.kw))
+                self.assertIs(self.route._optimization,pending)
+                self.assertIs(self.route._rate_baseline,pending[1])
+                self.assertIs(self.route._transfer_window,pending[2])
+                self.assertIs(self.route._timing_window,pending[3])
+                self.assertIs(self.route._resource_window,pending[4])
+                self.assertEqual(self.route.resource_census(),before)
+        self.assertTrue(self.c.allowed(self.ticket))
+        self.assertTrue(self.route.detach(1,1006))
+        self.assertTrue(self.route.resource_census().quiescent)
+
+    def test_same_generation_stale_monitor_tokens_do_not_retire_replacements(self):
+        self.start()
+        methods=((self.route.begin_transfer_window,self.route.finish_transfer_window,"_transfer_window"),
+                 (self.route.begin_latency_window,self.route.finish_latency_window,"_timing_window"),
+                 (self.route.begin_resource_window,self.route.finish_resource_window,"_resource_window"))
+        for index,(begin,finish,slot) in enumerate(methods):
+            with self.subTest(slot=slot):
+                now=1003+3*index
+                old=self.call(begin,now)
+                new=self.call(begin,now+1)
+                self.assertIsNotNone(old)
+                self.assertIsNotNone(new)
+                before=self.route.resource_census()
+                for stale in (old,replace(new)):
+                    self.assertIsNone(finish(stale,self.ticket,self.requests,
+                        now+2,"fixture",**self.kw))
+                    self.assertIs(getattr(self.route,slot),new)
+                    self.assertEqual(self.route.resource_census(),before)
+        self.assertTrue(self.c.allowed(self.ticket))
+        self.assertTrue(self.route.detach(1,1013))
+        self.assertTrue(self.route.resource_census().quiescent)
+
+    def test_retired_geometry_epoch_cannot_destroy_new_buffer_or_gesture(self):
+        from input_event_route import InputEvent, Action
+        from audio_touch_model import AudioTouchReport
+        from media_capability_model import TouchMode
+
+        self.start()
+        old=self.ticket
+        self.assertTrue(self.call(self.route.produce,1003))
+        item=self.call(self.route.consume,1003)
+        receipt=self.route.present_fixture(item,old,self.requests,1004,"fixture",**self.kw)
+        self.assertIsNotNone(receipt)
+        target,queries,evidence=self.declaration(1,2,self.c.n.request+1,Resolution(160,90),90,1005)
+        self.assertIsNotNone(self.route.request_geometry_change(old,target,self.requests,
+            1005,"fixture",**self.kw))
+        self.activate(target,queries,evidence,1006)
+        self.assertEqual(old[0].generation,self.ticket[0].generation)
+        self.assertLess(old[1],self.ticket[1])
+        self.assertFalse(self.c.allowed(old))
+        self.assertTrue(self.call(self.route.produce,1007))
+        fresh_item=self.call(self.route.consume,1007)
+        current=self.route.present_fixture(fresh_item,self.ticket,self.requests,1008,
+            "fixture",**self.kw)
+        self.assertIsNotNone(current)
+        reports=(AudioTouchReport(1,Side.PHONE,touch=(TouchMode(160,90,1),)),
+                 AudioTouchReport(1,Side.RECEIVER,touch=(TouchMode(
+                    target.area.canvas.w,target.area.canvas.h,1),)))
+        x,y=current.layout.content.x,current.layout.content.y
+        down=self.route.process_input(InputEvent(1,Action.DOWN,x,y),current,self.ticket,
+            self.requests,1009,"fixture",touch_reports=reports,**self.kw)
+        self.assertIsNotNone(down)
+        before=self.route.resource_census()
+        owner=self.route._active_encoder
+        self.assertIsNone(self.route.process_input(InputEvent(99,Action.MOVE,x,y),receipt,old,
+            self.requests,1010,"fixture",touch_reports=reports,**self.kw))
+        self.assertIsNone(self.route.map_display_point(receipt,x,y,old,self.requests,
+            1010,"fixture",**self.kw))
+        self.assertFalse(self.route.produce(old,self.requests,1010,"fixture",**self.kw))
+        self.assertIsNone(self.route.consume(old,self.requests,1010,"fixture",**self.kw))
+        self.assertIs(self.route._active_encoder,owner)
+        self.assertIs(self.route._presentation,current)
+        self.assertEqual(self.route.resource_census(),before)
+        self.assertTrue(self.c.gesture)
+        up=self.route.process_input(InputEvent(2,Action.UP,x,y),current,self.ticket,
+            self.requests,1011,"fixture",touch_reports=reports,**self.kw)
+        self.assertIsNotNone(up)
+        self.assertFalse(up.dispatch_authorized)
+        self.assertFalse(self.c.gesture)
+
+    def test_retired_epoch_filter_never_grants_current_or_future_ticket(self):
+        self.start()
+        grant,epoch=self.ticket
+        self.assertFalse(self.route._older_ticket(self.ticket))
+        self.assertFalse(self.route._older_ticket((grant,epoch)))
+        self.assertFalse(self.route._older_ticket((grant,epoch+1)))
+        self.assertFalse(self.route._older_ticket((grant,True)))
+        self.assertFalse(self.route._older_ticket((grant,-1)))
+        self.assertFalse(self.c.allowed((grant,epoch)))
+        self.assertFalse(self.c.allowed((grant,epoch+1)))

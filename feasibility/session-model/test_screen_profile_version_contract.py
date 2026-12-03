@@ -156,3 +156,30 @@ class ProfileVersionTests(unittest.TestCase):
             c.execute("UPDATE metadata SET tag=?",(bytes(32),))
         with self.assertRaises(StorageError):
             VersionedProfileStore(self.path,SECRET)
+
+    def test_v1_missing_profile_primary_key_rejects_migration(self):
+        self.seed()
+        with sqlite3.connect(self.path) as c:
+            c.execute("ALTER TABLE profiles RENAME TO original_profiles")
+            c.execute("CREATE TABLE profiles (id TEXT, key_version INTEGER NOT NULL, digest TEXT NOT NULL, revision INTEGER NOT NULL, payload BLOB NOT NULL, mac BLOB NOT NULL)")
+            c.execute("INSERT INTO profiles SELECT * FROM original_profiles")
+            c.execute("DROP TABLE original_profiles")
+        with self.assertRaisesRegex(StorageError,"primary key"):
+            VersionedProfileStore(self.path,SECRET)
+        self.assertEqual(self.version(),1)
+        with sqlite3.connect(self.path) as c:
+            self.assertEqual(c.execute("SELECT count(*) FROM profiles").fetchone()[0],1)
+            self.assertEqual({r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")},{"metadata","profiles"})
+
+    def test_v2_missing_primary_key_rejected_for_each_record_table(self):
+        for table in ("profiles","plan_hints_v1","class_lineage_v1"):
+            with self.subTest(table=table):
+                self.path=Path(self.tmp.name)/(table+".sqlite")
+                self.seed(VersionedProfileStore)
+                with sqlite3.connect(self.path) as c:
+                    c.execute("ALTER TABLE "+table+" RENAME TO original_records")
+                    c.execute("CREATE TABLE "+table+" AS SELECT * FROM original_records")
+                    c.execute("DROP TABLE original_records")
+                with self.assertRaisesRegex(StorageError,"primary key"):
+                    VersionedProfileStore(self.path,SECRET)
+                self.assertEqual(self.version(),2)

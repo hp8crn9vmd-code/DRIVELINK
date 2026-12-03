@@ -90,9 +90,18 @@ class USBDisconnectionRoute(SessionStorageRoute):
         return True
 
     def _older_ticket(self,ticket):
-        # Historical callbacks are not evidence about the current session.
-        return (type(ticket) is tuple and len(ticket)==2 and type(ticket[0]) is Grant
-                and ticket[0].generation<self.coordinator.n.generation)
+        # Geometry changes and OEM preemption can retire a media epoch
+        # without changing the USB generation. Reject those callbacks before
+        # they reach destructive current-owner checks. Never authorize a
+        # ticket here: current identity and all readiness gates still apply.
+        c=self.coordinator
+        if (type(ticket) is not tuple or len(ticket)!=2
+                or type(ticket[0]) is not Grant):
+            return False
+        generation=ticket[0].generation
+        return (generation<c.n.generation
+                or (generation==c.n.generation and type(ticket[1]) is int
+                    and 0<=ticket[1]<c.epoch))
 
     def _current_apps(self,inventory,ticket,now_ms):
         if self._older_ticket(ticket):

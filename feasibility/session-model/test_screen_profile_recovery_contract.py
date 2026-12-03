@@ -180,3 +180,18 @@ class ProfileRecoveryTests(unittest.TestCase):
                 fn(self.path,self.restored,SECRET)
             self.assertFalse(self.restored.exists())
         self.assertEqual(self.path.read_bytes(),before)
+
+    def test_recovery_rejects_missing_profile_primary_key(self):
+        self.seed()
+        with sqlite3.connect(self.path) as c:
+            c.execute("ALTER TABLE profiles RENAME TO original_profiles")
+            c.execute("CREATE TABLE profiles AS SELECT * FROM original_profiles")
+            c.execute("INSERT INTO profiles SELECT * FROM original_profiles")
+            c.execute("DROP TABLE original_profiles")
+        before=self.path.read_bytes()
+        for fn in (create_backup,restore_backup,salvage_capabilities):
+            with self.subTest(operation=fn.__name__):
+                with self.assertRaisesRegex(StorageError,"primary key"):
+                    fn(self.path,self.restored,SECRET)
+                self.assertFalse(self.restored.exists())
+                self.assertEqual(self.path.read_bytes(),before)

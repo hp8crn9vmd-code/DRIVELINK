@@ -168,3 +168,24 @@ class ResourceMonitoringTests(unittest.TestCase):
         w=self.begin()
         self.route.stop_resource_monitor()
         self.assertIsNone(self.finish(w))
+
+    def test_foreign_supplemental_does_not_mask_current_pressure(self):
+        for pressure in (dict(low_memory=True),dict(thermal_status=3)):
+            for foreign in (dict(generation=2),dict(stream="other"),dict(sampled_ms=1006)):
+                with self.subTest(pressure=pressure,foreign=foreign):
+                    self.setUp()
+                    self.assertTrue(self.call(self.route.produce,1002))
+                    w=self.begin(1003)
+                    self.assertIsNone(self.finish(w,(self.extra(**foreign),),
+                        resource_samples=(self.core(**pressure),)))
+                    self.assertFalse(self.route.coordinator.allowed(self.ticket))
+                    self.assertEqual(self.route.stats.queued_bytes,0)
+                    self.assertIsNone(self.route._active_encoder)
+                    self.assertIsNone(self.route._resource_window)
+
+    def test_foreign_supplemental_with_healthy_core_keeps_media(self):
+        w=self.begin()
+        self.assertIsNone(self.finish(w,(self.extra(stream="other"),)))
+        self.assertTrue(self.route.coordinator.allowed(self.ticket))
+        self.assertIsNotNone(self.route._active_encoder)
+        self.assertIsNone(self.route._resource_window)

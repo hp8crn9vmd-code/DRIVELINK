@@ -143,3 +143,46 @@ class MeasuredSettingsTests(unittest.TestCase):
         self.assertIsNotNone(self.read("video.presented_fps",1006))
         self.assertIsNone(self.call(self.route.sample_rate_window,1026))
         self.assertIsNone(self.read("video.presented_fps",1026))
+
+    def test_conflicting_supplemental_resource_values_retire_previous_measurements(self):
+        self.start()
+        for start,stamp,end,conflict in ((1001,1005,1011,False),(1012,1015,1022,True)):
+            with self.subTest(conflict=conflict):
+                w=self.call(self.route.begin_resource_window,start)
+                self.assertIsNotNone(w)
+                self.kw["resource_samples"]=(replace(self.kw["resource_samples"][0],sampled_ms=stamp),)
+                t=ResourceTelemetry(1,"fixture",stamp,cpu_permille=0,
+                                    process_memory_bytes=123,device_power_mw=456)
+                telemetry=(t,replace(t,cpu_permille=1)) if conflict else (t,t)
+                result=self.route.finish_resource_window(w,self.ticket,self.requests,end,
+                    "fixture",telemetry=telemetry,**self.kw)
+                self.assertTrue(result.media_ready)
+                self.assertEqual(result.supplemental_conflict,conflict)
+                for key,value in (("performance.cpu",0),("performance.memory",123),("performance.power",456)):
+                    observed=self.read(key,end)
+                    if conflict:
+                        self.assertIsNone(observed)
+                    else:
+                        self.assertEqual(observed.value,value)
+                        self.assertIsNone(observed.actual_measured)
+                thermal=self.read("performance.thermal",end)
+                self.assertIsNotNone(thermal)
+                self.assertEqual(thermal.sampled_ms,stamp)
+                self.assertFalse(thermal.physical_verified)
+
+    def test_foreign_supplemental_sample_cannot_refresh_prior_measurement(self):
+        self.start()
+        w=self.call(self.route.begin_resource_window,1001)
+        self.kw["resource_samples"]=(replace(self.kw["resource_samples"][0],sampled_ms=1005),)
+        t=ResourceTelemetry(1,"fixture",1005,cpu_permille=123)
+        self.assertIsNotNone(self.route.finish_resource_window(w,self.ticket,self.requests,1011,
+            "fixture",telemetry=(t,),**self.kw))
+        self.assertEqual(self.read("performance.cpu",1011).value,123)
+        w=self.call(self.route.begin_resource_window,1012)
+        self.kw["resource_samples"]=(replace(self.kw["resource_samples"][0],sampled_ms=1015),)
+        foreign=replace(t,stream="other",sampled_ms=1015)
+        self.assertIsNone(self.route.finish_resource_window(w,self.ticket,self.requests,1022,
+            "fixture",telemetry=(foreign,),**self.kw))
+        self.assertIsNone(self.read("performance.cpu",1022))
+        self.assertIsNone(self.read("performance.thermal",1022))
+        self.assertTrue(self.c.allowed(self.ticket))

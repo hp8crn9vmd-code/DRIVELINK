@@ -218,9 +218,20 @@ class SessionStore:
             return None
         try:
             h=self._decode(self._read(),serial,now)
-            self._delete()
         except (OSError,StorageError) as exc:
+            # A rejected live record may contain a historical app label.
+            # Remove its directory entry even if authentication or expiry
+            # failed. Never follow a symlink, retry a read, or restore authority.
+            # This is ordinary unlink, not secure erasure.
+            try:
+                self._delete()
+            except OSError as cleanup:
+                raise StorageError("session record unavailable; cleanup failed") from cleanup
             raise StorageError("session record unavailable") from exc
+        try:
+            self._delete()
+        except OSError as exc:
+            raise StorageError("session record deletion failed") from exc
         return h
 
     def clear(self,now):

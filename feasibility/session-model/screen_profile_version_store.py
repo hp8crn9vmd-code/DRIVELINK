@@ -35,9 +35,16 @@ class VersionedProfileStore(ChangeAwareStore):
             expected=COLUMNS[name]
             if name=="profiles" and version==2:
                 expected+=("record_schema",)
-            actual=tuple(row[1] for row in self._db.execute("PRAGMA table_info("+name+")"))
+            columns=self._db.execute("PRAGMA table_info("+name+")").fetchall()
+            actual=tuple(row[1] for row in columns)
             if actual!=expected:
                 raise StorageError("unexpected table layout")
+            # Column names alone do not establish record uniqueness. Reject a
+            # reconstructed table that lost its single-column primary key.
+            primary=tuple((row[1],row[5]) for row in columns if row[5])
+            required_primary=() if name=="metadata" else (("id",1),)
+            if primary!=required_primary:
+                raise StorageError("unexpected table primary key")
 
     def _verify_records(self):
         bindings,profiles=self._read_all()
