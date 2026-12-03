@@ -101,4 +101,27 @@ class UsbTransportTest {
         assertEquals(Transfer(TransferStatus.OK),q.drain(1,a,1,0))
         assertArrayEquals(byteArrayOf(5),a)
     }
+    @Test fun zeroCountStatusValuesAreBoundedImmutableAndCarryNoSessionAuthority() {
+        for(status in TransferStatus.values()) {
+            val value=Transfer.empty(status)
+            assertEquals(Transfer(status),value)
+            assertSame(value,Transfer.empty(status))
+        }
+        val q=UsbTransport(4)
+        val bytes=byteArrayOf(1,2,3,4)
+        repeat(10000) { index ->
+            val g=index+1L
+            assertEquals(TransferStatus.OK,q.start(g))
+            assertSame(Transfer.empty(TransferStatus.STALE),q.offer(g-1,bytes,0,1))
+            assertSame(Transfer.empty(TransferStatus.OK),q.offer(g,bytes,0,0))
+            assertSame(Transfer.empty(TransferStatus.EMPTY),q.drain(g,bytes,0,1))
+            assertSame(Transfer.empty(TransferStatus.INVALID),q.offer(g,bytes,0,5))
+            assertEquals(Transfer(TransferStatus.OK,4),q.offer(g,bytes,0,4))
+            assertSame(Transfer.empty(TransferStatus.FULL),q.offer(g,bytes,0,1))
+            assertEquals(TransferStatus.OK,q.close(g))
+            assertSame(Transfer.empty(TransferStatus.CLOSED),q.offer(g,bytes,0,1))
+            assertEquals(0,q.retainedPayloadBytes)
+            assertEquals(0,q.queued)
+        }
+    }
 }

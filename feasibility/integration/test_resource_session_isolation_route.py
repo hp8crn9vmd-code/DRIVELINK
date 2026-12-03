@@ -63,6 +63,69 @@ class ResourceSessionIsolationTests(unittest.TestCase):
             self.assertEqual(self.route.resource_census().retained_hints,0)
             self.assertTrue(self.route.latency_snapshot.accounted)
 
+    def test_sustained_cross_engine_endurance_and_retirement(self):
+        # One route instance, varied fresh display evidence and monotonic
+        # simulated clocks. Real host computation, not physical USB or media.
+        previous=None
+        g=0
+        maximum_slots=0
+        maximum_frames=0
+        maximum_bytes=0
+        for repetition in range(5):
+            for size in (Resolution(160,90),Resolution(90,160),Resolution(100,100)):
+                for rotation in (0,90,180,270):
+                    for fault in ("queued","delivery","oem","monitor"):
+                        g+=1
+                        now=1000+40*g
+                        with self.subTest(generation=g,geometry=size,rotation=rotation,fault=fault):
+                            self.start(g,size,rotation,now)
+                            x=self.inventory(now+2)
+                            self.launch(x,App.PHONE,now=now+3)
+                            self.assertTrue(self.call(self.route.produce,now+5))
+                            self.assertTrue(self.call(self.route.produce,now+6))
+                            current=self.route.resource_census()
+                            self.assertTrue(current.connected)
+                            self.assertEqual(current.generation,g)
+                            self.assertEqual(current.queued_frames,2)
+                            self.assertGreater(current.queued_bytes,0)
+                            self.assertGreater(current.live_slots,0)
+                            self.assertFalse(current.physical_resources_verified)
+                            maximum_slots=max(maximum_slots,current.live_slots)
+                            maximum_frames=max(maximum_frames,current.queued_frames)
+                            maximum_bytes=max(maximum_bytes,current.queued_bytes)
+                            if previous is not None:
+                                self.assertFalse(self.c.allowed(previous))
+                                self.assertFalse(self.route.produce(previous,self.requests,
+                                    now+6,"fixture",**self.kw))
+                                self.assertIsNone(self.route.consume(previous,self.requests,
+                                    now+6,"fixture",**self.kw))
+                                self.assertFalse(self.route.detach(g-1,now+6))
+                                self.assertEqual(self.route.resource_census(),current)
+                            if fault=="delivery":
+                                self.assertIsNotNone(self.call(self.route.consume,now+7))
+                                self.assertTrue(self.c.begin_touch(self.ticket))
+                            elif fault=="oem":
+                                self.assertTrue(self.route.receive_overlay(
+                                    OverlayEvent(g,"menu",1,OverlayAction.OPEN),now+7))
+                                self.assertFalse(self.c.allowed(self.ticket))
+                            elif fault=="monitor":
+                                self.assertIsNotNone(self.call(self.route.begin_optimization,now+7))
+                            previous=self.ticket
+                            self.assertTrue(self.route.detach(g,now+8))
+                            retired=self.route.resource_census()
+                            self.assertTrue(retired.quiescent)
+                            self.assertEqual(retired.retained_hints,0)
+                            self.assertEqual(retired.live_slots,0)
+                            self.assertEqual(retired.queued_bytes,0)
+                            self.assertFalse(self.c.allowed(previous))
+                            self.assertTrue(self.route.latency_snapshot.accounted)
+                            self.assertFalse(self.route.detach(g,now+9))
+                            self.assertEqual(self.route.resource_census(),retired)
+        self.assertEqual(g,240)
+        self.assertEqual(maximum_frames,2)
+        self.assertGreater(maximum_slots,0)
+        self.assertGreater(maximum_bytes,0)
+
     def test_duplicate_attach_preserves_active_owner(self):
         self.start()
         owner=self.route._active_encoder
