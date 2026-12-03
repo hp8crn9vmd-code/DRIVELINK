@@ -151,3 +151,26 @@ class ScreenChangeTests(unittest.TestCase):
         with self.store() as db:
             self.assertIs(db.assess_change(S,(other,)).state,ChangeState.RELATED_CHANGE)
             self.assertIs(db.assess_change(S,(REPORT,),self.snapshot).state,ChangeState.UNCHANGED)
+
+    def test_unknown_and_changed_firmware_cannot_reuse_historical_hint(self):
+        self.seed()
+        plan=validate_configuration(1,self.requests,1000,"fixture",revision=1,**self.kw).proposed_plan
+        with self.store() as db:
+            db.save_validated(ID,S,(REPORT,),self.requests,1000,"fixture",expected_revision=1,
+                              trials=(trial(plan,TrialOutcome.PASS,capture_id=S.capture_id),),**self.kw)
+            for marker,expected in (("unknown",ChangeState.UNKNOWN),("N/A",ChangeState.UNKNOWN),
+                                    ("build-2",ChangeState.RELATED_CHANGE)):
+                report=replace(REPORT,descriptor=replace(D,software_build=marker))
+                self.assertIs(db.assess_change(S,(report,),self.snapshot).state,expected)
+                hint=db.assess_hint(S,(report,),self.requests,1000,"fixture",snapshot=self.snapshot,**self.kw)
+                self.assertIs(hint.state,HintState.BLOCKED)
+                self.assertIsNone(hint.plan)
+                self.assertFalse(hint.reuse_authorized or hint.activation_authorized)
+                if expected is ChangeState.UNKNOWN:
+                    with self.assertRaises(StorageError):
+                        db.save("5"*32,S,(report,),self.snapshot,expected_revision=0)
+                with self.assertRaises(StorageError):
+                    db.save(ID,S,(report,),self.snapshot,expected_revision=1)
+            self.assertEqual(db.lookup(S,(REPORT,)).profile.record_revision,1)
+            self.assertIs(db.assess_hint(S,(REPORT,),self.requests,1000,"fixture",
+                snapshot=self.snapshot,**self.kw).state,HintState.NEEDS_TRIAL)

@@ -102,3 +102,42 @@ class ScreenCompatibilityTests(unittest.TestCase):
         self.assertNotIn(D.family,repr(REPORT))
         self.assertNotIn(KEY.digest,repr(self.match()))
         self.assertNotIn(ID,repr(self.match()))
+
+    def test_explicit_unknown_markers_never_create_or_select_class(self):
+        for field in ("family","variant","software_build","protocol_family","protocol_version"):
+            for marker in ("unknown","UNKNOWN","Unspecified","UNAVAILABLE","N/A","null","None","-"):
+                with self.subTest(field=field,marker=marker):
+                    d=replace(D,**{field:marker})
+                    self.assertFalse(d.complete)
+                    with self.assertRaises(ValueError):
+                        derive_key(d,SECRET)
+                    r=self.match(reports=(replace(REPORT,descriptor=d),))
+                    self.assertIs(r.state,MatchState.UNKNOWN)
+                    self.assertIsNone(r.key)
+                    self.assertIsNone(r.candidate_profile_id)
+                    self.assertFalse(r.reuse_authorized or r.activation_authorized)
+
+    def test_unknown_and_known_current_reports_conflict_but_stale_is_ignored(self):
+        incomplete=replace(REPORT,descriptor=replace(D,software_build="unknown"))
+        for reports in ((REPORT,incomplete),(incomplete,REPORT)):
+            r=self.match(reports=reports)
+            self.assertIs(r.state,MatchState.CONFLICT)
+            self.assertIsNone(r.key)
+        stale=replace(incomplete,scope=replace(SCOPE,revision=2))
+        self.assertIs(self.match(reports=(REPORT,stale)).state,MatchState.CANDIDATE)
+        self.assertIs(self.match(reports=(incomplete,incomplete)).state,MatchState.UNKNOWN)
+
+    def test_existing_legacy_placeholder_key_is_not_eligible(self):
+        # Reconstruct a v1 key using the pre-hardening encoding for a legacy record.
+        import hashlib
+        import hmac
+        import json
+        d=replace(D,software_build="unknown")
+        raw=json.dumps(["DRIVELINK/compatibility-class",1,d.family,d.variant,
+                        d.software_build,d.protocol_family,d.protocol_version],
+                       ensure_ascii=True,separators=(",",":")).encode("ascii")
+        legacy=ProfileBinding(ID,CompatibilityKey(1,hmac.new(SECRET,raw,hashlib.sha256).hexdigest()))
+        r=self.match(reports=(replace(REPORT,descriptor=d),),bindings=(legacy,))
+        self.assertIs(r.state,MatchState.UNKNOWN)
+        self.assertIsNone(r.candidate_profile_id)
+        self.assertIsNone(r.key)
