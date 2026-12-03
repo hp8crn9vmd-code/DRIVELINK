@@ -74,6 +74,10 @@ internal class UsbController(capacity: Int = 65536) {
         }
     }
     private fun matches(g: Long,t: Long) = g==snapshot.generation && discovery.selected?.token==t
+    // Read-only synthetic eligibility; not a platform permission or launch grant.
+    fun permitsHistoricalHint(g: Long, t: Long, consent: Boolean, grant: Boolean): Boolean =
+        matches(g,t) && snapshot.phase == UsbPhase.OPEN && permission.mayOpen(g,t,consent,grant)
+
     fun open(g: Long,t: Long,consent: Boolean,grant: Boolean,acquired: Boolean): UsbResult {
         if (!matches(g,t)) return UsbResult.STALE
         if (snapshot.phase!=UsbPhase.AUTHORIZED) return UsbResult.UNAVAILABLE
