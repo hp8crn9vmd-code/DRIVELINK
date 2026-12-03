@@ -5,6 +5,8 @@ from contracts import Error
 from state_model import Signal, Phase
 from event_dispatcher import Dispatcher
 
+MAX_TIME=2**63-1
+
 class Cause(Enum):
     TIMEOUT=auto()
     TRANSPORT=auto()
@@ -28,7 +30,7 @@ class Recovery:
         self.now=0
         self.blocked=False
     def _time(self,now):
-        if type(now) is not int or now<self.now:
+        if type(now) is not int or not self.now<=now<=MAX_TIME:
             return False
         self.now=now
         return True
@@ -47,7 +49,7 @@ class Recovery:
         s=self.dispatcher.model.state
         if type(generation) is not int or generation!=s.generation or s.phase==Phase.DISCONNECTED:
             return Error.STALE
-        if not isinstance(cause,Cause) or type(now) is not int or now<self.now:
+        if not isinstance(cause,Cause) or type(now) is not int or not self.now<=now<=MAX_TIME:
             return Error.INVALID
         if s.phase==Phase.FAULT:
             if self.pending is not None and cause not in (Cause.TIMEOUT,Cause.TRANSPORT):
@@ -67,8 +69,14 @@ class Recovery:
         if s.oem or cause not in (Cause.TIMEOUT,Cause.TRANSPORT) or self.attempt>=len(self.DELAYS):
             self.blocked=True
             return Error.UNAVAILABLE
+        delay=self.DELAYS[self.attempt]
+        if now>MAX_TIME-delay:
+            # Fault is already accepted and authority retired. Do not issue
+            # a deadline that cannot be represented by the clock contract.
+            self.blocked=True
+            return Error.OVERFLOW
         self.attempt+=1
-        self.pending=Ticket(generation,self.attempt,now+self.DELAYS[self.attempt-1])
+        self.pending=Ticket(generation,self.attempt,now+delay)
         return self.pending
     def retry(self,ticket,now):
         if not isinstance(ticket,Ticket) or any(type(v) is not int for v in (ticket.generation,ticket.attempt,ticket.due)) or ticket!=self.pending:
