@@ -332,3 +332,62 @@ class ResourceSessionIsolationTests(unittest.TestCase):
         self.assertTrue(self.c.allowed(self.ticket))
         self.assertTrue(self.route.detach(1,1013))
         self.assertTrue(self.route.resource_census().quiescent)
+
+    def test_retired_geometry_epoch_cannot_destroy_new_buffer_or_gesture(self):
+        from input_event_route import InputEvent, Action
+        from audio_touch_model import AudioTouchReport
+        from media_capability_model import TouchMode
+
+        self.start()
+        old=self.ticket
+        self.assertTrue(self.call(self.route.produce,1003))
+        item=self.call(self.route.consume,1003)
+        receipt=self.route.present_fixture(item,old,self.requests,1004,"fixture",**self.kw)
+        self.assertIsNotNone(receipt)
+        target,queries,evidence=self.declaration(1,2,self.c.n.request+1,Resolution(160,90),90,1005)
+        self.assertIsNotNone(self.route.request_geometry_change(old,target,self.requests,
+            1005,"fixture",**self.kw))
+        self.activate(target,queries,evidence,1006)
+        self.assertEqual(old[0].generation,self.ticket[0].generation)
+        self.assertLess(old[1],self.ticket[1])
+        self.assertFalse(self.c.allowed(old))
+        self.assertTrue(self.call(self.route.produce,1007))
+        fresh_item=self.call(self.route.consume,1007)
+        current=self.route.present_fixture(fresh_item,self.ticket,self.requests,1008,
+            "fixture",**self.kw)
+        self.assertIsNotNone(current)
+        reports=(AudioTouchReport(1,Side.PHONE,touch=(TouchMode(160,90,1),)),
+                 AudioTouchReport(1,Side.RECEIVER,touch=(TouchMode(
+                    target.area.canvas.w,target.area.canvas.h,1),)))
+        x,y=current.layout.content.x,current.layout.content.y
+        down=self.route.process_input(InputEvent(1,Action.DOWN,x,y),current,self.ticket,
+            self.requests,1009,"fixture",touch_reports=reports,**self.kw)
+        self.assertIsNotNone(down)
+        before=self.route.resource_census()
+        owner=self.route._active_encoder
+        self.assertIsNone(self.route.process_input(InputEvent(99,Action.MOVE,x,y),receipt,old,
+            self.requests,1010,"fixture",touch_reports=reports,**self.kw))
+        self.assertIsNone(self.route.map_display_point(receipt,x,y,old,self.requests,
+            1010,"fixture",**self.kw))
+        self.assertFalse(self.route.produce(old,self.requests,1010,"fixture",**self.kw))
+        self.assertIsNone(self.route.consume(old,self.requests,1010,"fixture",**self.kw))
+        self.assertIs(self.route._active_encoder,owner)
+        self.assertIs(self.route._presentation,current)
+        self.assertEqual(self.route.resource_census(),before)
+        self.assertTrue(self.c.gesture)
+        up=self.route.process_input(InputEvent(2,Action.UP,x,y),current,self.ticket,
+            self.requests,1011,"fixture",touch_reports=reports,**self.kw)
+        self.assertIsNotNone(up)
+        self.assertFalse(up.dispatch_authorized)
+        self.assertFalse(self.c.gesture)
+
+    def test_retired_epoch_filter_never_grants_current_or_future_ticket(self):
+        self.start()
+        grant,epoch=self.ticket
+        self.assertFalse(self.route._older_ticket(self.ticket))
+        self.assertFalse(self.route._older_ticket((grant,epoch)))
+        self.assertFalse(self.route._older_ticket((grant,epoch+1)))
+        self.assertFalse(self.route._older_ticket((grant,True)))
+        self.assertFalse(self.route._older_ticket((grant,-1)))
+        self.assertFalse(self.c.allowed((grant,epoch)))
+        self.assertFalse(self.c.allowed((grant,epoch+1)))
