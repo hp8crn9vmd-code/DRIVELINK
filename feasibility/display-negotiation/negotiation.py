@@ -10,6 +10,7 @@ MAX_DIM = 16384
 MAX_FPS = 240
 MAX_PROFILES = 128
 MAX_ID = 2**63-1
+TIMEOUT_MS = 1000
 
 def bounded_int(value, low, high):
     if type(value) is not int or not low <= value <= high:
@@ -166,7 +167,7 @@ class Negotiator:
         self.state=state
 
     def tick(self,now):
-        if type(now) is not int or now<self.now:
+        if type(now) is not int or not self.now<=now<=MAX_ID:
             raise ValueError("invalid clock")
         self.now=now
         if self.deadline is not None and now>=self.deadline:
@@ -207,12 +208,12 @@ class Negotiator:
         mode=Mode.FULL if prefer_full and Mode.FULL in self.supported else Mode.SHARED
         if mode not in self.supported:
             return None
-        if self.request>=MAX_ID:
+        if self.request>=MAX_ID or now>MAX_ID-TIMEOUT_MS:
             return None
         self.request+=1
         self.pending=mode
         self.state=State.WAITING
-        self.deadline=now+1000
+        self.deadline=now+TIMEOUT_MS
         return (self.generation,self.request,mode)
 
     def reply(self,generation,request,mode,revision,now):
@@ -223,13 +224,14 @@ class Negotiator:
             return False
         if (type(mode) is not Mode or mode not in self.supported or
             (mode!=self.pending and mode!=Mode.SHARED) or
-            type(revision) is not int or not self.revision<revision<=MAX_ID):
+            type(revision) is not int or not self.revision<revision<=MAX_ID
+            or now>MAX_ID-TIMEOUT_MS):
             self._clear(State.IDLE)
             return False
         self.revision=revision
         self.grant=Grant(generation,request,mode,revision)
         self.state=State.PREPARING
-        self.deadline=now+1000
+        self.deadline=now+TIMEOUT_MS
         return True
 
     def deny(self,generation,request,now):

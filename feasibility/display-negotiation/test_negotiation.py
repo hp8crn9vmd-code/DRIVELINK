@@ -327,3 +327,46 @@ class AutomaticFallbackTests(unittest.TestCase):
         self.assertIsNone(self.f.advance(4))
         self.n.ready(self.n.grant,5,geometry_ok=True,decoder_ok=True,touch_ok=True)
         self.assertIsNone(self.f.advance(6))
+
+class ClockBoundaryTests(unittest.TestCase):
+    def setUp(self):
+        self.n=Negotiator()
+        self.n.attach(1,(Mode.SHARED,Mode.FULL),0)
+
+    def test_invalid_clock_does_not_mutate_pending(self):
+        g,r,m=self.n.propose(1)
+        before=vars(self.n).copy()
+        for invalid in (True,-1,1.0,2**63):
+            with self.subTest(invalid=invalid),self.assertRaises(ValueError):
+                self.n.reply(g,r,m,1,invalid)
+            self.assertEqual(vars(self.n),before)
+
+    def test_request_deadline_overflow_refused_without_consuming_id(self):
+        maximum=2**63-1
+        self.assertIsNone(self.n.propose(maximum-999))
+        self.assertEqual(self.n.request,0)
+        self.assertIs(self.n.state,State.IDLE)
+        self.assertIsNone(self.n.deadline)
+        self.assertIsNone(self.n.grant)
+
+    def test_reply_deadline_overflow_retires_pending_without_grant(self):
+        maximum=2**63-1
+        g,r,m=self.n.propose(maximum-1000)
+        self.assertEqual(self.n.deadline,maximum)
+        self.assertFalse(self.n.reply(g,r,m,1,maximum-999))
+        self.assertIs(self.n.state,State.IDLE)
+        self.assertIsNone(self.n.pending)
+        self.assertIsNone(self.n.deadline)
+        self.assertIsNone(self.n.grant)
+        self.assertEqual(self.n.revision,0)
+
+    def test_exact_maximum_preparation_deadline_expires(self):
+        maximum=2**63-1
+        g,r,m=self.n.propose(maximum-1001)
+        self.assertTrue(self.n.reply(g,r,m,1,maximum-1000))
+        grant=self.n.grant
+        self.assertEqual(self.n.deadline,maximum)
+        self.assertFalse(self.n.ready(grant,maximum,geometry_ok=True,
+                                      decoder_ok=True,touch_ok=True))
+        self.assertIs(self.n.state,State.IDLE)
+        self.assertFalse(self.n.allows_output(grant))
