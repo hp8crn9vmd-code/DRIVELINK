@@ -91,4 +91,28 @@ class UsbDiscoveryTest {
         assertEquals(DiscoveryResult.SELECTED,d.scan(3,listOf(a)))
         assertEquals(2L,d.snapshot.generation)
     }
+    @Test fun maximumUniqueSnapshotIsAmbiguousAndLastDuplicateInvalid() {
+        val d=UsbDiscovery()
+        val valid=(1L..64L).map { Candidate(it,UsbMode.ACCESSORY) }
+        assertEquals(DiscoveryResult.SELECTED,d.scan(1,listOf(a)))
+        assertEquals(DiscoveryResult.AMBIGUOUS,d.scan(2,valid))
+        assertNull(d.selected)
+        assertEquals(DiscoveryResult.SELECTED,d.scan(3,listOf(a)))
+        assertEquals(DiscoveryResult.INVALID,d.scan(4,valid.dropLast(1)+valid.first()))
+        assertNull(d.selected)
+        assertEquals(UsbPhase.IDLE,d.snapshot.phase)
+        assertEquals(DiscoveryResult.STALE,d.scan(4,listOf(a)))
+    }
+    @Test fun singletonAndMultiInvalidTokensRevoke() {
+        val d=UsbDiscovery()
+        assertEquals(DiscoveryResult.SELECTED,d.scan(1,listOf(a)))
+        assertEquals(DiscoveryResult.INVALID,d.scan(2,listOf(Candidate(-1,UsbMode.HOST))))
+        assertNull(d.selected)
+        assertEquals(DiscoveryResult.SELECTED,d.scan(3,listOf(a)))
+        assertEquals(DiscoveryResult.INVALID,d.scan(4,listOf(b,Candidate(0,UsbMode.UNKNOWN))))
+        assertNull(d.selected)
+        assertEquals(DiscoveryResult.SELECTED,d.scan(5,listOf(a)))
+        assertEquals(DiscoveryResult.EMPTY,d.scan(6,emptyList()))
+        assertEquals(UsbPhase.IDLE,d.snapshot.phase)
+    }
 }

@@ -18,8 +18,7 @@ internal class UsbDiscovery(private val lifecycle: UsbLifecycle = UsbLifecycle()
             clear()
             return DiscoveryResult.EXHAUSTED
         }
-        if (candidates.size > 64 || candidates.any { it.token <= 0 } ||
-            candidates.map { it.token }.toSet().size != candidates.size) {
+        if (!validCandidates(candidates)) {
             lastSequence = sequence
             clear()
             return DiscoveryResult.INVALID
@@ -35,6 +34,19 @@ internal class UsbDiscovery(private val lifecycle: UsbLifecycle = UsbLifecycle()
         check(lifecycle.discover(snapshot.generation + 1, 1) == UsbResult.ACCEPTED)
         selected = candidate
         return DiscoveryResult.SELECTED
+    }
+
+    // Empty/singleton snapshots need no duplicate-tracking collection.
+    private fun validCandidates(candidates: List<Candidate>): Boolean {
+        return when (candidates.size) {
+            0 -> true
+            1 -> candidates[0].token > 0
+            in 2..64 -> {
+                val seen = HashSet<Long>()
+                candidates.all { it.token > 0 && seen.add(it.token) }
+            }
+            else -> false
+        }
     }
 
     // A newer observation with invalid time cannot establish or retain authorization.
