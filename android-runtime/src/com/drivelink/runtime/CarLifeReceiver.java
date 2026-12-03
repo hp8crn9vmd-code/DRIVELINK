@@ -42,7 +42,7 @@ final class CarLifeReceiver {
                         int payload=((inner[0]&255)<<8)|(inner[1]&255);
                         if(payload!=length-8||payload>32767)reject("command length mismatch");
                         service=(int)u32(inner,4);
-                        collect=service==VERSION_SERVICE||service==HU_INFO||service==VIDEO_INIT;
+                        collect=service==VERSION_SERVICE||service==HU_INFO||service==VIDEO_INIT||service==AuthorizationExchange.REQUEST||service==AuthorizationExchange.RESULT;
                         if(collect&&(inner[2]!=0||inner[3]!=0||payload>control.length))reject("unsupported control header");
                         if(service==VERSION_SERVICE&&(payload<4||payload>12))reject("invalid version length");
                         if(service==VIDEO_INIT&&(payload<6||payload>18))reject("invalid video declaration length");

@@ -93,9 +93,17 @@ final class AccessorySession {
                 state="USB open — negotiating";
                 CarLifeHandshake handshake=new CarLifeHandshake(Build.VERSION.SDK_INT,Build.VERSION.RELEASE,
                     packet->send(handle,usb,selected,packet),this::screenRequested);
+                // No authorized SDK or credential is provisioned in this build.
+                AuthorizationExchange authorization=new AuthorizationExchange(null,packet->send(handle,usb,selected,packet));
                 CarLifeReceiver receiver=new CarLifeReceiver((service,payload)->{
-                    if(service==0x00018048){auth="challenge received — authorized credential required";}
-                    else if(service==0x0001804A){auth="peer result observed — no authenticated local exchange";}
+                    if(service==AuthorizationExchange.REQUEST||service==AuthorizationExchange.RESULT){
+                        try{authorization.accept(service,payload);}
+                        finally{auth=authorization.state().name();}
+                        if(authorization.state()==AuthorizationExchange.State.PROVIDER_UNAVAILABLE||authorization.state()==AuthorizationExchange.State.REJECTED){
+                            protocolRejected=true;throw new IOException("authorized CarLife provider required");
+                        }
+                        return;
+                    }
                     handshake.command(service,payload);
                     negotiation=handshake.stage().name();
                     if(handshake.stage()==CarLifeHandshake.Stage.INCOMPATIBLE)protocolRejected=true;
