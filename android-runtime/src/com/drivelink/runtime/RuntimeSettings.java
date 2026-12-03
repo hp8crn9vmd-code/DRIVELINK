@@ -26,5 +26,14 @@ final class RuntimeSettings {
         if(t<=0||now<t||now-t>=TTL)return "none";
         return prefs.getInt("w",0)+" × "+prefs.getInt("h",0)+" @ "+prefs.getInt("fps",0)+" fps (historical request only)";
     }
+    void rememberApp(int app){
+        if(app>=0&&app<5)prefs.edit().putInt("last_app",app).putLong("last_app_time",System.currentTimeMillis()).apply();
+    }
+    int takeApp(){
+        int app=RecoveryHint.valid(prefs.getInt("last_app",-1),prefs.getLong("last_app_time",0),System.currentTimeMillis());
+        prefs.edit().remove("last_app").remove("last_app_time").apply();
+        return app;
+    }
+    int lastApp(){return RecoveryHint.valid(prefs.getInt("last_app",-1),prefs.getLong("last_app_time",0),System.currentTimeMillis());}
     void clear(){prefs.edit().clear().apply();}
 }

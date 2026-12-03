@@ -25,6 +25,8 @@ final class AccessorySession {
     volatile long bytes,sentBytes,frames,commands;
     volatile int screenWidth,screenHeight,screenFps;
     volatile boolean finished,protocolRejected;
+    volatile String auth="not observed";
+    volatile boolean retired;
     static boolean isBusy(){return OWNED.get();}
     static AccessorySession start(UsbManager usb,UsbAccessory selected){
         if(!OWNED.compareAndSet(false,true))return null;
@@ -32,7 +34,7 @@ final class AccessorySession {
         try{WORKER.execute(()->s.run(usb,selected));return s;}
         catch(RuntimeException e){OWNED.set(false);return null;}
     }
-    void stop(){cancelled.set(true);}
+    void stop(){retired=true;cancelled.set(true);}
     private static boolean current(UsbManager usb,UsbAccessory selected){
         UsbAccessory[] a=usb.getAccessoryList();
         return a!=null&&a.length==1&&selected.equals(a[0])&&usb.hasPermission(selected);
@@ -92,6 +94,8 @@ final class AccessorySession {
                 CarLifeHandshake handshake=new CarLifeHandshake(Build.VERSION.SDK_INT,Build.VERSION.RELEASE,
                     packet->send(handle,usb,selected,packet),this::screenRequested);
                 CarLifeReceiver receiver=new CarLifeReceiver((service,payload)->{
+                    if(service==0x00018048){auth="challenge received — authorized credential required";}
+                    else if(service==0x0001804A){auth="peer result observed — no authenticated local exchange";}
                     handshake.command(service,payload);
                     negotiation=handshake.stage().name();
                     if(handshake.stage()==CarLifeHandshake.Stage.INCOMPATIBLE)protocolRejected=true;
@@ -102,7 +106,7 @@ final class AccessorySession {
                 while(!cancelled.get()&&!protocolRejected){
                     event.revents=0;
                     int ready=Os.poll(new StructPollfd[]{event},250);
-                    if(cancelled.get())break;
+                    if(cancelled.get()||!current(usb,selected))break;
                     if(ready>0){
                         if((event.revents&(OsConstants.POLLERR|OsConstants.POLLHUP|OsConstants.POLLNVAL))!=0)
                             throw new IOException("USB disconnected");

@@ -92,7 +92,9 @@ final class NativeVideoEngine {
                             ByteBuffer data=codec.getOutputBuffer(idx);
                             if(data==null||out.offset<0||out.size<0||(long)out.offset+out.size>data.capacity())
                                 throw new IOException("invalid output buffer");
-                            bytes+=out.size;frames++;
+                            byte[] packet=MediaWire.frame(data,out.offset,out.size,(int)(out.presentationTimeUs/1000));
+                            try{bytes+=MediaWire.verify(packet);frames++;}
+                            finally{java.util.Arrays.fill(packet,(byte)0);}
                         }
                         eos=(out.flags&MediaCodec.BUFFER_FLAG_END_OF_STREAM)!=0;
                     }finally{codec.releaseOutputBuffer(idx,false);}

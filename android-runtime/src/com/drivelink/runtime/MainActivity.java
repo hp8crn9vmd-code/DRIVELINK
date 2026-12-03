@@ -34,7 +34,16 @@ public final class MainActivity extends Activity {
     private final RuntimePolicy.Retry retry=new RuntimePolicy.Retry();
     private long sessionGeneration;
     private RuntimeSettings settings;
-    private TextView profile,appStatus;
+    private TextView profile,appStatus,audioStatus;
+    private Button resumeApp;
+    private boolean detachRegistered;
+    private final BroadcastReceiver detachReceiver=new BroadcastReceiver(){
+        @Override public void onReceive(Context c,Intent i){
+            if(!UsbManager.ACTION_USB_ACCESSORY_DETACHED.equals(i.getAction()))return;
+            retry.stop();cancelPermission();stopSession();selected=null;lastSession=null;observedW=observedH=observedFps=0;
+            if(active)refresh();
+        }
+    };
     private android.widget.Spinner settingsMode;
     private final Button[] appButtons=new Button[5];
     private int observedW,observedH,observedFps;
@@ -88,7 +97,7 @@ public final class MainActivity extends Activity {
         scroll.addView(body);
         text(body,"DRIVELINK",30,ACCENT,true);
         text(body,"Connect. Adapt. Resume.",16,MUTED,false);
-        text(body,s("Runtime development • 0.4.0","نسخة تطوير تشغيلية • 0.4.0"),14,MUTED,false);
+        text(body,s("Runtime development • 0.5.0","نسخة تطوير تشغيلية • 0.5.0"),14,MUTED,false);
         LinearLayout connection=panel(body);
         text(connection,s("USB connection","اتصال USB"),20,TEXT,true);
         status=text(connection,s("Disconnected","غير متصل"),19,ACCENT,true);
@@ -112,10 +121,22 @@ public final class MainActivity extends Activity {
             b1.setOnClickListener(v->{
                 boolean detached=!armed&&!AccessorySession.isBusy()&&!VIDEO_BUSY.get()&&matching()==null;
                 boolean ok=PhoneApps.launch(this,index,detached);
+                if(ok)settings.rememberApp(index);
                 appStatus.setText(ok?s("Android launch requested","تم طلب فتح التطبيق في Android"):s("Unavailable or USB connected","غير متاح أو USB متصل"));
             });
         }
         appStatus=text(features,"",14,MUTED,false);
+        resumeApp=new Button(this);resumeApp.setAllCaps(false);features.addView(resumeApp);
+        resumeApp.setOnClickListener(v->{
+            if(armed||AccessorySession.isBusy()||VIDEO_BUSY.get()||matching()!=null)return;
+            int index=settings.takeApp();
+            boolean ok=index>=0&&PhoneApps.launch(this,index,true);
+            appStatus.setText(ok?s("Resume request sent to Android","تم طلب الاستئناف على الهاتف"):s("No valid resume suggestion","لا يوجد اقتراح استئناف صالح"));
+            refresh();
+        });
+        LinearLayout audio=panel(body);
+        text(audio,s("Audio capabilities","إمكانيات الصوت"),20,TEXT,true);
+        audioStatus=text(audio,AudioInventory.describe(this,ar),15,TEXT,false);
         LinearLayout video=panel(body);
         text(video,s("Video engine — verified settings","محرك الفيديو — الإعدادات الحقيقية"),20,TEXT,true);
         settingsMode=new android.widget.Spinner(this);
@@ -147,6 +168,10 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=33)registerReceiver(permissionReceiver,filter,Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(permissionReceiver,filter);
         registered=true;
+        IntentFilter detachFilter=new IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED);
+        if(Build.VERSION.SDK_INT>=33)registerReceiver(detachReceiver,detachFilter,Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(detachReceiver,detachFilter);
+        detachRegistered=true;
     }
     private void runVideo(){
         if(armed||AccessorySession.isBusy()){
@@ -204,8 +229,13 @@ public final class MainActivity extends Activity {
             }
             if(pending!=null&&now>=permissionUntil)cancelPermission();
             if(session!=null&&session.finished){
-                lastSession=session;retry.fault(sessionGeneration,now,session.protocolRejected?RuntimePolicy.Fault.UNSUPPORTED:RuntimePolicy.Fault.TRANSPORT);session=null;
+                if(!session.retired){lastSession=session;retry.fault(sessionGeneration,now,session.protocolRejected?RuntimePolicy.Fault.UNSUPPORTED:RuntimePolicy.Fault.TRANSPORT);}
+                session=null;
             }
+            audioStatus.setText(AudioInventory.describe(this,ar));
+            int hint=settings.lastApp();
+            resumeApp.setText(hint>=0?s("Resume on phone: ","استئناف على الهاتف: ")+PhoneApps.LABEL[hint]:s("No resume suggestion","لا يوجد اقتراح استئناف"));
+            resumeApp.setEnabled(hint>=0&&a==null&&!armed&&!AccessorySession.isBusy()&&!VIDEO_BUSY.get());
             for(int i=0;i<5;i++)appButtons[i].setEnabled(a==null&&!armed&&!AccessorySession.isBusy()&&!VIDEO_BUSY.get()&&PhoneApps.resolve(this,i)!=null);
             if(a==null){
                 status.setText(s("Waiting for Baidu CarLife","بانتظار Baidu CarLife"));
@@ -224,7 +254,7 @@ public final class MainActivity extends Activity {
                 session=AccessorySession.start(usb,a);
                 if(session!=null){sessionGeneration=retry.begin(now);attempts=retry.attempts();}
             }
-            AccessorySession shown=session!=null?session:lastSession;
+            AccessorySession shown=session!=null&&!session.retired?session:lastSession;
             if(shown!=null){
                 if(session!=null&&session.screenFps>0&&(observedW!=session.screenWidth||observedH!=session.screenHeight||observedFps!=session.screenFps)){
                     observedW=session.screenWidth;observedH=session.screenHeight;observedFps=session.screenFps;
@@ -237,6 +267,7 @@ public final class MainActivity extends Activity {
                     +"\n"+s("Peer protocol version: ","إصدار بروتوكول الطرف الآخر: ")+shown.version
                     +"\n"+s("Sent bytes: ","البايتات المرسلة: ")+shown.sentBytes
                     +"\n"+s("Negotiation: ","التفاوض: ")+shown.negotiation
+                    +"\n"+s("Authentication: ","المصادقة: ")+shown.auth
                     +"\n"+s("Video request: ","طلب الفيديو: ")+shown.videoRequest
                     +"\n"+s("H.264: ","ترميز H.264: ")+shown.encoderSupport
                     +"\n"+s("Projection: not ready","عرض السيارة: غير جاهز"));
@@ -251,7 +282,7 @@ public final class MainActivity extends Activity {
         }
     }
     @Override protected void onStart(){super.onStart();active=true;main.removeCallbacks(tick);tick.run();}
-    @Override protected void onStop(){active=false;videoCancel.set(true);main.removeCallbacks(tick);stopSession();super.onStop();}
+    @Override protected void onStop(){active=false;armed=false;retry.stop();cancelPermission();videoCancel.set(true);main.removeCallbacks(tick);stopSession();super.onStop();}
     @Override protected void onDestroy(){active=false;videoCancel.set(true);main.removeCallbacksAndMessages(null);cancelPermission();stopSession();
-        if(registered)unregisterReceiver(permissionReceiver);super.onDestroy();}
+        if(registered)unregisterReceiver(permissionReceiver);if(detachRegistered)unregisterReceiver(detachReceiver);super.onDestroy();}
 }
