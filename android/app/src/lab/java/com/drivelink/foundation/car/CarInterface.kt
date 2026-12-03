@@ -24,6 +24,7 @@ internal data class CarLayout(val status:LayoutStatus,val content:Area?=null,val
 
 // Synthetic coordinates in logical dp, not measured receiver pixels or actual touch grants.
 internal object CarInterface {
+    const val MAX_RESERVED_REGIONS=32 // LAB budget, not a receiver capability claim
     fun layout(generation:Long,revision:Long,grant:Grant?,oemActive:Boolean,
         motion:Motion,parkedFresh:Boolean,rtl:Boolean,fontPercent:Int=100):CarLayout {
         if(oemActive) return CarLayout(LayoutStatus.OEM_ACTIVE)
@@ -31,7 +32,7 @@ internal object CarInterface {
         if(generation<=0 || revision<=0 || grant.generation!=generation || grant.revision!=revision)
             return CarLayout(LayoutStatus.STALE)
         val a=grant.permitted
-        if(!grant.canvas.valid() || !grant.canvas.contains(a) ||
+        if(grant.reserved.size>MAX_RESERVED_REGIONS || !grant.canvas.valid() || !grant.canvas.contains(a) ||
             grant.reserved.any { !grant.canvas.contains(it) || a.overlaps(it) })
             return CarLayout(LayoutStatus.INVALID)
         val target=AdaptiveViewport.target(fontPercent) ?: return CarLayout(LayoutStatus.INVALID)
