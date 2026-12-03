@@ -36,6 +36,7 @@ public final class MainActivity extends Activity {
     private RuntimeSettings settings;
     private TextView profile,appStatus,audioStatus;
     private Button resumeApp;
+    private LauncherView launcher;
     private boolean detachRegistered;
     private final BroadcastReceiver detachReceiver=new BroadcastReceiver(){
         @Override public void onReceive(Context c,Intent i){
@@ -97,7 +98,7 @@ public final class MainActivity extends Activity {
         scroll.addView(body);
         text(body,"DRIVELINK",30,ACCENT,true);
         text(body,"Connect. Adapt. Resume.",16,MUTED,false);
-        text(body,s("Runtime development • 0.5.0","نسخة تطوير تشغيلية • 0.5.0"),14,MUTED,false);
+        text(body,s("Runtime development • 0.6.0","نسخة تطوير تشغيلية • 0.6.0"),14,MUTED,false);
         LinearLayout connection=panel(body);
         text(connection,s("USB connection","اتصال USB"),20,TEXT,true);
         status=text(connection,s("Disconnected","غير متصل"),19,ACCENT,true);
@@ -114,21 +115,18 @@ public final class MainActivity extends Activity {
         LinearLayout features=panel(body);
         text(features,s("Car interface","واجهة السيارة"),20,TEXT,true);
         text(features,s("Phone hand-off only — car display unavailable","فتح على الهاتف فقط — عرض السيارة غير متاح"),14,MUTED,false);
+        launcher=new LauncherView(this,ar,this::launchPhone);
+        features.addView(launcher,new LinearLayout.LayoutParams(-1,dp(320)));
         for(int i=0;i<5;i++){
             final int index=i;Button b1=new Button(this);appButtons[i]=b1;
             b1.setAllCaps(false);b1.setMinHeight(dp(48));b1.setText(PhoneApps.LABEL[i]);
             features.addView(b1);
-            b1.setOnClickListener(v->{
-                boolean detached=!armed&&!AccessorySession.isBusy()&&!VIDEO_BUSY.get()&&matching()==null;
-                boolean ok=PhoneApps.launch(this,index,detached);
-                if(ok)settings.rememberApp(index);
-                appStatus.setText(ok?s("Android launch requested","تم طلب فتح التطبيق في Android"):s("Unavailable or USB connected","غير متاح أو USB متصل"));
-            });
+            b1.setOnClickListener(v->launchPhone(index));
         }
         appStatus=text(features,"",14,MUTED,false);
         resumeApp=new Button(this);resumeApp.setAllCaps(false);features.addView(resumeApp);
         resumeApp.setOnClickListener(v->{
-            if(armed||AccessorySession.isBusy()||VIDEO_BUSY.get()||matching()!=null)return;
+            if(armed||AccessorySession.isBusy()||VIDEO_BUSY.get()||!noAccessory())return;
             int index=settings.takeApp();
             boolean ok=index>=0&&PhoneApps.launch(this,index,true);
             appStatus.setText(ok?s("Resume request sent to Android","تم طلب الاستئناف على الهاتف"):s("No valid resume suggestion","لا يوجد اقتراح استئناف صالح"));
@@ -172,6 +170,16 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=33)registerReceiver(detachReceiver,detachFilter,Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(detachReceiver,detachFilter);
         detachRegistered=true;
+    }
+    private boolean noAccessory(){
+        try{UsbAccessory[] items=usb==null?null:usb.getAccessoryList();return usb!=null&&(items==null||items.length==0);}
+        catch(RuntimeException e){return false;}
+    }
+    private void launchPhone(int index){
+        boolean detached=active&&!armed&&!AccessorySession.isBusy()&&!VIDEO_BUSY.get()&&noAccessory();
+        boolean ok=PhoneApps.launch(this,index,detached);
+        if(ok)settings.rememberApp(index);
+        appStatus.setText(ok?s("Android launch requested","تم طلب فتح التطبيق في Android"):s("Unavailable or USB connected","غير متاح أو USB متصل"));
     }
     private void runVideo(){
         if(armed||AccessorySession.isBusy()){
@@ -235,8 +243,14 @@ public final class MainActivity extends Activity {
             audioStatus.setText(AudioInventory.describe(this,ar));
             int hint=settings.lastApp();
             resumeApp.setText(hint>=0?s("Resume on phone: ","استئناف على الهاتف: ")+PhoneApps.LABEL[hint]:s("No resume suggestion","لا يوجد اقتراح استئناف"));
-            resumeApp.setEnabled(hint>=0&&a==null&&!armed&&!AccessorySession.isBusy()&&!VIDEO_BUSY.get());
-            for(int i=0;i<5;i++)appButtons[i].setEnabled(a==null&&!armed&&!AccessorySession.isBusy()&&!VIDEO_BUSY.get()&&PhoneApps.resolve(this,i)!=null);
+            resumeApp.setEnabled(hint>=0&&noAccessory()&&!armed&&!AccessorySession.isBusy()&&!VIDEO_BUSY.get());
+            int available=0;
+            boolean detached=noAccessory()&&!armed&&!AccessorySession.isBusy()&&!VIDEO_BUSY.get();
+            for(int i=0;i<5;i++){
+                boolean eligible=detached&&PhoneApps.resolve(this,i)!=null;
+                appButtons[i].setEnabled(eligible);if(eligible)available|=1<<i;
+            }
+            launcher.enabledApps(available);
             if(a==null){
                 status.setText(s("Waiting for Baidu CarLife","بانتظار Baidu CarLife"));
                 detail.setText(s("Connect the USB data cable","صِل كابل USB للبيانات"));metrics.setText("");return;
@@ -282,7 +296,7 @@ public final class MainActivity extends Activity {
         }
     }
     @Override protected void onStart(){super.onStart();active=true;main.removeCallbacks(tick);tick.run();}
-    @Override protected void onStop(){active=false;armed=false;retry.stop();cancelPermission();videoCancel.set(true);main.removeCallbacks(tick);stopSession();super.onStop();}
+    @Override protected void onStop(){active=false;launcher.enabledApps(0);armed=false;retry.stop();cancelPermission();videoCancel.set(true);main.removeCallbacks(tick);stopSession();super.onStop();}
     @Override protected void onDestroy(){active=false;videoCancel.set(true);main.removeCallbacksAndMessages(null);cancelPermission();stopSession();
         if(registered)unregisterReceiver(permissionReceiver);if(detachRegistered)unregisterReceiver(detachReceiver);super.onDestroy();}
 }

@@ -56,6 +56,7 @@ final class NativeVideoEngine {
         f.setInteger(MediaFormat.KEY_COLOR_STANDARD,MediaFormat.COLOR_STANDARD_BT601_NTSC);
         f.setInteger(MediaFormat.KEY_COLOR_RANGE,MediaFormat.COLOR_RANGE_LIMITED);
         MediaCodec codec=null;Bitmap bitmap=null;boolean started=false;
+        AvcStream avc=new AvcStream();
         int[] pixels=new int[w*h];int fed=0,frames=0;long bytes=0;boolean eosSent=false,eos=false;
         try{
             codec=MediaCodec.createByCodecName(info.getName());
@@ -86,15 +87,25 @@ final class NativeVideoEngine {
                     }
                 }
                 int idx=codec.dequeueOutputBuffer(out,5000);
+                if(idx==MediaCodec.INFO_OUTPUT_FORMAT_CHANGED){
+                    MediaFormat actual=codec.getOutputFormat();
+                    for(String key:new String[]{"csd-0","csd-1"}){
+                        ByteBuffer csd=actual.getByteBuffer(key);
+                        if(csd!=null&&csd.hasRemaining())avc.normalize(csd,csd.position(),csd.remaining(),true);
+                    }
+                }
                 if(idx>=0){
                     try{
-                        if(out.size>0&&(out.flags&MediaCodec.BUFFER_FLAG_CODEC_CONFIG)==0){
+                        if(out.size>0){
                             ByteBuffer data=codec.getOutputBuffer(idx);
                             if(data==null||out.offset<0||out.size<0||(long)out.offset+out.size>data.capacity())
                                 throw new IOException("invalid output buffer");
-                            byte[] packet=MediaWire.frame(data,out.offset,out.size,(int)(out.presentationTimeUs/1000));
-                            try{bytes+=MediaWire.verify(packet);frames++;}
-                            finally{java.util.Arrays.fill(packet,(byte)0);}
+                            byte[] unit=avc.normalize(data,out.offset,out.size,(out.flags&MediaCodec.BUFFER_FLAG_CODEC_CONFIG)!=0);
+                            if(unit!=null){
+                                byte[] packet=MediaWire.frame(ByteBuffer.wrap(unit),0,unit.length,(int)(out.presentationTimeUs/1000));
+                                try{bytes+=MediaWire.verify(packet);frames++;}
+                                finally{java.util.Arrays.fill(packet,(byte)0);java.util.Arrays.fill(unit,(byte)0);}
+                            }
                         }
                         eos=(out.flags&MediaCodec.BUFFER_FLAG_END_OF_STREAM)!=0;
                     }finally{codec.releaseOutputBuffer(idx,false);}
@@ -103,7 +114,7 @@ final class NativeVideoEngine {
             if(frames<1||bytes<1||fed!=FRAME_COUNT)throw new IOException("no complete encoded workload");
             return new Result(info.getName(),w,h,fps,bitrate,frames,bytes,Math.max(1,SystemClock.elapsedRealtime()-start));
         }finally{
-            java.util.Arrays.fill(pixels,0);
+            avc.clear();java.util.Arrays.fill(pixels,0);
             if(bitmap!=null)bitmap.recycle();
             if(codec!=null){try{if(started)codec.stop();}finally{codec.release();}}
         }
