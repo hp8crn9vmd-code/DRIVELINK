@@ -66,7 +66,8 @@ jobs:
         run: |
           set -euo pipefail
           echo 'dafb01b3217cd91c89df3379c40f56a4509745e19bcda4b5fd733a175977fb15  android/gradle/verification-metadata.xml' | sha256sum -c -
-          gradle -p android --no-daemon --no-build-cache --no-configuration-cache --refresh-dependencies --dependency-verification strict verifyActiveClasspath :app:assembleLabDebug :app:assembleRoadDebug :app:lintLabDebug :app:lintRoadDebug :app:testLabDebugUnitTest :app:testRoadDebugUnitTest
+          python3 -W error -m unittest discover -s android -p 'test_strict_build_retry.py' -v
+          python3 -W error android/strict_build_retry.py
       - name: Test coverage comparators
         run: |
           python3 -W error -m unittest discover -s android -p 'test_dependency_coverage.py' -v

@@ -1,10 +1,13 @@
 package com.drivelink.foundation.usb
 
+import com.drivelink.foundation.diagnostics.DiagnosticEvent
+import com.drivelink.foundation.diagnostics.DiagnosticJournal
+
 // Identity is controller-owned and valid only across one clean synthetic detach.
 internal class CleanDetach internal constructor(val generation: Long, val token: Long)
 
 // Single-owner offline integration. All evidence is synthetic.
-internal class UsbController(capacity: Int = 65536) {
+internal class UsbController(capacity: Int = 65536, private val journal: DiagnosticJournal? = null) {
     private val lifecycle = UsbLifecycle()
     private val discovery = UsbDiscovery(lifecycle)
     private val permission = UsbPermission()
@@ -46,6 +49,12 @@ internal class UsbController(capacity: Int = 65536) {
                 check(retry.attach(snapshot.generation,now))
             }
         }
+        when (result) {
+            DiscoveryResult.STALE, DiscoveryResult.DUPLICATE -> Unit
+            DiscoveryResult.EMPTY -> journal?.record(DiagnosticEvent.USB_EMPTY)
+            DiscoveryResult.SELECTED -> journal?.record(DiagnosticEvent.USB_SELECTED)
+            else -> journal?.record(DiagnosticEvent.USB_REJECTED)
+        }
         return result
     }
     fun authorize(g: Long,t: Long,now: Long,consent: Boolean,grant: Boolean): PermissionDecision {
@@ -73,6 +82,7 @@ internal class UsbController(capacity: Int = 65536) {
             permission.detach(g)
             check(lifecycle.fault(g)==UsbResult.ACCEPTED)
         }
+        journal?.record(DiagnosticEvent.TRANSPORT_FAULT)
         return retry.fault(g,now,cause)
     }
     fun retryConnection(ticket: RetryTicket,now: Long,observed: Candidate,consent: Boolean,grant: Boolean): UsbResult {
@@ -91,11 +101,15 @@ internal class UsbController(capacity: Int = 65536) {
         return UsbResult.ACCEPTED
     }
     private fun apply(g: Long,s: PermissionStatus) {
-        if (s==PermissionStatus.GRANTED) check(lifecycle.permission(g,true)==UsbResult.ACCEPTED)
+        if (s==PermissionStatus.GRANTED) {
+            check(lifecycle.permission(g,true)==UsbResult.ACCEPTED)
+            journal?.record(DiagnosticEvent.GRANT_ACCEPTED)
+        }
         if (s==PermissionStatus.DENIED || s==PermissionStatus.EXPIRED || s==PermissionStatus.BLOCKED) {
             cleanDetach = null
             retry.detach(g)
             check(lifecycle.permission(g,false)==UsbResult.ACCEPTED)
+            journal?.record(DiagnosticEvent.GRANT_DENIED)
         }
     }
     private fun matches(g: Long,t: Long) = g==snapshot.generation && discovery.selected?.token==t
@@ -127,6 +141,7 @@ internal class UsbController(capacity: Int = 65536) {
             retry.detach(g)
             permission.detach(g)
             check(lifecycle.fault(g)==UsbResult.ACCEPTED)
+            journal?.record(DiagnosticEvent.GRANT_DENIED)
             return TransferStatus.CLOSED
         }
         return TransferStatus.OK

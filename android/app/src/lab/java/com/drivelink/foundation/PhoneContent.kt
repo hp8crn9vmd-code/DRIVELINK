@@ -23,6 +23,11 @@ import com.drivelink.foundation.car.Motion
 import com.drivelink.foundation.car.CarApp
 import com.drivelink.foundation.car.PreviewSelection
 import com.drivelink.foundation.car.UsabilityContract
+import com.drivelink.foundation.diagnostics.DiagnosticJournal
+import com.drivelink.foundation.diagnostics.DiagnosticSession
+import com.drivelink.foundation.usb.UsbController
+import com.drivelink.foundation.usb.Candidate
+import com.drivelink.foundation.usb.UsbMode
 
 // Native offline LAB screen. No USB manager, permissions, intents or live settings.
 internal object PhoneContent {
@@ -230,7 +235,89 @@ internal object PhoneContent {
             panels.announceForAccessibility(PhonePresentation.present(current, locale).panels[1].body)
         }
         render()
-        return ScrollView(activity).apply {
+        // Separate, explicitly labelled synthetic diagnostic demonstration.
+        val journal = DiagnosticJournal()
+        val diagnostic = DiagnosticSession(journal)
+        val syntheticUsb = UsbController(journal = journal)
+        val privacy = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(color(palette.surface))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        content.addView(privacy)
+        privacy.addView(label(local("Diagnostic privacy — LAB", "خصوصية التشخيص — المختبر"),
+            V.bodySp, palette.accent, true))
+        privacy.addView(label(local(
+            "Optional simulated USB events only. No app content or export. Leaving this view or losing window focus clears the record.",
+            "أحداث USB محاكاة اختيارية فقط. لا محتوى تطبيقات أو تصدير. مغادرة الواجهة أو فقدان تركيز النافذة يحذف السجل."),
+            V.bodySp, palette.text))
+        val enableLog = action("I agree — enable LAB recording", "أوافق — تفعيل تسجيل المختبر")
+        val disableLog = action("Disable and delete", "تعطيل التسجيل والحذف")
+        val clearLog = action("Clear recorded events", "حذف الأحداث المسجلة")
+        val simulateLog = action("Simulate USB scan", "محاكاة فحص USB")
+        listOf(enableLog, disableLog, clearLog, simulateLog).forEach { privacy.addView(it) }
+        val report = label("", V.bodySp, palette.text).apply {
+            isSaveEnabled = false
+            setTextIsSelectable(false)
+            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+        }
+        privacy.addView(report)
+        fun renderPrivacy() {
+            enableLog.isEnabled = diagnostic.active && !diagnostic.recording
+            disableLog.isEnabled = diagnostic.recording
+            clearLog.isEnabled = diagnostic.recording
+            simulateLog.isEnabled = diagnostic.recording
+            report.text = if (diagnostic.recording) diagnostic.summary()
+                else local("Recording disabled", "التسجيل معطل")
+        }
+        var scanSequence = 0L
+        var selected = false
+        val root = object : ScrollView(activity) {
+            var exposure: (() -> Unit)? = null
+            var onLeave: (() -> Unit)? = null
+            override fun onAttachedToWindow() {
+                super.onAttachedToWindow()
+                exposure?.invoke()
+            }
+            override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+                super.onWindowFocusChanged(hasWindowFocus)
+                exposure?.invoke()
+            }
+            override fun onWindowVisibilityChanged(visibility: Int) {
+                super.onWindowVisibilityChanged(visibility)
+                exposure?.invoke()
+            }
+            override fun onDetachedFromWindow() {
+                onLeave?.invoke()
+                super.onDetachedFromWindow()
+            }
+        }
+        fun syncExposure() {
+            if (root.isAttachedToWindow && root.windowVisibility == View.VISIBLE && root.hasWindowFocus())
+                diagnostic.enter()
+            else diagnostic.leave()
+            renderPrivacy()
+        }
+        root.exposure = ::syncExposure
+        root.onLeave = { diagnostic.leave(); renderPrivacy() }
+        enableLog.setOnClickListener {
+            syncExposure()
+            diagnostic.enable(explicitConsent = true)
+            renderPrivacy()
+        }
+        disableLog.setOnClickListener { diagnostic.disable(); renderPrivacy() }
+        clearLog.setOnClickListener { diagnostic.clear(); renderPrivacy() }
+        simulateLog.setOnClickListener {
+            syncExposure()
+            if (diagnostic.recording && scanSequence < Long.MAX_VALUE - 1001) {
+                selected = !selected
+                syntheticUsb.scan(++scanSequence,
+                    if (selected) listOf(Candidate(1, UsbMode.ACCESSORY)) else emptyList())
+            }
+            renderPrivacy()
+        }
+        renderPrivacy()
+        return root.apply {
             isFillViewport = true
             setBackgroundColor(color(palette.background))
             addView(content)

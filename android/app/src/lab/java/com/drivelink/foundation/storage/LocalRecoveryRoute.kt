@@ -1,5 +1,7 @@
 package com.drivelink.foundation.storage
 
+import com.drivelink.foundation.diagnostics.DiagnosticEvent
+import com.drivelink.foundation.diagnostics.DiagnosticJournal
 import com.drivelink.foundation.car.PortraitLayoutOwner
 import com.drivelink.foundation.car.Grant
 import com.drivelink.foundation.car.LayoutStatus
@@ -13,7 +15,8 @@ import com.drivelink.foundation.usb.UsbPhase
 internal class LocalRecoveryRoute(
     private val usb: UsbController,
     private val store: LocalHintStore,
-    private val displayOwner: PortraitLayoutOwner
+    private val displayOwner: PortraitLayoutOwner,
+    private val journal: DiagnosticJournal? = null
 ) {
     private data class Saved(val generation: Long, val token: Long)
     private var saved: Saved? = null
@@ -71,16 +74,24 @@ internal class LocalRecoveryRoute(
             g != current.generation + 1 || t != current.token ||
             !usb.permitsHistoricalHint(g,t,consent,platformGrant) ||
             display.generation != g || oem) {
+            journal?.record(DiagnosticEvent.RECOVERY_REJECTED)
             revoke()
             return null
         }
         saved = null
         detached = null
         // Consume and delete before current preview eligibility is evaluated.
-        val hint = store.consume() ?: return null
-        return hint.takeIf {
+        val hint = try { store.consume() } catch (failure: Exception) {
+            journal?.record(DiagnosticEvent.RECOVERY_REJECTED)
+            if (store.cleanupPending()) journal?.record(DiagnosticEvent.CLEANUP_FAILED)
+            throw failure
+        }
+        val offered = hint?.takeIf {
             eligible(g,t,consent,platformGrant,display,motion,parkedFresh,oem,it.app)
         }
+        journal?.record(if (offered != null) DiagnosticEvent.RECOVERY_OFFERED
+            else DiagnosticEvent.RECOVERY_REJECTED)
+        return offered
     }
 
     // Caller must dispatch current authority loss / explicit user deletion.
@@ -88,7 +99,10 @@ internal class LocalRecoveryRoute(
     fun revoke() {
         saved = null
         detached = null
-        store.clear()
+        try { store.clear() } catch (failure: Exception) {
+            journal?.record(DiagnosticEvent.CLEANUP_FAILED)
+            throw failure
+        }
     }
 
     fun purgeExpired(): Boolean = try {
@@ -98,6 +112,7 @@ internal class LocalRecoveryRoute(
     } catch (failure: Exception) {
         saved = null
         detached = null
+        if (store.cleanupPending()) journal?.record(DiagnosticEvent.CLEANUP_FAILED)
         throw failure
     }
 }
