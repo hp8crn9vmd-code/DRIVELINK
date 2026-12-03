@@ -1,7 +1,13 @@
 package com.drivelink.foundation.usb
 
 internal enum class TransferStatus { OK, STALE, INVALID, FULL, EMPTY, CLOSED }
-internal data class Transfer(val status: TransferStatus, val count: Int = 0)
+internal data class Transfer(val status: TransferStatus, val count: Int = 0) {
+    companion object {
+        // Immutable status/count values, never session authority or payload.
+        private val emptyResults = TransferStatus.values().map { Transfer(it) }.toTypedArray()
+        fun empty(status: TransferStatus): Transfer = emptyResults[status.ordinal]
+    }
+}
 
 // Single-owner, bounded byte FIFO. No USB I/O or protocol framing.
 internal class UsbTransport(private val capacity: Int = 65536) {
@@ -55,9 +61,9 @@ internal class UsbTransport(private val capacity: Int = 65536) {
     }
     fun offer(g: Long, src: ByteArray, offset: Int, length: Int): Transfer {
         val status = validate(g,src,offset,length)
-        if (status != TransferStatus.OK) return Transfer(status)
-        if (length > capacity-size) return Transfer(TransferStatus.FULL)
-        if (length == 0) return Transfer(TransferStatus.OK)
+        if (status != TransferStatus.OK) return Transfer.empty(status)
+        if (length > capacity-size) return Transfer.empty(TransferStatus.FULL)
+        if (length == 0) return Transfer.empty(TransferStatus.OK)
         val buffer = ensurePayload(size + length)
         val tail = (head+size)%buffer.size
         val first = minOf(length,buffer.size-tail)
@@ -68,9 +74,9 @@ internal class UsbTransport(private val capacity: Int = 65536) {
     }
     fun drain(g: Long, dst: ByteArray, offset: Int, length: Int): Transfer {
         val status = validate(g,dst,offset,length)
-        if (status != TransferStatus.OK) return Transfer(status)
-        if (length == 0) return Transfer(TransferStatus.OK)
-        if (size == 0) return Transfer(TransferStatus.EMPTY)
+        if (status != TransferStatus.OK) return Transfer.empty(status)
+        if (length == 0) return Transfer.empty(TransferStatus.OK)
+        if (size == 0) return Transfer.empty(TransferStatus.EMPTY)
         val buffer = checkNotNull(payload)
         val count = minOf(length,size)
         val first = minOf(count,buffer.size-head)
