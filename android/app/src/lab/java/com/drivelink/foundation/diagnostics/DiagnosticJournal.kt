@@ -12,28 +12,29 @@ internal enum class DiagnosticEvent(val wire: String) {
 /** Process-local, disabled by default. No logging backend or persistent export. */
 internal class DiagnosticJournal(private val capacity: Int = 64) {
     init { require(capacity in 1..64) }
-    private val events = ArrayDeque<DiagnosticEvent>(capacity)
+    private var events: ArrayDeque<DiagnosticEvent>? = null
     private var enabled = false
     private var evicted = 0
 
     @Synchronized
     fun setEnabled(value: Boolean) {
-        if (!value || !enabled) { events.clear(); evicted = 0 }
+        if (!value || !enabled) clear()
         enabled = value
     }
 
     @Synchronized
     fun record(event: DiagnosticEvent) {
         if (!enabled) return
-        if (events.size == capacity) {
-            events.removeFirst()
+        val queue = events ?: ArrayDeque<DiagnosticEvent>(capacity).also { events = it }
+        if (queue.size == capacity) {
+            queue.removeFirst()
             if (evicted < 9999) evicted++
         }
-        events.addLast(event)
+        queue.addLast(event)
     }
 
     @Synchronized
-    fun clear() { events.clear(); evicted = 0 }
+    fun clear() { events?.clear(); events = null; evicted = 0 }
 
     @Synchronized
     fun summary(): String {
@@ -41,7 +42,7 @@ internal class DiagnosticJournal(private val capacity: Int = 64) {
         return buildString {
             append("DRIVELINK_LAB_DIAGNOSTICS_V1\n")
             append("EVICTED=").append(evicted).append('\n')
-            for (event in events) append(event.wire).append('\n')
+            events?.forEach { event -> append(event.wire).append('\n') }
         }.also { check(it.length <= 2048) }
     }
 }

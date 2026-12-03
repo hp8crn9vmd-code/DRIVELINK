@@ -6,11 +6,13 @@ import time
 
 COMMAND = (
     "gradle", "-p", "android", "--no-daemon", "--no-build-cache",
-    "--no-configuration-cache", "--refresh-dependencies",
+    "--no-configuration-cache", "--max-workers=2",
     "--dependency-verification", "strict", "verifyActiveClasspath",
     ":app:assembleLabDebug", ":app:assembleRoadDebug", ":app:lintLabDebug",
     ":app:lintRoadDebug", ":app:testLabDebugUnitTest", ":app:testRoadDebugUnitTest",
 )
+# Each attempt uses the same cold-start job-local Gradle home. No forced refresh
+# of downloads already resolved during a previous failed attempt.
 DELAYS = (30, 60)
 RATE_LIMIT = re.compile(
     r"^\s*> Could not (?:GET|HEAD) 'https://repo\.maven\.apache\.org/maven2/"

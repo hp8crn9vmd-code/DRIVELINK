@@ -36,7 +36,12 @@ class StrictBuildRetryTest(unittest.TestCase):
         self.assertEqual([call.args[0] for call in executor.call_args_list], [COMMAND, COMMAND])
         sleep.assert_called_once_with(30)
         self.assertEqual(COMMAND[COMMAND.index("--dependency-verification")+1], "strict")
-        self.assertIn("--refresh-dependencies", COMMAND)
+        self.assertNotIn("--refresh-dependencies", COMMAND)
+        self.assertIn("--max-workers=2", COMMAND)
+        self.assertIn("--no-build-cache", COMMAND)
+        self.assertIn("--no-configuration-cache", COMMAND)
+        self.assertNotIn("--offline", COMMAND)
+        self.assertNotIn("--write-verification-metadata", COMMAND)
 
     def test_exhaustion_fails_closed(self):
         executor = Mock(return_value=(1, True))

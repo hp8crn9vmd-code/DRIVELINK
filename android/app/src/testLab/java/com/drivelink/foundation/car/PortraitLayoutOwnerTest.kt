@@ -76,4 +76,20 @@ class PortraitLayoutOwnerTest {
         assertFalse(o.update(g))
         assertTrue(o.layout(Motion.UNKNOWN,false,false).tiles.isEmpty())
     }
+    @Test fun repeatedCacheHitsReuseKeyAndLayoutAndFontChangeInvalidates() {
+        val o=PortraitLayoutOwner()
+        o.attach(1); o.update(grant(1,1))
+        val a=o.layout(Motion.UNKNOWN,false,false,100)
+        val field=PortraitLayoutOwner::class.java.getDeclaredField("key").apply { isAccessible=true }
+        val key=field.get(o)
+        repeat(10000) {
+            assertSame(a,o.layout(Motion.UNKNOWN,false,false,100))
+            assertSame(key,field.get(o))
+        }
+        assertNotSame(a,o.layout(Motion.UNKNOWN,false,false,150))
+        assertNotSame(key,field.get(o))
+        o.setOem(true)
+        assertNull(field.get(o))
+        assertEquals(LayoutStatus.OEM_ACTIVE,o.layout(Motion.UNKNOWN,false,false,150).status)
+    }
 }
