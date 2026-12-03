@@ -93,8 +93,12 @@ internal class UsbController(capacity: Int = 65536, private val journal: Diagnos
     fun transportFault(g: Long,t: Long,now: Long,cause: RetryCause): RetryTicket? {
         if (!matches(g,t) || (snapshot.phase != UsbPhase.OPEN && snapshot.phase != UsbPhase.FAULT)) return null
         val retryable = cause == RetryCause.TIMEOUT || cause == RetryCause.TRANSPORT
-        if (retryable && now < retryClock) return null
-        if (retryable) retryClock=now
+        val invalidRetryTime = retryable && (now < retryClock || now > Long.MAX_VALUE-250)
+        // A current open transport fault still retires payload and authority.
+        // Invalid timing cannot schedule a new retry; stale duplicate faults
+        // must not cancel a valid pending retry in an already-faulted session.
+        if (invalidRetryTime && snapshot.phase == UsbPhase.FAULT) return null
+        if (retryable && !invalidRetryTime) retryClock=now
         cleanDetach = null
         if (snapshot.phase==UsbPhase.OPEN) {
             check(transport.close(g)==TransferStatus.OK)
@@ -102,6 +106,10 @@ internal class UsbController(capacity: Int = 65536, private val journal: Diagnos
             check(lifecycle.fault(g)==UsbResult.ACCEPTED)
         }
         journal?.record(DiagnosticEvent.TRANSPORT_FAULT)
+        if (invalidRetryTime) {
+            retry.detach(g)
+            return null
+        }
         return retry.fault(g,now,cause)
     }
     fun retryConnection(ticket: RetryTicket,now: Long,observed: Candidate,consent: Boolean,grant: Boolean): UsbResult {

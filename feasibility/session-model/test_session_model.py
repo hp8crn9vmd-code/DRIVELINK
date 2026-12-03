@@ -319,5 +319,75 @@ class StressTests(unittest.TestCase):
                     self.assertEqual(s.state,stage if delta<0 else State.BLOCKED)
                     if delta>=0: self.assertEqual(s.reason,"timeout")
 
+    def test_terminal_fault_clock_matrix_clears_all_live_states(self):
+        stages=(State.VERSION,State.AUTHORIZATION_PENDING,State.CAPABILITY,
+                State.READY,State.ACTIVE)
+        invalid_times=(9,-1,True,10.0,None,2**63)
+        count=0
+        for stage in stages:
+            for event in ("detach","eof","revoke_authorization"):
+                for now in invalid_times:
+                    with self.subTest(stage=stage,event=event,now=now):
+                        s=Session(); g=s.attach(0)
+                        if stage is not State.VERSION: s.receive(g,1,version())
+                        if stage in (State.CAPABILITY,State.READY,State.ACTIVE):
+                            s.authorization_outcome(g,2,granted=True)
+                        if stage in (State.READY,State.ACTIVE): s.receive(g,3,capability())
+                        if stage is State.ACTIVE: s.receive(g,4,frame(Kind.READY))
+                        s.tick(g,10)
+                        self.assertIs(s.state,stage)
+                        s.receive(g,10,b"D")
+                        old=s.decoder
+                        self.assertEqual(bytes(old.buffer),b"D")
+                        getattr(s,event)(g,now)
+                        self.assertIs(s.state,State.BLOCKED)
+                        self.assertEqual(s.reason,"invalid terminal clock")
+                        self.assertEqual(s.now,10)
+                        self.assertTrue(old.closed)
+                        self.assertFalse(old.buffer)
+                        self.assertIsNone(s.geometry)
+                        self.assertIsNone(s.deadline)
+                        s.receive(g,11,version())
+                        self.assertIs(s.state,State.BLOCKED)
+                        count+=1
+        self.assertEqual(count,90)
+
+    def test_denial_with_invalid_clock_cannot_leave_pending_authority(self):
+        for now in (9,-1,True,None,2**63):
+            for denied in (False,None):
+                s=Session(); g=s.attach(0)
+                s.receive(g,10,version())
+                s.authorization_outcome(g,now,granted=denied)
+                self.assertIs(s.state,State.BLOCKED)
+                self.assertEqual(s.now,10)
+                self.assertTrue(s.decoder.closed)
+                s.authorization_outcome(g,11,granted=True)
+                self.assertIs(s.state,State.BLOCKED)
+
+    def test_current_revocation_clears_active_session_and_foreign_is_ignored(self):
+        s=Session(); old=s.attach(0); g=s.attach(1)
+        s.receive(g,2,version())
+        s.authorization_outcome(g,3,granted=True)
+        s.receive(g,4,capability()+frame(Kind.READY))
+        s.revoke_authorization(old,99999)
+        self.assertIs(s.state,State.ACTIVE)
+        self.assertEqual(s.now,4)
+        s.revoke_authorization(g,5)
+        self.assertIs(s.state,State.BLOCKED)
+        self.assertEqual(s.reason,"authorization revoked")
+        self.assertIsNone(s.geometry)
+        self.assertTrue(s.decoder.closed)
+        next_g=s.attach(6)
+        self.assertGreater(next_g,g)
+        s.revoke_authorization(g,0)
+        self.assertIs(s.state,State.VERSION)
+
+    def test_revocation_at_deadline_preserves_timeout_and_terminal_reason(self):
+        s=Session(); g=s.attach(0)
+        s.revoke_authorization(g,1000)
+        self.assertEqual((s.state,s.reason),(State.BLOCKED,"timeout"))
+        s.revoke_authorization(g,0)
+        self.assertEqual((s.state,s.reason),(State.BLOCKED,"timeout"))
+
 if __name__=="__main__":
     unittest.main()

@@ -170,4 +170,39 @@ class UsbControllerTest {
         assertEquals(2L,current.snapshot.generation)
         assertEquals(UsbPhase.DISCOVERED,current.snapshot.phase)
     }
+    @Test fun currentOpenFaultWithInvalidClockClearsPayloadAndBlocksRetry() {
+        for(cause in listOf(RetryCause.TIMEOUT,RetryCause.TRANSPORT))
+            for(time in listOf(0L,Long.MIN_VALUE,Long.MAX_VALUE)) {
+                val c=UsbController(4096)
+                ready(c,1,1)
+                assertEquals(TransferStatus.OK,c.offer(1,7,true,true,ByteArray(4096){9}).status)
+                assertNull(c.transportFault(1,7,time,cause))
+                assertEquals(UsbPhase.FAULT,c.snapshot.phase)
+                assertEquals(0,c.queued)
+                assertEquals(0,c.retainedPayloadBytes)
+                assertNull(c.cleanDetach)
+                assertFalse(c.permitsHistoricalHint(1,7,true,true))
+                assertNull(c.transportFault(1,7,2,cause))
+                assertEquals(TransferStatus.CLOSED,c.offer(1,7,true,true,byteArrayOf(1)).status)
+                assertEquals(DiscoveryResult.EMPTY,c.scan(2,emptyList(),2))
+                ready(c,3,2)
+                assertEquals(0,c.queued)
+                c.close()
+            }
+    }
+
+    @Test fun staleFaultCannotCancelCurrentPendingRetryOrCloseNewGeneration() {
+        val c=UsbController(8)
+        ready(c,1,1)
+        val ticket=c.transportFault(1,7,2,RetryCause.TIMEOUT)!!
+        assertNull(c.transportFault(1,7,1,RetryCause.TRANSPORT))
+        assertEquals(UsbResult.ACCEPTED,c.retryConnection(ticket,ticket.due,a,true,true))
+        assertEquals(PermissionStatus.GRANTED,c.authorize(2,7,ticket.due,true,true).status)
+        assertEquals(UsbResult.ACCEPTED,c.open(2,7,true,true,true))
+        assertEquals(TransferStatus.OK,c.offer(2,7,true,true,byteArrayOf(1,2)).status)
+        assertNull(c.transportFault(1,7,Long.MAX_VALUE,RetryCause.TIMEOUT))
+        assertEquals(UsbPhase.OPEN,c.snapshot.phase)
+        assertEquals(2,c.queued)
+        c.close()
+    }
 }
