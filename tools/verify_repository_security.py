@@ -24,6 +24,20 @@ def credential_findings(text):
                   for name, pattern in PATTERNS.items() for m in pattern.finditer(text))
 
 
+# The repository does not distribute signing material or machine-local credentials.
+# Filename policy is intentionally conservative; it is not a content classifier.
+SENSITIVE_NAMES = {"id_rsa", "id_dsa", "id_ecdsa", "id_ed25519",
+                   "local.properties", "key.properties", "keystore.properties",
+                   "signing.properties", "credentials.json", ".netrc"}
+SENSITIVE_SUFFIXES = (".jks", ".keystore", ".p12", ".pfx", ".pkcs12", ".pem", ".key")
+
+
+def sensitive_path(path):
+    name = path.rsplit("/", 1)[-1].lower()
+    return (name in SENSITIVE_NAMES or name == ".env" or name.startswith(".env.")
+            or name.endswith(SENSITIVE_SUFFIXES))
+
+
 def blob_sha(data):
     return hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
 
@@ -98,6 +112,8 @@ def scan(root=ROOT):
             findings.append({"path": safe_path, "line": line, "rule": rule})
         for rule, line in path_issues:
             add("path-" + rule, line)
+        if sensitive_path(path):
+            add("prohibited-sensitive-filename")
         counts["tracked_files"] += 1
         if path in seen or stage != "0" or mode not in ("100644", "100755"):
             add("unsupported-index-entry")

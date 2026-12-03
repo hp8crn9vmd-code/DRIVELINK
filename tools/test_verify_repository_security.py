@@ -1,5 +1,8 @@
 import unittest
-from verify_repository_security import credential_findings, workflow_findings, WRITER
+import subprocess
+import tempfile
+from pathlib import Path
+from verify_repository_security import credential_findings, workflow_findings, WRITER, sensitive_path, scan
 
 PIN = "a" * 40
 WORKFLOW = """name: Example
@@ -36,6 +39,35 @@ class RepositorySecurityTests(unittest.TestCase):
     def test_hash_and_placeholders_not_credentials(self):
         self.assertEqual(credential_findings("sha256: " + "a"*64 + "\n" +
             "token: github.token\n" + "gh" + "p_example"), [])
+
+    def test_sensitive_filenames(self):
+        for name in ("android/release.JKS", "nested/.env.production",
+                     "credentials.json", "id_ed25519", "key.properties",
+                     "signing.properties", "local.properties", "test.p12", "cert.PEM"):
+            with self.subTest(name=name):
+                self.assertTrue(sensitive_path(name))
+        for name in ("android/gradle.properties", "docs/KEY_MANAGEMENT.md",
+                     "android/verification-metadata.xml", ".gitignore"):
+            self.assertFalse(sensitive_path(name))
+
+    def test_forced_tracked_sensitive_filename_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def git(*args):
+                subprocess.run(["git", "-C", str(root), *args], check=True,
+                               capture_output=True)
+            git("init", "-q")
+            workflow = root / ".github/workflows/example.yml"
+            workflow.parent.mkdir(parents=True)
+            workflow.write_text(WORKFLOW, encoding="utf-8")
+            (root / ".gitignore").write_text("*.jks\n", encoding="utf-8")
+            (root / "release.jks").write_text("synthetic placeholder", encoding="utf-8")
+            git("add", ".github", ".gitignore")
+            self.assertEqual(scan(root)["finding_count"], 0)
+            git("add", "-f", "release.jks")
+            findings = scan(root)["findings"]
+            self.assertEqual(findings, [{"path": "release.jks", "line": 0,
+                                        "rule": "prohibited-sensitive-filename"}])
 
     def test_read_only_workflow(self):
         self.assertEqual(workflow_findings(".github/workflows/example.yml", WORKFLOW), [])
