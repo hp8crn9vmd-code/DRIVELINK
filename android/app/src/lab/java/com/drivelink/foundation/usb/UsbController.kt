@@ -15,6 +15,7 @@ internal class UsbController(capacity: Int = 65536, private val journal: Diagnos
     private val transport = UsbTransport(capacity)
     val snapshot get() = lifecycle.snapshot
     val queued get() = transport.queued
+    val retainedPayloadBytes get() = transport.retainedPayloadBytes
     var cleanDetach: CleanDetach? = null
         private set
     fun scan(sequence: Long, candidates: List<Candidate>, now: Long = sequence): DiscoveryResult {

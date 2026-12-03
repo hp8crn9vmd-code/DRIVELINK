@@ -4,14 +4,17 @@ internal enum class TransferStatus { OK, STALE, INVALID, FULL, EMPTY, CLOSED }
 internal data class Transfer(val status: TransferStatus, val count: Int = 0)
 
 // Single-owner, bounded byte FIFO. No USB I/O or protocol framing.
-internal class UsbTransport(capacity: Int = 65536) {
+internal class UsbTransport(private val capacity: Int = 65536) {
     init { require(capacity in 1..1048576) }
-    private val buffer = ByteArray(capacity)
+    // Allocate only for the first accepted non-empty offer; retain at most one array per open session.
+    private var payload: ByteArray? = null
     private var head = 0
     private var size = 0
     private var generation = 0L
     private var active = false
     val queued get() = size
+    // Exact retained byte-array payload, not JVM/Android heap or RSS.
+    val retainedPayloadBytes get() = payload?.size ?: 0
     fun start(g: Long): TransferStatus {
         if (g <= generation) return TransferStatus.STALE
         if (active) return TransferStatus.INVALID
@@ -21,7 +24,9 @@ internal class UsbTransport(capacity: Int = 65536) {
     fun close(g: Long): TransferStatus {
         if (g != generation || g <= 0) return TransferStatus.STALE
         if (!active) return TransferStatus.CLOSED
-        buffer.fill(0); head = 0; size = 0; active = false
+        payload?.fill(0)
+        payload = null
+        head = 0; size = 0; active = false
         return TransferStatus.OK
     }
     private fun validate(g: Long, bytes: ByteArray, offset: Int, length: Int): TransferStatus {
@@ -33,7 +38,9 @@ internal class UsbTransport(capacity: Int = 65536) {
     fun offer(g: Long, src: ByteArray, offset: Int, length: Int): Transfer {
         val status = validate(g,src,offset,length)
         if (status != TransferStatus.OK) return Transfer(status)
-        if (length > buffer.size-size) return Transfer(TransferStatus.FULL)
+        if (length > capacity-size) return Transfer(TransferStatus.FULL)
+        if (length == 0) return Transfer(TransferStatus.OK)
+        val buffer = payload ?: ByteArray(capacity).also { payload = it }
         val tail = (head+size)%buffer.size
         val first = minOf(length,buffer.size-tail)
         src.copyInto(buffer,tail,offset,offset+first)
@@ -46,6 +53,7 @@ internal class UsbTransport(capacity: Int = 65536) {
         if (status != TransferStatus.OK) return Transfer(status)
         if (length == 0) return Transfer(TransferStatus.OK)
         if (size == 0) return Transfer(TransferStatus.EMPTY)
+        val buffer = checkNotNull(payload)
         val count = minOf(length,size)
         val first = minOf(count,buffer.size-head)
         buffer.copyInto(dst,offset,head,head+first)
