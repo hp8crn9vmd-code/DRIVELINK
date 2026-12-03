@@ -1,5 +1,8 @@
 package com.drivelink.foundation.usb
 
+// Identity is controller-owned and valid only across one clean synthetic detach.
+internal class CleanDetach internal constructor(val generation: Long, val token: Long)
+
 // Single-owner offline integration. All evidence is synthetic.
 internal class UsbController(capacity: Int = 65536) {
     private val lifecycle = UsbLifecycle()
@@ -9,10 +12,30 @@ internal class UsbController(capacity: Int = 65536) {
     private val transport = UsbTransport(capacity)
     val snapshot get() = lifecycle.snapshot
     val queued get() = transport.queued
+    var cleanDetach: CleanDetach? = null
+        private set
     fun scan(sequence: Long, candidates: List<Candidate>, now: Long = sequence): DiscoveryResult {
         val old = snapshot
+        val oldToken = discovery.selected?.token
         val validTime = now >= retryClock && now <= Long.MAX_VALUE-1000
         val result = if (validTime) discovery.scan(sequence,candidates) else discovery.invalidate(sequence)
+        when (result) {
+            DiscoveryResult.STALE, DiscoveryResult.DUPLICATE -> Unit
+            DiscoveryResult.EMPTY -> {
+                if (old.phase == UsbPhase.OPEN && oldToken != null)
+                    cleanDetach = CleanDetach(old.generation, oldToken)
+                else if (old.phase != UsbPhase.IDLE || cleanDetach?.generation != old.generation)
+                    cleanDetach = null
+            }
+            DiscoveryResult.SELECTED -> {
+                val proof = cleanDetach
+                if (proof == null || old.phase != UsbPhase.IDLE ||
+                    old.generation != proof.generation || proof.generation == Long.MAX_VALUE ||
+                    snapshot.generation != proof.generation + 1 ||
+                    discovery.selected?.token != proof.token) cleanDetach = null
+            }
+            else -> cleanDetach = null
+        }
         if (validTime && result != DiscoveryResult.STALE && sequence != Long.MAX_VALUE) retryClock = now
         if (result != DiscoveryResult.STALE && result != DiscoveryResult.DUPLICATE) {
             retry.detach(old.generation)
@@ -44,6 +67,7 @@ internal class UsbController(capacity: Int = 65536) {
         val retryable = cause == RetryCause.TIMEOUT || cause == RetryCause.TRANSPORT
         if (retryable && now < retryClock) return null
         if (retryable) retryClock=now
+        cleanDetach = null
         if (snapshot.phase==UsbPhase.OPEN) {
             check(transport.close(g)==TransferStatus.OK)
             permission.detach(g)
@@ -69,22 +93,28 @@ internal class UsbController(capacity: Int = 65536) {
     private fun apply(g: Long,s: PermissionStatus) {
         if (s==PermissionStatus.GRANTED) check(lifecycle.permission(g,true)==UsbResult.ACCEPTED)
         if (s==PermissionStatus.DENIED || s==PermissionStatus.EXPIRED || s==PermissionStatus.BLOCKED) {
+            cleanDetach = null
             retry.detach(g)
             check(lifecycle.permission(g,false)==UsbResult.ACCEPTED)
         }
     }
     private fun matches(g: Long,t: Long) = g==snapshot.generation && discovery.selected?.token==t
+    // Read-only synthetic eligibility; not a platform permission or launch grant.
+    fun permitsHistoricalHint(g: Long, t: Long, consent: Boolean, grant: Boolean): Boolean =
+        matches(g,t) && snapshot.phase == UsbPhase.OPEN && permission.mayOpen(g,t,consent,grant)
+
     fun open(g: Long,t: Long,consent: Boolean,grant: Boolean,acquired: Boolean): UsbResult {
         if (!matches(g,t)) return UsbResult.STALE
         if (snapshot.phase!=UsbPhase.AUTHORIZED) return UsbResult.UNAVAILABLE
         if (!permission.mayOpen(g,t,consent,grant)) {
+            cleanDetach = null
             check(lifecycle.opened(g,false)==UsbResult.ACCEPTED)
             retry.detach(g)
             permission.detach(g)
             return UsbResult.UNAVAILABLE
         }
         check(lifecycle.opened(g,acquired)==UsbResult.ACCEPTED)
-        if (!acquired) { permission.detach(g); return UsbResult.UNAVAILABLE }
+        if (!acquired) { cleanDetach = null; permission.detach(g); return UsbResult.UNAVAILABLE }
         check(transport.start(g)==TransferStatus.OK)
         return UsbResult.ACCEPTED
     }
@@ -92,6 +122,7 @@ internal class UsbController(capacity: Int = 65536) {
         if (!matches(g,t)) return TransferStatus.STALE
         if (snapshot.phase!=UsbPhase.OPEN) return TransferStatus.CLOSED
         if (!permission.mayOpen(g,t,consent,grant)) {
+            cleanDetach = null
             check(transport.close(g)==TransferStatus.OK)
             retry.detach(g)
             permission.detach(g)

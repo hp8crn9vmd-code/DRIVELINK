@@ -51,6 +51,11 @@ internal class PortraitLayoutOwner {
         invalidate()
         return true
     }
+    // Compare against the owner's defensive snapshot, not caller-declared freshness.
+    fun matchesCurrentGrant(candidate: Grant): Boolean =
+        attached && !oem && candidate.generation == generation &&
+            candidate.revision == revision && grant == candidate
+
     fun layout(motion:Motion,fresh:Boolean,rtl:Boolean,fontPercent:Int=100):CarLayout {
         val requested=Key(motion,fresh,rtl,fontPercent)
         if(key==requested) cached?.let { return it }

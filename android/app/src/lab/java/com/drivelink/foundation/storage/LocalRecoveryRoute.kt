@@ -1,0 +1,103 @@
+package com.drivelink.foundation.storage
+
+import com.drivelink.foundation.car.PortraitLayoutOwner
+import com.drivelink.foundation.car.Grant
+import com.drivelink.foundation.car.LayoutStatus
+import com.drivelink.foundation.car.Motion
+import com.drivelink.foundation.usb.CleanDetach
+import com.drivelink.foundation.usb.UsbController
+import com.drivelink.foundation.usb.UsbPhase
+
+// Serialized offline LAB coordinator. Caller supplies fresh synthetic observations,
+// never real vehicle identity or Android grants. No launch, projection or auto resume.
+internal class LocalRecoveryRoute(
+    private val usb: UsbController,
+    private val store: LocalHintStore,
+    private val displayOwner: PortraitLayoutOwner
+) {
+    private data class Saved(val generation: Long, val token: Long)
+    private var saved: Saved? = null
+    private var detached: CleanDetach? = null
+
+    private fun eligible(
+        g: Long, t: Long, consent: Boolean, platformGrant: Boolean,
+        display: Grant, motion: Motion, parkedFresh: Boolean, oem: Boolean,
+        app: HintApp
+    ): Boolean {
+        if (!usb.permitsHistoricalHint(g,t,consent,platformGrant)) return false
+        if (oem || display.generation != g || !displayOwner.matchesCurrentGrant(display)) return false
+        val layout = displayOwner.layout(motion,parkedFresh,false)
+        return layout.status == LayoutStatus.READY &&
+            layout.tiles.any { it.app.name == app.name && it.previewEligible }
+    }
+
+    fun savePreview(
+        g: Long, t: Long, app: HintApp, consent: Boolean, platformGrant: Boolean,
+        display: Grant, motion: Motion, parkedFresh: Boolean, oem: Boolean
+    ): Boolean {
+        if (g != usb.snapshot.generation) return false // stale event, no mutation
+        if (!eligible(g,t,consent,platformGrant,display,motion,parkedFresh,oem,app)) {
+            revoke()
+            return false
+        }
+        revoke()
+        store.save(app)
+        saved = Saved(g,t)
+        return true
+    }
+
+    // Only an observed detach of the saved generation opens the historical route.
+    // Replacement without an observed detach, fault or revocation is not recovery.
+    fun observeDisconnect(g: Long): Boolean {
+        val current = saved ?: return false
+        if (g != current.generation || usb.snapshot.generation != g) return false
+        if (usb.snapshot.phase != UsbPhase.IDLE) return false
+        val proof = usb.cleanDetach
+        if (proof == null || proof.generation != g || proof.token != current.token) {
+            revoke()
+            return false
+        }
+        detached = proof
+        return true
+    }
+
+    fun recoverPreview(
+        g: Long, t: Long, consent: Boolean, platformGrant: Boolean,
+        display: Grant, motion: Motion, parkedFresh: Boolean, oem: Boolean
+    ): HistoricalHint? {
+        if (g != usb.snapshot.generation) return null
+        val current = saved ?: return null
+        if (detached == null || detached !== usb.cleanDetach || current.generation == Long.MAX_VALUE ||
+            g != current.generation + 1 || t != current.token ||
+            !usb.permitsHistoricalHint(g,t,consent,platformGrant) ||
+            display.generation != g || oem) {
+            revoke()
+            return null
+        }
+        saved = null
+        detached = null
+        // Consume and delete before current preview eligibility is evaluated.
+        val hint = store.consume() ?: return null
+        return hint.takeIf {
+            eligible(g,t,consent,platformGrant,display,motion,parkedFresh,oem,it.app)
+        }
+    }
+
+    // Caller must dispatch current authority loss / explicit user deletion.
+    // Never retain a historical scope when cleanup fails.
+    fun revoke() {
+        saved = null
+        detached = null
+        store.clear()
+    }
+
+    fun purgeExpired(): Boolean = try {
+        val purged = store.purgeExpired()
+        if (purged) { saved = null; detached = null }
+        purged
+    } catch (failure: Exception) {
+        saved = null
+        detached = null
+        throw failure
+    }
+}
