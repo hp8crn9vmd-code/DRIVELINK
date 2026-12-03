@@ -105,7 +105,7 @@ public final class MainActivity extends Activity {
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         layout.setPadding(pad,pad,pad,pad);
         TextView title = new TextView(this);
-        title.setText("DRIVELINK USB Probe 0.2 — 02.01");
+        title.setText("DRIVELINK USB Probe 0.3 — 02.01");
         title.setTextSize(21);
         layout.addView(title);
         TextView warning = new TextView(this);
@@ -138,12 +138,25 @@ public final class MainActivity extends Activity {
         else registerReceiver(detachReceiver, detachFilter);
         detachRegistered = true;
         report.setText(history);
-        log("ACTIVITY_CREATED SCHEMA=2 PROBE=0.2 ANDROID_API=" + Build.VERSION.SDK_INT
+        log("ACTIVITY_CREATED SCHEMA=3 PROBE=0.3 ANDROID_API=" + Build.VERSION.SDK_INT
             + " PHONE=" + ProbePolicy.clean(Build.MANUFACTURER) + "/" + ProbePolicy.clean(Build.MODEL));
         log("USB_ACCESSORY_FEATURE=" + getPackageManager().hasSystemFeature(PackageManager.FEATURE_USB_ACCESSORY));
+        observeLaunch(getIntent());
         scan();
     }
 
+    // The exported Activity can receive arbitrary intents. Treat the action only as a
+    // hint; ignore all extras and never request permission or open from it.
+    private void observeLaunch(Intent intent) {
+        if (intent != null && UsbManager.ACTION_USB_ACCESSORY_ATTACHED.equals(intent.getAction())) {
+            log("USB_ATTACH_INTENT_HINT recheck current enumeration; no automatic I/O");
+        }
+    }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        observeLaunch(intent);
+        scan();
+    }
     private Button button(LinearLayout parent, String title, Runnable action) {
         Button b = new Button(this);
         b.setText(title);
@@ -210,7 +223,13 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() {
         stopMonitor("activity paused");
+        log("ACTIVITY_PAUSED");
         super.onPause();
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        log("ACTIVITY_RESUMED");
+        scan();
     }
     private void request() {
         if (monitor.active() || requesting || opening || OPEN_LEASE.busy()) return;
