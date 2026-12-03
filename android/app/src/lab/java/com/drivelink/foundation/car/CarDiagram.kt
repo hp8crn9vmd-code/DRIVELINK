@@ -13,12 +13,14 @@ internal class CarDiagram(context:Context,private val palette:VisualIdentity.Pal
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
     private var fixture=ScreenFixture.PORTRAIT
     private var layout=CarLayout(LayoutStatus.NO_GRANT)
-    private var selected:CarApp?=null
+    private var previewFrame:Area?=null
+    private val tileLabels=CarApp.values().map { (it.ordinal+1).toString() }
     private val rect=RectF()
     fun update(f:ScreenFixture,v:CarLayout,description:String,visible:CarApp?=null) {
         fixture=f
         layout=v
-        selected=visible
+        previewFrame=if(visible!=null && v.status==LayoutStatus.READY)
+            v.content?.let { LandscapeLayout.fit(16,9,it) } else null
         contentDescription=description
         invalidate()
     }
@@ -39,14 +41,14 @@ internal class CarDiagram(context:Context,private val palette:VisualIdentity.Pal
         draw(fixture.grant,palette.background)
         layout.content?.let {
             draw(it,palette.surface)
-            if(selected!=null) LandscapeLayout.fit(16,9,it)?.let { frame -> draw(frame,palette.background) }
+            previewFrame?.let { frame -> draw(frame,palette.background) }
         }
         for(t in layout.tiles) {
             draw(t.bounds,if(t.previewEligible) palette.accent else palette.error)
             paint.color=(if(t.previewEligible) palette.onAccent else UsabilityContract.blockedInk(palette)) or Color.BLACK
             paint.textAlign=Paint.Align.CENTER
             paint.textSize=minOf(t.bounds.w,t.bounds.h)*scale*0.45f
-            canvas.drawText((t.app.ordinal+1).toString(),dx+(t.bounds.x+t.bounds.w/2f)*scale,
+            canvas.drawText(tileLabels[t.app.ordinal],dx+(t.bounds.x+t.bounds.w/2f)*scale,
                 dy+(t.bounds.y+t.bounds.h/2f)*scale-(paint.ascent()+paint.descent())/2,paint)
         }
     }

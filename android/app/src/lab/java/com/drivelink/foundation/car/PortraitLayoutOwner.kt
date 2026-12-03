@@ -57,8 +57,10 @@ internal class PortraitLayoutOwner {
             candidate.revision == revision && grant == candidate
 
     fun layout(motion:Motion,fresh:Boolean,rtl:Boolean,fontPercent:Int=100):CarLayout {
+        val previous=key
+        if(previous!=null && previous.motion==motion && previous.fresh==fresh &&
+            previous.rtl==rtl && previous.fontPercent==fontPercent) cached?.let { return it }
         val requested=Key(motion,fresh,rtl,fontPercent)
-        if(key==requested) cached?.let { return it }
         val result=CarInterface.layout(generation,revision,grant,oem,motion,fresh,rtl,fontPercent)
         // Prevent consumers from mutating the cached tile collection.
         val immutable=result.copy(tiles=java.util.Collections.unmodifiableList(result.tiles.toList()))

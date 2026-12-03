@@ -106,4 +106,28 @@ class DiagnosticJournalTest {
         assertTrue(j.summary().endsWith("RECOVERY_OFFERED\nCLEANUP_FAILED\n"))
         assertFalse(j.summary().contains("SECRET"))
     }
+    @Test fun queueAllocatedOnlyOnAcceptedEventAndReleasedOnClearOrDisable() {
+        val j=DiagnosticJournal()
+        val field=DiagnosticJournal::class.java.getDeclaredField("events").apply { isAccessible=true }
+        assertNull(field.get(j))
+        j.record(DiagnosticEvent.USB_EMPTY)
+        assertNull(field.get(j))
+        j.setEnabled(true)
+        assertNull(field.get(j))
+        j.record(DiagnosticEvent.USB_SELECTED)
+        val first=field.get(j)
+        assertNotNull(first)
+        repeat(10000) { j.record(DiagnosticEvent.USB_EMPTY) }
+        assertSame(first,field.get(j))
+        j.clear()
+        assertNull(field.get(j))
+        assertEquals("DRIVELINK_LAB_DIAGNOSTICS_V1\nEVICTED=0\n",j.summary())
+        j.record(DiagnosticEvent.GRANT_DENIED)
+        assertNotSame(first,field.get(j))
+        j.setEnabled(false)
+        assertNull(field.get(j))
+        j.setEnabled(true)
+        assertNull(field.get(j))
+        assertFalse(j.summary().contains("GRANT_DENIED"))
+    }
 }
