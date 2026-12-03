@@ -1,0 +1,9 @@
+# DRIVELINK runtime development client 0.1.0
+
+This is a separate Android application package, not the USB Probe, LAB foundation or disabled ROAD foundation. Original platform Java code; no imported upstream code, external runtime libraries, internet permission, root, Android Auto, background service or server. Existing LAB/ROAD policies and historical evidence remain unchanged.
+
+Actual operations: foreground Android USB accessory enumeration, explicit permission, single descriptor ownership, bounded receive loop, bounded CarLife envelope and command framing observations, peer version metadata, stop and bounded retry. Only a single accessory declaring Baidu/CarLife is selected; this is not identity attestation. No data is sent. Incoming payloads are not logged, saved or exported. The version field parser relies on the source observations in PROTOCOL_REFERENCE_05_01.md, not Honda-specific verification. All unknown/malformed framing fails closed.
+
+Not implemented: CarLife handshake responses, authorization, feature configuration, projection, media codecs, touch injection, audio routes or five-app car integration. The dashboard explicitly displays unavailable states. This is not a complete application or release candidate. Stationary supervised testing only. The debug/test signing key is ephemeral, generated on the runner; uninstall an older independently signed test build before installing a newer one. No release approval.
+
+Build: bash android-runtime/build.sh with Android SDK 35, Build Tools 36.0.0 and JDK 17. CI creates a signed test APK only after parser tests, compilation, signature and no-permission checks. Test APK publication is explicitly limited to this original-code runtime module per user request; no change to the foundation distribution gate. No claims of actual device interoperability until field evidence.
