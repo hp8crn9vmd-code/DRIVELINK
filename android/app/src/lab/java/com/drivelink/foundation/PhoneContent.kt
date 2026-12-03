@@ -252,7 +252,7 @@ internal object PhoneContent {
         // Separate, explicitly labelled synthetic diagnostic demonstration.
         val journal = DiagnosticJournal()
         val diagnostic = DiagnosticSession(journal)
-        val syntheticUsb = UsbController(journal = journal)
+        var syntheticUsb: UsbController? = null
         val privacy = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(color(palette.surface))
@@ -286,6 +286,12 @@ internal object PhoneContent {
         }
         var scanSequence = 0L
         var selected = false
+        fun releaseSyntheticUsb() {
+            syntheticUsb?.close()
+            syntheticUsb = null
+            scanSequence = 0L
+            selected = false
+        }
         val root = object : ScrollView(activity) {
             var exposure: (() -> Unit)? = null
             var onLeave: (() -> Unit)? = null
@@ -309,23 +315,31 @@ internal object PhoneContent {
         fun syncExposure() {
             if (root.isAttachedToWindow && root.windowVisibility == View.VISIBLE && root.hasWindowFocus())
                 diagnostic.enter()
-            else diagnostic.leave()
+            else {
+                diagnostic.leave()
+                releaseSyntheticUsb()
+            }
             renderPrivacy()
         }
         root.exposure = ::syncExposure
-        root.onLeave = { diagnostic.leave(); renderPrivacy() }
+        root.onLeave = { diagnostic.leave(); releaseSyntheticUsb(); renderPrivacy() }
         enableLog.setOnClickListener {
             syncExposure()
             diagnostic.enable(explicitConsent = true)
             renderPrivacy()
         }
-        disableLog.setOnClickListener { diagnostic.disable(); renderPrivacy() }
+        disableLog.setOnClickListener {
+            diagnostic.disable()
+            releaseSyntheticUsb()
+            renderPrivacy()
+        }
         clearLog.setOnClickListener { diagnostic.clear(); renderPrivacy() }
         simulateLog.setOnClickListener {
             syncExposure()
             if (diagnostic.recording && scanSequence < Long.MAX_VALUE - 1001) {
                 selected = !selected
-                syntheticUsb.scan(++scanSequence,
+                val controller = syntheticUsb ?: UsbController(journal = journal).also { syntheticUsb = it }
+                controller.scan(++scanSequence,
                     if (selected) listOf(Candidate(1, UsbMode.ACCESSORY)) else emptyList())
             }
             renderPrivacy()
