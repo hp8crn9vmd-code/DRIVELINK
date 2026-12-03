@@ -156,8 +156,7 @@ class SessionLifecycleTests(unittest.TestCase):
         baseline = self.snapshot(s)
         for now in (True, 4.0, -1, 3, MAX_ID + 1):
             for event in (lambda t: s.tick(g, t), lambda t: s.attach(t),
-                          lambda t: s.receive(g, t, HEARTBEAT),
-                          lambda t: s.detach(g, t), lambda t: s.eof(g, t)):
+                          lambda t: s.receive(g, t, HEARTBEAT)):
                 with self.assertRaises(ValueError):
                     event(now)
                 self.assertEqual(self.snapshot(s), baseline)
@@ -167,6 +166,86 @@ class SessionLifecycleTests(unittest.TestCase):
         new = s.attach(MAX_ID - 1000)
         self.assertEqual(s.deadline, MAX_ID)
         self.assertEqual(new, g + 1)
+
+    def test_invalid_terminal_clock_retires_without_advancing_clock(self):
+        # Terminal loss and ordinary invalid-time callbacks have deliberately
+        # different contracts. Keep the atomic rejection test above for the
+        # ordinary events; require stricter cleanup for current loss events.
+        for now in (True, 4.0, -1, 3, MAX_ID + 1):
+            for event in ("detach", "eof", "revoke_authorization"):
+                with self.subTest(now=now, event=event):
+                    s, g = self.at_stage(State.ACTIVE)
+                    s.receive(g, 4, HEARTBEAT[:4])
+                    self.assertEqual(bytes(s.decoder.buffer), HEARTBEAT[:4])
+                    before = s.now
+                    getattr(s, event)(g, now)
+                    self.assert_retired(s, State.BLOCKED, "invalid terminal clock")
+                    self.assertEqual(s.now, before)
+                    terminal = self.snapshot(s)
+                    s.receive(g, before+1, HEARTBEAT)
+                    s.authorization_outcome(g, before+1, granted=True)
+                    getattr(s, event)(g, before+1)
+                    self.assertEqual(self.snapshot(s), terminal)
+
+    def test_positive_authorization_invalid_clock_still_atomic(self):
+        s, g = self.at_stage(State.AUTHORIZATION_PENDING)
+        baseline = self.snapshot(s)
+        for now in (True, 1.0, -1, 0, MAX_ID+1):
+            with self.assertRaises(ValueError):
+                s.authorization_outcome(g, now, granted=True)
+            self.assertEqual(self.snapshot(s), baseline)
+
+    def test_fragment_fault_reconnect_stress_preserves_session_isolation(self):
+        # Sweep every heartbeat split, every malformed header split and
+        # four terminal paths. The last clock and generation stay scoped.
+        s = Session()
+        count = 0
+        for cut in range(1,len(HEARTBEAT)):
+            for bad_cut in range(1,len(BAD)):
+                for event in ("malformed","eof","detach","revoke_authorization"):
+                    for repeat in range(4):
+                        start = count*20
+                        s,g = self.at_stage(State.ACTIVE,s=s,start=start)
+                        old = s.decoder
+                        s.receive(g,start+5,HEARTBEAT[:cut])
+                        self.assertEqual(bytes(old.buffer),HEARTBEAT[:cut])
+                        if event == "malformed":
+                            s.receive(g,start+6,HEARTBEAT[cut:]+BAD[:bad_cut])
+                            self.assertIs(s.state,State.ACTIVE)
+                            self.assertEqual(bytes(old.buffer),BAD[:bad_cut])
+                            s.receive(g,start+7,BAD[bad_cut:])
+                            expected=(State.BLOCKED,"header invalid")
+                        elif event == "eof":
+                            s.eof(g,start+6)
+                            expected=(State.BLOCKED,"truncated frame")
+                        elif event == "detach":
+                            s.detach(g,start+3)
+                            expected=(State.BLOCKED,"invalid terminal clock")
+                        else:
+                            s.revoke_authorization(g,start+6)
+                            expected=(State.BLOCKED,"authorization revoked")
+                        self.assert_retired(s,*expected)
+                        next_g=s.attach(start+8)
+                        self.assertEqual(next_g,g+1)
+                        self.assertIsNot(s.decoder,old)
+                        baseline=self.snapshot(s)
+                        s.receive(g,MAX_ID,HEARTBEAT[cut:]+BAD[bad_cut:])
+                        s.eof(g,MAX_ID)
+                        s.detach(g,MAX_ID)
+                        s.revoke_authorization(g,MAX_ID)
+                        self.assertEqual(self.snapshot(s),baseline)
+                        s.receive(next_g,start+9,VERSION)
+                        self.assertIs(s.state,State.AUTHORIZATION_PENDING)
+                        s.authorization_outcome(g,start+10,granted=True)
+                        self.assertIs(s.state,State.AUTHORIZATION_PENDING)
+                        s.authorization_outcome(next_g,start+10,granted=True)
+                        s.receive(next_g,start+11,CAPABILITY+READY)
+                        self.assertIs(s.state,State.ACTIVE)
+                        self.assertEqual(s.geometry,(1280,720,30))
+                        s.detach(next_g,start+12)
+                        self.assert_retired(s,State.CLOSED,"detached")
+                        count+=1
+        self.assertEqual(count,1024)
 
     def test_generation_exhaustion_does_not_wrap_or_mutate(self):
         s = Session()
