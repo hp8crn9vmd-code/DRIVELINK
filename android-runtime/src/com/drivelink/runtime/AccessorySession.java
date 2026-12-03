@@ -23,6 +23,7 @@ final class AccessorySession {
     volatile String state="Opening USB",version="not received",negotiation="WAIT_VERSION";
     volatile String videoRequest="not received",encoderSupport="unknown";
     volatile long bytes,sentBytes,frames,commands;
+    volatile int screenWidth,screenHeight,screenFps;
     volatile boolean finished,protocolRejected;
     static boolean isBusy(){return OWNED.get();}
     static AccessorySession start(UsbManager usb,UsbAccessory selected){
@@ -60,6 +61,7 @@ final class AccessorySession {
     }
     private void screenRequested(int w,int h,int fps){
         videoRequest=w+" × "+h+" @ "+fps+" fps";
+        screenWidth=w;screenHeight=h;screenFps=fps;
         try{
             boolean found=false;
             for(MediaCodecInfo info:new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()){

@@ -1,4 +1,4 @@
-# DRIVELINK runtime development client 0.3.0
+# DRIVELINK runtime development client 0.4.0
 
 Independent Android runtime package. Foreground USB accessory connection, bounded read/write, CarLife 1.0 version response (only exact 1.0, mismatch otherwise), ordered minimal device info response (actual Android release and SDK only), bounded video geometry request observation and Android H.264 surface encoder capability query. No copied upstream implementation or external runtime dependency. Reference: PROTOCOL_REFERENCE_05_01.md, pinned CarLife CommonParams.java, CarlifeProtocolVersionMatchStatusProto.proto, CarlifeDeviceInfoProto.proto and CarlifeVideoEncoderInfoProto.proto. Device-info message IDs 0x00018003/0x00010004 and optional schema fields confirmed from that pinned source; no identity, serial, token, Bluetooth address or user content sent.
 
@@ -6,3 +6,6 @@ Version match acknowledges only the implemented framing/version subset, not auth
 
 ## Native video and adaptive layout
 Real MediaCodec AVC encoding of original app-owned five-tile car launcher pixels, independent of USB, selected bounded portrait/landscape modes, exact local codec capability filtering, hardware preference, actual encode/drain/release, YUV stride handling, output frame/byte/time measurements. Does not capture external applications or send video to the car. User explicitly runs the local encode; stop on Activity exit. Host geometry/YUV tests do not prove phone codec success; Android execution must be measured on device. Requested and locally applied/measured settings are separate from receiver support or a grant. This implements part of MASTER_PLAN sections 09–11 and 13, not the complete product.
+
+## Runtime integration of existing plan contracts
+Ported policy behavior from foundation settings/ModePolicy.kt and usb/UsbRetry.kt (bounded generation-scoped retries) to live USB connection scheduling and actual local encoder selection; Android power-save, thermal and memory readings conservatively select lower local workload. Added private local requested-mode preferences and 24-hour screen-request history, no persisted authority. Added explicit phone-only Android intent resolution for the five apps, blocked while USB session/accessory is present; no automatic dial/share/navigation or car dispatch. Phone handoff and local codec execution require device verification. Existing LAB source remains unchanged. Authentication, media transmission, external app capture, OEM cooperation, true session recovery remain incomplete. No release claim.

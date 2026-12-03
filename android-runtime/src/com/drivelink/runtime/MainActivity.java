@@ -31,6 +31,13 @@ public final class MainActivity extends Activity {
     private UsbManager usb;
     private boolean active,armed,asked,registered;
     private int attempts,sequence;
+    private final RuntimePolicy.Retry retry=new RuntimePolicy.Retry();
+    private long sessionGeneration;
+    private RuntimeSettings settings;
+    private TextView profile,appStatus;
+    private android.widget.Spinner settingsMode;
+    private final Button[] appButtons=new Button[5];
+    private int observedW,observedH,observedFps;
     private long retryAt,permissionUntil;
     private UsbAccessory selected;
     private PendingIntent pending;
@@ -72,6 +79,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         usb=(UsbManager)getSystemService(USB_SERVICE);
+        settings=new RuntimeSettings(this);
         ar="ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
@@ -80,7 +88,7 @@ public final class MainActivity extends Activity {
         scroll.addView(body);
         text(body,"DRIVELINK",30,ACCENT,true);
         text(body,"Connect. Adapt. Resume.",16,MUTED,false);
-        text(body,s("Runtime development • 0.3.0","نسخة تطوير تشغيلية • 0.3.0"),14,MUTED,false);
+        text(body,s("Runtime development • 0.4.0","نسخة تطوير تشغيلية • 0.4.0"),14,MUTED,false);
         LinearLayout connection=panel(body);
         text(connection,s("USB connection","اتصال USB"),20,TEXT,true);
         status=text(connection,s("Disconnected","غير متصل"),19,ACCENT,true);
@@ -90,21 +98,41 @@ public final class MainActivity extends Activity {
         connect.setTextColor(BG);connect.setBackground(bg(ACCENT,12));connection.addView(connect);
         connect.setOnClickListener(v->{
             armed=!armed;
-            if(!armed){cancelPermission();stopSession();}
-            else {attempts=0;asked=false;retryAt=0;lastSession=null;}
+            if(!armed){retry.stop();cancelPermission();stopSession();}
+            else {retry.reset(SystemClock.elapsedRealtime());attempts=0;asked=false;retryAt=0;lastSession=null;}
             refresh();
         });
         LinearLayout features=panel(body);
         text(features,s("Car interface","واجهة السيارة"),20,TEXT,true);
-        for(String label:new String[]{"Phone / الهاتف","WhatsApp / واتساب","YouTube / يوتيوب","Google Maps / الخرائط","Google Assistant / المساعد"}){
-            text(features,label+"  •  "+s("Not connected","غير متاح على السيارة"),15,MUTED,false);
+        text(features,s("Phone hand-off only — car display unavailable","فتح على الهاتف فقط — عرض السيارة غير متاح"),14,MUTED,false);
+        for(int i=0;i<5;i++){
+            final int index=i;Button b1=new Button(this);appButtons[i]=b1;
+            b1.setAllCaps(false);b1.setMinHeight(dp(48));b1.setText(PhoneApps.LABEL[i]);
+            features.addView(b1);
+            b1.setOnClickListener(v->{
+                boolean detached=!armed&&!AccessorySession.isBusy()&&!VIDEO_BUSY.get()&&matching()==null;
+                boolean ok=PhoneApps.launch(this,index,detached);
+                appStatus.setText(ok?s("Android launch requested","تم طلب فتح التطبيق في Android"):s("Unavailable or USB connected","غير متاح أو USB متصل"));
+            });
         }
+        appStatus=text(features,"",14,MUTED,false);
         LinearLayout video=panel(body);
         text(video,s("Video engine — verified settings","محرك الفيديو — الإعدادات الحقيقية"),20,TEXT,true);
+        settingsMode=new android.widget.Spinner(this);
+        android.widget.ArrayAdapter<String> modeAdapter=new android.widget.ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Auto","Manual","Safe"});
+        settingsMode.setAdapter(modeAdapter);settingsMode.setSelection(settings.mode().ordinal());video.addView(settingsMode);
+        settingsMode.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            public void onNothingSelected(android.widget.AdapterView<?> p){}
+            public void onItemSelected(android.widget.AdapterView<?> p,View v,int pos,long id){settings.mode(RuntimePolicy.Mode.values()[pos]);}
+        });
+        profile=text(video,s("Historical screen: ","طلب الشاشة السابق: ")+settings.historical(),14,MUTED,false);
+        Button clear=new Button(this);clear.setText(s("Reset local preferences / screen history","مسح الإعدادات وسجل الشاشة"));video.addView(clear);
+        clear.setOnClickListener(v->{settings.clear();settingsMode.setSelection(0);videoMode.setSelection(0);profile.setText(s("Historical screen: none","طلب الشاشة السابق: لا يوجد"));});
         videoMode=new android.widget.Spinner(this);
         String[] modes={"640 × 360 @ 15 fps","360 × 640 @ 15 fps","1280 × 720 @ 30 fps","720 × 1280 @ 30 fps"};
         android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,modes);
-        videoMode.setAdapter(adapter);video.addView(videoMode);
+        videoMode.setAdapter(adapter);videoMode.setSelection(settings.manual());video.addView(videoMode);
+        videoMode.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> p){}public void onItemSelected(android.widget.AdapterView<?> p,View v,int pos,long id){settings.manual(pos);}});
         videoButton=new Button(this);videoButton.setAllCaps(false);videoButton.setMinHeight(dp(48));
         videoButton.setText(s("Encode local DRIVELINK interface","ترميز واجهة DRIVELINK محلياً"));
         video.addView(videoButton);
@@ -126,9 +154,13 @@ public final class MainActivity extends Activity {
         }
         if(!VIDEO_BUSY.compareAndSet(false,true))return;
         videoCancel.set(false);videoButton.setEnabled(false);videoMode.setEnabled(false);connect.setEnabled(false);
-        int mode=videoMode.getSelectedItemPosition();
-        int[][] modes={{640,360,15},{360,640,15},{1280,720,30},{720,1280,30}};
-        int[] m=modes[Math.max(0,Math.min(3,mode))];
+        android.os.PowerManager power=(android.os.PowerManager)getSystemService(POWER_SERVICE);
+        android.app.ActivityManager mgr=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
+        android.app.ActivityManager.MemoryInfo memory=new android.app.ActivityManager.MemoryInfo();
+        mgr.getMemoryInfo(memory);
+        boolean constrained=memory.lowMemory||power.isPowerSaveMode()||power.getCurrentThermalStatus()>=android.os.PowerManager.THERMAL_STATUS_MODERATE;
+        int mode=RuntimePolicy.choose(settings.mode(),videoMode.getSelectedItemPosition(),observedW,observedH,observedFps,constrained);
+        int[] m=RuntimePolicy.MODES[mode];
         videoResult.setText(s("Encoding actual app-owned pixels…","يجري ترميز إطارات التطبيق الفعلية…"));
         new Thread(()->{
             String result;
@@ -168,12 +200,13 @@ public final class MainActivity extends Activity {
         try{
             UsbAccessory a=matching();
             if(!java.util.Objects.equals(a,selected)){
-                cancelPermission();stopSession();selected=a;asked=false;attempts=0;retryAt=0;lastSession=null;
+                cancelPermission();stopSession();selected=a;asked=false;attempts=0;retryAt=0;lastSession=null;observedW=observedH=observedFps=0;if(armed)retry.reset(now);else retry.stop();
             }
             if(pending!=null&&now>=permissionUntil)cancelPermission();
             if(session!=null&&session.finished){
-                retryAt=now+2000;lastSession=session;if(session.protocolRejected)attempts=3;session=null;
+                lastSession=session;retry.fault(sessionGeneration,now,session.protocolRejected?RuntimePolicy.Fault.UNSUPPORTED:RuntimePolicy.Fault.TRANSPORT);session=null;
             }
+            for(int i=0;i<5;i++)appButtons[i].setEnabled(a==null&&!armed&&!AccessorySession.isBusy()&&!VIDEO_BUSY.get()&&PhoneApps.resolve(this,i)!=null);
             if(a==null){
                 status.setText(s("Waiting for Baidu CarLife","بانتظار Baidu CarLife"));
                 detail.setText(s("Connect the USB data cable","صِل كابل USB للبيانات"));metrics.setText("");return;
@@ -187,12 +220,16 @@ public final class MainActivity extends Activity {
                 if(!asked&&pending==null&&!AccessorySession.isBusy())ask(a);
                 return;
             }
-            if(session==null&&!AccessorySession.isBusy()&&!VIDEO_BUSY.get()&&now>=retryAt&&attempts<3){
+            if(session==null&&!AccessorySession.isBusy()&&!VIDEO_BUSY.get()&&retry.ready(now)){
                 session=AccessorySession.start(usb,a);
-                if(session!=null)attempts++;
+                if(session!=null){sessionGeneration=retry.begin(now);attempts=retry.attempts();}
             }
             AccessorySession shown=session!=null?session:lastSession;
             if(shown!=null){
+                if(session!=null&&session.screenFps>0&&(observedW!=session.screenWidth||observedH!=session.screenHeight||observedFps!=session.screenFps)){
+                    observedW=session.screenWidth;observedH=session.screenHeight;observedFps=session.screenFps;
+                    settings.observe(observedW,observedH,observedFps);profile.setText(s("Historical screen: ","طلب الشاشة السابق: ")+settings.historical());
+                }
                 status.setText(shown.state);
                 metrics.setText(s("Received bytes: ","البايتات المستلمة: ")+shown.bytes
                     +"\n"+s("Frames: ","الإطارات: ")+shown.frames
@@ -204,8 +241,8 @@ public final class MainActivity extends Activity {
                     +"\n"+s("H.264: ","ترميز H.264: ")+shown.encoderSupport
                     +"\n"+s("Projection: not ready","عرض السيارة: غير جاهز"));
             }else{
-                status.setText(attempts>=3?s("Retry limit reached — stop and reconnect","انتهت المحاولات — أوقف الاتصال وأعده"):s("Preparing USB","تهيئة USB"));
-                metrics.setText(s("Attempts: ","المحاولات: ")+attempts+"/3");
+                status.setText(retry.terminal()?s("Retry limit reached — stop and reconnect","انتهت المحاولات — أوقف الاتصال وأعده"):s("Preparing USB","تهيئة USB"));
+                metrics.setText(s("Attempts: ","المحاولات: ")+attempts+"/4");
             }
         }catch(RuntimeException e){
             cancelPermission();stopSession();armed=false;
