@@ -1,0 +1,72 @@
+{
+  "baseline_commit": "614ceb875901fd63575fc548fec76ec805c56591",
+  "license_artifact": {
+    "id": 15653394948,
+    "run_id": 46972024335,
+    "head": "b90936c07bf88e6dca25f2389c9b15adf30ce3e9",
+    "sha256": "16ca5a313671faf76940be5cd62e171907348090ea23d5d28ae1893d0e0b0959",
+    "archive_sha256_matched": true,
+    "zip_crc_passed": true,
+    "records": 310,
+    "unique_coordinates": 310,
+    "release_approved": false,
+    "categories": {
+      "PERMISSIVE_DECLARATION_NOTICE_REVIEW": 282,
+      "SDK_TERMS_REVIEW": 5,
+      "COPYLEFT_REVIEW": 6,
+      "MULTIPLE_DECLARATIONS_REVIEW": 9,
+      "EXCEPTION_AND_DUAL_TERMS_REVIEW": 1,
+      "METADATA_ONLY_NO_DECLARATION": 3,
+      "CUSTOM_TERMS_REVIEW": 4
+    }
+  },
+  "components": [
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+      "scope": "APP_RUNTIME_CANDIDATE",
+      "declared_license": "Apache-2.0",
+      "jar_notices": [],
+      "decision": "NOTICE_AND_DISTRIBUTION_REVIEW_REQUIRED"
+    },
+    {
+      "coordinate": "org.jetbrains:annotations:13.0",
+      "scope": "APP_RUNTIME_CANDIDATE",
+      "declared_license": "Apache-2.0",
+      "jar_notices": [],
+      "decision": "NOTICE_AND_DISTRIBUTION_REVIEW_REQUIRED"
+    },
+    {
+      "coordinate": "junit:junit:4.13.2",
+      "scope": "UNIT_TEST_ONLY",
+      "declared_license": "EPL-1.0",
+      "jar_notices": [
+        {
+          "name": "LICENSE-junit.txt",
+          "sha256": "9648bb2891b9813970bddb68d4be8a5e6ec8280d0180a53dfb29236b579c55bb"
+        }
+      ],
+      "decision": "NOT_APPROVED_FOR_REDISTRIBUTION"
+    },
+    {
+      "coordinate": "org.hamcrest:hamcrest-core:1.3",
+      "scope": "UNIT_TEST_ONLY",
+      "declared_license": "New BSD License (BSD-3-Clause declaration)",
+      "jar_notices": [
+        {
+          "name": "LICENSE.txt",
+          "sha256": "1cde867cab5c8e842929da5391cef98b4017314822270e934e8e2eef3767c666"
+        }
+      ],
+      "decision": "NOT_APPROVED_FOR_REDISTRIBUTION"
+    }
+  ],
+  "reference_license_decisions": {
+    "hold-copyleft": 8,
+    "conditional-permissive": 4,
+    "no-copy": 3
+  },
+  "reference_import_approvals": 0,
+  "product_license": "undecided",
+  "release_approved": false,
+  "scope": "Historical resolved graph and license declarations; not current APK composition or redistribution clearance"
+}
