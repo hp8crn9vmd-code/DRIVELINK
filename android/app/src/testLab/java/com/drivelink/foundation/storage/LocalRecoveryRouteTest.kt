@@ -188,4 +188,38 @@ class LocalRecoveryRouteTest {
         assertFalse(f.route.observeDisconnect(1))
         assertNull(f.disk.bytes)
     }
+    @Test fun staleRouteCannotConsumeReplacementOwnedByAnotherRoute() {
+        for (app in HintApp.values()) {
+            val f=Fixture()
+            f.open(1,1)
+            assertTrue(f.save(HintApp.PHONE))
+            val newer=LocalRecoveryRoute(f.usb,f.store,f.displayOwner)
+            assertTrue(newer.savePreview(1,7,app,true,true,f.grant(1),Motion.PARKED,true,false))
+            val record=f.disk.bytes!!.copyOf()
+            f.disconnect()
+            assertTrue(newer.observeDisconnect(1))
+            f.open(3,2)
+            assertNull(f.recover(motion=Motion.PARKED,fresh=true))
+            assertArrayEquals(record,f.disk.bytes)
+            f.route.revoke()
+            assertArrayEquals(record,f.disk.bytes)
+            val hint=newer.recoverPreview(2,7,true,true,f.grant(2),Motion.PARKED,true,false)!!
+            assertEquals(app,hint.app)
+            assertFalse(hint.resumeAuthorized)
+            assertNull(f.disk.bytes)
+        }
+    }
+
+    @Test fun retiredRouteRevocationCannotDeleteNewLiveRecord() {
+        val f=Fixture()
+        f.open(1,1); assertTrue(f.save())
+        val newer=LocalRecoveryRoute(f.usb,f.store,f.displayOwner)
+        assertTrue(newer.savePreview(1,7,HintApp.MAPS,true,true,f.grant(1),Motion.UNKNOWN,false,false))
+        val record=f.disk.bytes!!.copyOf()
+        f.route.revoke()
+        f.route.revoke()
+        assertArrayEquals(record,f.disk.bytes)
+        newer.revoke()
+        assertNull(f.disk.bytes)
+    }
 }

@@ -67,4 +67,35 @@ class DiagnosticViewOwnerTest {
         view.expose(false)
         assertTrue(created.last().closed)
     }
+    @Test fun allExposurePredicatesRequiredAndAnyLossRetiresRecording() {
+        val created=mutableListOf<UsbController>()
+        val view=DiagnosticViewOwner { journal ->
+            UsbController(journal=journal).also { created.add(it) }
+        }
+        repeat(20) {
+            for (mask in 0..14) {
+                view.syncExposure(true,true,true,true)
+                assertTrue(view.enable(true))
+                assertTrue(view.scan())
+                val old=created.last()
+                assertTrue(view.recording)
+                assertTrue(view.summary().contains("USB_SELECTED"))
+                view.syncExposure(mask and 1 != 0,mask and 2 != 0,
+                    mask and 4 != 0,mask and 8 != 0)
+                assertFalse(view.active)
+                assertFalse(view.recording)
+                assertTrue(old.closed)
+                assertFalse(view.summary().contains("USB_SELECTED"))
+                assertFalse(view.scan())
+                assertFalse(view.enable(true))
+                view.syncExposure(true,true,true,true)
+                assertTrue(view.active)
+                assertFalse(view.recording)
+                assertFalse(view.scan())
+            }
+        }
+        assertEquals(300,created.size)
+        assertTrue(created.all { it.closed })
+        view.expose(false)
+    }
 }

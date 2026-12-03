@@ -205,4 +205,54 @@ class UsbControllerTest {
         assertEquals(2,c.queued)
         c.close()
     }
+    @Test fun currentRetryWithChangedCandidateCannotReviveOldSelection() {
+        for (observed in listOf(Candidate(8,UsbMode.ACCESSORY),Candidate(7,UsbMode.HOST),
+                Candidate(7,UsbMode.UNKNOWN),Candidate(0,UsbMode.ACCESSORY)))
+            for (clock in listOf(0L,251L,252L,Long.MAX_VALUE)) {
+                val c=UsbController(8)
+                ready(c,1,1)
+                assertEquals(TransferStatus.OK,c.offer(1,7,true,true,byteArrayOf(3,4)).status)
+                val ticket=c.transportFault(1,7,1,RetryCause.TIMEOUT)!!
+                assertEquals(251L,ticket.due)
+                assertEquals(UsbResult.STALE,c.retryConnection(ticket,clock,observed,true,true))
+                assertEquals(UsbResult.UNAVAILABLE,c.retryConnection(ticket,ticket.due,a,true,true))
+                assertNull(c.transportFault(1,7,252,RetryCause.TRANSPORT))
+                assertEquals(UsbPhase.FAULT,c.snapshot.phase)
+                assertEquals(0,c.queued)
+                assertEquals(0,c.retainedPayloadBytes)
+                assertNull(c.cleanDetach)
+                assertFalse(c.permitsHistoricalHint(1,7,true,true))
+                assertEquals(DiscoveryResult.DUPLICATE,c.scan(2,listOf(a),253))
+                assertEquals(UsbPhase.FAULT,c.snapshot.phase)
+                assertEquals(DiscoveryResult.EMPTY,c.scan(3,emptyList(),254))
+                assertEquals(DiscoveryResult.SELECTED,c.scan(4,listOf(a),255))
+                assertEquals(UsbPhase.DISCOVERED,c.snapshot.phase)
+                assertEquals(UsbResult.UNAVAILABLE,c.open(2,7,true,true,true))
+                assertEquals(PermissionStatus.GRANTED,c.authorize(2,7,255,true,true).status)
+                assertEquals(UsbResult.ACCEPTED,c.open(2,7,true,true,true))
+                assertEquals(UsbResult.STALE,c.retryConnection(ticket,256,observed,false,false))
+                assertEquals(UsbPhase.OPEN,c.snapshot.phase)
+                c.close()
+            }
+    }
+
+    @Test fun foreignOrCopiedRetryWithChangedCandidateCannotCancelCurrentRetry() {
+        val old=UsbController()
+        ready(old,1,1)
+        val foreign=old.transportFault(1,7,1,RetryCause.TIMEOUT)!!
+        old.close()
+        val c=UsbController()
+        ready(c,1,1)
+        val ticket=c.transportFault(1,7,1,RetryCause.TIMEOUT)!!
+        val different=Candidate(8,UsbMode.ACCESSORY)
+        assertEquals(foreign,ticket)
+        for (other in listOf(foreign,ticket.copy())) {
+            assertEquals(UsbResult.STALE,c.retryConnection(other,Long.MAX_VALUE,different,false,false))
+            assertEquals(UsbPhase.FAULT,c.snapshot.phase)
+        }
+        assertEquals(UsbResult.ACCEPTED,c.retryConnection(ticket,ticket.due,a,true,true))
+        assertEquals(2L,c.snapshot.generation)
+        assertEquals(UsbPhase.DISCOVERED,c.snapshot.phase)
+        c.close()
+    }
 }

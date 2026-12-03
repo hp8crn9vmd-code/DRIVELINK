@@ -18,7 +18,7 @@ internal class LocalRecoveryRoute(
     private val displayOwner: PortraitLayoutOwner,
     private val journal: DiagnosticJournal? = null
 ) {
-    private data class Saved(val generation: Long, val token: Long)
+    private data class Saved(val generation: Long, val token: Long, val record: HintRecordToken)
     private var saved: Saved? = null
     private var detached: CleanDetach? = null
 
@@ -44,8 +44,8 @@ internal class LocalRecoveryRoute(
             return false
         }
         revoke()
-        store.save(app)
-        saved = Saved(g,t)
+        val record = store.save(app)
+        saved = Saved(g,t,record)
         return true
     }
 
@@ -81,7 +81,7 @@ internal class LocalRecoveryRoute(
         saved = null
         detached = null
         // Consume and delete before current preview eligibility is evaluated.
-        val hint = try { store.consume() } catch (failure: Exception) {
+        val hint = try { store.consumeOwned(current.record) } catch (failure: Exception) {
             journal?.record(DiagnosticEvent.RECOVERY_REJECTED)
             if (store.cleanupPending()) journal?.record(DiagnosticEvent.CLEANUP_FAILED)
             throw failure
@@ -97,9 +97,10 @@ internal class LocalRecoveryRoute(
     // Caller must dispatch current authority loss / explicit user deletion.
     // Never retain a historical scope when cleanup fails.
     fun revoke() {
+        val record = saved?.record
         saved = null
         detached = null
-        try { store.clear() } catch (failure: Exception) {
+        try { store.clearOwned(record) } catch (failure: Exception) {
             journal?.record(DiagnosticEvent.CLEANUP_FAILED)
             throw failure
         }

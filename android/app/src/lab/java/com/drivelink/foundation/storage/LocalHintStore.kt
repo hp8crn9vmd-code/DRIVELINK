@@ -15,6 +15,10 @@ internal data class HistoricalHint(val app: HintApp) {
     val resumeAuthorized: Boolean get() = false
 }
 
+// In-memory record identity only. Contains no app, bytes or authority;
+// comparison is referential, never a reconstructed or serialized value.
+internal class HintRecordToken
+
 internal interface HintRecordStorage {
     fun replace(record: ByteArray)
     fun read(): ByteArray
@@ -76,7 +80,8 @@ internal class LocalHintStore(
 ) {
     init { require(ttlMs in 1L..600_000L) }
     private var lastTime = 0L
-    private class LiveRecord(val digest: ByteArray, val expiresAt: Long)
+    private class LiveRecord(val digest: ByteArray, val expiresAt: Long,
+        val token: HintRecordToken = HintRecordToken())
     private var live: LiveRecord? = null
     private var expiryTicket: ExpiryTicket? = null
     // Distinguish callbacks for the same record after an early reschedule.
@@ -160,7 +165,7 @@ internal class LocalHintStore(
     private fun digest(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
 
     @Synchronized
-    fun save(app: HintApp) {
+    fun save(app: HintApp): HintRecordToken {
         retire()
         try {
             val now = time()
@@ -172,10 +177,29 @@ internal class LocalHintStore(
             val current = LiveRecord(digest(record), now + ttlMs)
             live = current
             schedule(current, now)
+            return current.token
         } catch (failure: Exception) {
             cleanupAfter(failure)
             throw failure
         }
+    }
+
+    // A retired or foreign route cannot consume a replacement record.
+    // The guard and consumption share the same monitor.
+    @Synchronized
+    fun consumeOwned(token: HintRecordToken): HistoricalHint? {
+        if (live?.token !== token) return null
+        return consume()
+    }
+
+    // Scope-local cleanup must not delete another live record. With no live
+    // record, retry any orphan/pending deletion as before.
+    @Synchronized
+    fun clearOwned(token: HintRecordToken?): Boolean {
+        val current = live
+        if (current != null && current.token !== token) return false
+        clear()
+        return true
     }
 
     @Synchronized

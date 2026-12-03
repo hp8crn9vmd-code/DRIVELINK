@@ -317,12 +317,17 @@ internal object PhoneContent {
                 super.onWindowVisibilityChanged(visibility)
                 exposure?.invoke()
             }
+            override fun onVisibilityChanged(changedView: View, visibility: Int) {
+                super.onVisibilityChanged(changedView, visibility)
+                exposure?.invoke()
+            }
             override fun onDetachedFromWindow() {
                 try { onLeave?.invoke() } finally { super.onDetachedFromWindow() }
             }
         }
         fun syncExposure() {
-            diagnostic.expose(root.isAttachedToWindow && root.windowVisibility == View.VISIBLE && root.hasWindowFocus())
+            diagnostic.syncExposure(root.isAttachedToWindow, root.windowVisibility == View.VISIBLE,
+                root.isShown, root.hasWindowFocus())
             renderPrivacy()
         }
         root.exposure = ::syncExposure
