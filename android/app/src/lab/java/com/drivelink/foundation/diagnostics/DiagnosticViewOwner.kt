@@ -25,6 +25,11 @@ internal class DiagnosticViewOwner(
         }
     }
 
+    // Attachment and window focus are insufficient if this view or an
+    // ancestor is hidden. No prior consent survives any exposure loss.
+    fun syncExposure(attached: Boolean, windowVisible: Boolean, shown: Boolean, focused: Boolean) =
+        expose(attached && windowVisible && shown && focused)
+
     fun enable(explicitConsent: Boolean) = session.enable(explicitConsent)
 
     fun disable() {

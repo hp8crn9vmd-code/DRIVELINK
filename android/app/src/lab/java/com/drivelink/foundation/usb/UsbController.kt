@@ -115,10 +115,15 @@ internal class UsbController(capacity: Int = 65536, private val journal: Diagnos
     fun retryConnection(ticket: RetryTicket,now: Long,observed: Candidate,consent: Boolean,grant: Boolean): UsbResult {
         if (closed) return UsbResult.STALE
         val g=snapshot.generation
-        if (ticket.generation!=g || snapshot.phase!=UsbPhase.FAULT ||
-            observed!=discovery.selected) return UsbResult.STALE
-        // Reject foreign/stale tickets before any state mutation, including denial.
-        if (!retry.isPending(ticket)) return UsbResult.UNAVAILABLE
+        if (ticket.generation!=g || snapshot.phase!=UsbPhase.FAULT) return UsbResult.STALE
+        // Only the exact current ticket may act on its observation. A different
+        // candidate invalidates the retry, not merely this invocation.
+        if (!retry.isPending(ticket))
+            return if (observed!=discovery.selected) UsbResult.STALE else UsbResult.UNAVAILABLE
+        if (observed!=discovery.selected) {
+            retry.detach(g)
+            return UsbResult.STALE
+        }
         if (!consent || !grant) {
             retry.detach(g)
             return UsbResult.UNAVAILABLE
