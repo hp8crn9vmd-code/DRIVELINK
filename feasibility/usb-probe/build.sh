@@ -22,9 +22,9 @@ zip -j build/unsigned.apk build/dex/classes.dex
 if [[ ! -f build/debug.jks ]]; then
   (umask 077; keytool -genkeypair -keystore build/debug.jks -storepass android -keypass android -alias probe -keyalg RSA -keysize 2048 -validity 365 -dname "CN=DRIVELINK Temporary Test")
 fi
-"$tools/apksigner" sign --ks build/debug.jks --ks-pass pass:android --key-pass pass:android --out build/dist/DRIVELINK-USB-Probe-0.1.apk build/aligned.apk
-"$tools/apksigner" verify --verbose --print-certs build/dist/DRIVELINK-USB-Probe-0.1.apk
-"$tools/zipalign" -c 4 build/dist/DRIVELINK-USB-Probe-0.1.apk
-(cd build/dist && sha256sum DRIVELINK-USB-Probe-0.1.apk > SHA256SUMS.txt)
-python3 verify_apk.py build/dist/DRIVELINK-USB-Probe-0.1.apk --aapt2 "$tools/aapt2"
+"$tools/apksigner" sign --ks build/debug.jks --ks-pass pass:android --key-pass pass:android --out build/dist/DRIVELINK-USB-Probe-0.2.apk build/aligned.apk
+"$tools/apksigner" verify --verbose --print-certs build/dist/DRIVELINK-USB-Probe-0.2.apk
+"$tools/zipalign" -c 4 build/dist/DRIVELINK-USB-Probe-0.2.apk
+(cd build/dist && sha256sum DRIVELINK-USB-Probe-0.2.apk > SHA256SUMS.txt)
+python3 verify_apk.py build/dist/DRIVELINK-USB-Probe-0.2.apk --aapt2 "$tools/aapt2"
 ls -lh build/dist

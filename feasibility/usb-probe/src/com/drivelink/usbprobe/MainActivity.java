@@ -30,7 +30,22 @@ public final class MainActivity extends Activity {
     private static final ProbePolicy.OpenLease OPEN_LEASE = new ProbePolicy.OpenLease();
     private UsbManager usb;
     private TextView report;
-    private Button permission, open;
+    private Button permission, open, monitorButton;
+    private final ProbePolicy.Monitor monitor = new ProbePolicy.Monitor();
+    private final Runnable monitorTick = new Runnable() {
+        @Override public void run() {
+            if (destroyed || !monitor.active()) return;
+            long now = SystemClock.elapsedRealtime();
+            if (monitor.expired(now)) { stopMonitor("deadline"); return; }
+            UsbAccessory[] items = accessories();
+            UsbAccessory item = single(items);
+            int count = items == null ? -1 : items.length;
+            String sample = ProbePolicy.state(count, item != null && allowed(item));
+            String observation = monitor.sample(sample);
+            if (observation != null) log(observation);
+            handler.postDelayed(this, 1000);
+        }
+    };
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
     private final String permissionAction = "com.drivelink.usbprobe.PERMISSION." + UUID.randomUUID();
@@ -44,6 +59,7 @@ public final class MainActivity extends Activity {
     private final BroadcastReceiver detachReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             if (UsbManager.ACTION_USB_ACCESSORY_DETACHED.equals(intent.getAction())) {
+                log("USB_DETACH_BROADCAST");
                 if (requesting) cancelRequest("PERMISSION_CANCELLED detach");
                 else scan();
             }
@@ -89,7 +105,7 @@ public final class MainActivity extends Activity {
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         layout.setPadding(pad,pad,pad,pad);
         TextView title = new TextView(this);
-        title.setText("DRIVELINK USB Probe 0.1 — 02.01");
+        title.setText("DRIVELINK USB Probe 0.2 — 02.01");
         title.setTextSize(21);
         layout.addView(title);
         TextView warning = new TextView(this);
@@ -101,6 +117,10 @@ public final class MainActivity extends Activity {
         button(layout, "4 — نسخ التقرير / Copy report", () -> {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("DRIVELINK USB probe", history));
+        });
+        monitorButton = button(layout, "5 — مراقبة USB لمدة 60 ثانية / Monitor", () -> {
+            if (monitor.active()) stopMonitor("manual");
+            else startMonitor();
         });
         report = new TextView(this);
         report.setTextIsSelectable(true);
@@ -118,7 +138,7 @@ public final class MainActivity extends Activity {
         else registerReceiver(detachReceiver, detachFilter);
         detachRegistered = true;
         report.setText(history);
-        log("ACTIVITY_CREATED SCHEMA=1 PROBE=0.1 ANDROID_API=" + Build.VERSION.SDK_INT
+        log("ACTIVITY_CREATED SCHEMA=2 PROBE=0.2 ANDROID_API=" + Build.VERSION.SDK_INT
             + " PHONE=" + ProbePolicy.clean(Build.MANUFACTURER) + "/" + ProbePolicy.clean(Build.MODEL));
         log("USB_ACCESSORY_FEATURE=" + getPackageManager().hasSystemFeature(PackageManager.FEATURE_USB_ACCESSORY));
         scan();
@@ -169,11 +189,31 @@ public final class MainActivity extends Activity {
         }
         handler.removeCallbacks(refreshLease);
         if (OPEN_LEASE.busy() && !opening) handler.postDelayed(refreshLease, 500);
-        permission.setEnabled(!requesting && !opening && !OPEN_LEASE.busy() && item != null && !granted);
-        open.setEnabled(ProbePolicy.mayOpen(count, granted, requesting || opening || OPEN_LEASE.busy()));
+        permission.setEnabled(!monitor.active() && !requesting && !opening && !OPEN_LEASE.busy() && item != null && !granted);
+        open.setEnabled(ProbePolicy.mayOpen(count, granted, monitor.active() || requesting || opening || OPEN_LEASE.busy()));
+        monitorButton.setEnabled(monitor.active() || (!requesting && !opening && !OPEN_LEASE.busy()));
+    }
+    private void startMonitor() {
+        if (requesting || opening || OPEN_LEASE.busy() || monitor.active()) return;
+        monitor.start(SystemClock.elapsedRealtime());
+        log("MONITOR_START duration_ms=60000 sample_interval_ms=1000; no permission request or descriptor I/O");
+        monitorButton.setText("إيقاف المراقبة / Stop monitor");
+        scan();
+        handler.post(monitorTick);
+    }
+    private void stopMonitor(String reason) {
+        if (!monitor.active()) return;
+        handler.removeCallbacks(monitorTick);
+        log("MONITOR_END reason=" + reason + " " + monitor.finish());
+        monitorButton.setText("5 — مراقبة USB لمدة 60 ثانية / Monitor");
+        if (!destroyed) scan();
+    }
+    @Override protected void onPause() {
+        stopMonitor("activity paused");
+        super.onPause();
     }
     private void request() {
-        if (requesting || opening || OPEN_LEASE.busy()) return;
+        if (monitor.active() || requesting || opening || OPEN_LEASE.busy()) return;
         UsbAccessory item = single(accessories());
         if (item == null || allowed(item)) { scan(); return; }
         try {
@@ -195,7 +235,7 @@ public final class MainActivity extends Activity {
         scan();
     }
     private void probe() {
-        if (opening || requesting) return;
+        if (monitor.active() || opening || requesting) return;
         UsbAccessory[] items = accessories();
         final UsbAccessory selected = single(items);
         if (!ProbePolicy.mayOpen(items == null ? -1 : items.length, selected != null && allowed(selected), requesting || opening || OPEN_LEASE.busy())) { scan(); return; }
@@ -256,6 +296,7 @@ public final class MainActivity extends Activity {
         if (activity != null && !activity.destroyed) activity.scan();
     }
     @Override protected void onDestroy() {
+        if (monitor.active()) stopMonitor("activity destroyed");
         destroyed = true;
         if (requesting) log("PERMISSION_CANCELLED activity destroyed");
         requesting = false;
