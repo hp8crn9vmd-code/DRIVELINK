@@ -32,3 +32,17 @@ DEFERRED / NOT EXECUTED. Host coordinator only; real OEM events, media and touch
 
 ## D02-07 — five-app runtime
 DEFERRED / NOT EXECUTED. Host eligibility policy only; actual public API routes, capture, input, voice and verified parked revocation require device evidence. See feasibility/five-apps/README.md.
+
+
+## Owner decision — defer field testing (2026-12-03)
+The owner explicitly requested postponement of field tests. This is a scheduling decision, not cancellation of the requirements, a hardware availability assertion, a scope waiver, or approval of a release. D02-01–07 and physical portions of 19.01–19.08 and 20.01–20.08 remain DEFERRED / NOT RUN until the owner resumes them and prerequisite evidence is available. Keep the two 160-row acceptance matrices unchanged: 19.01 readiness handoff is not verified implementation or field credit. Formal 8/160 (5%), linked verified implementation 144/160 (90%), field 0/7, phase 18 LAB 8/8. Phase 18 documentation successor fdda9097c37af4ce804e199800693daba9f51def independently passed source audit 47060142838, Android 47060142826 and security 47060142941. No additional physical-test requests or automatic reminders during the deferral. Resume from D02-01, using the verified diagnostic described in HONDA_FIELD_READINESS_19_01.md or an equivalently reviewed fresh artifact when needed. Keep USB-only scope, OEM control, explicit consent, no production activation, no main merge or release approval until gates are satisfied.
+
+### Ordered independent work during deferral
+- 19.01: preserve the verified diagnostic and readiness evidence; physical outcome deferred, no PASS.
+- 19.02: build a documented Android compatibility test matrix and execute only independently testable host/emulator scenarios, distinguishing API assumptions from actual phone/OEM support. No device support claims from fixtures.
+- 19.03–19.04: test synthetic display geometries and unknown receiver evidence; preserve measured-vs-synthetic separation and safe fallback.
+- 19.05–19.06: expand reproducible fault injection, bounded work and sustained host stress; actual thermal/power/device/receiver measurements deferred.
+- 19.07: review licensed comparable reference code and benchmark only equivalent, reproducible offline workloads where available; no unsupported hardware or universal speed claims.
+- 19.08: triage defects and rerun affected independent regression checks; retain field blockers.
+- Phase 20: independently review requirements, licenses, host regressions, and draft documentation, but defer actual installation/update/uninstall, production signing/distribution and stable release acceptance until all required evidence and owner approval. Keep release and ROAD activation disabled.
+Next independent task: 19.02 Android compatibility matrix, with original acceptance conditions preserved. Do not skip mandatory physical checks when returning to field testing, and do not count the preparation of deferred work as its completion.
