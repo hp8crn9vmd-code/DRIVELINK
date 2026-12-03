@@ -10,6 +10,8 @@ from video_codec_model import token
 
 KEY_VERSION=1
 MAX_BINDINGS=256
+# Explicit LAB absence markers; never infer a real descriptor from a placeholder.
+UNKNOWN_LABELS=frozenset(("unknown","unspecified","unavailable","n/a","null","none","-"))
 
 
 class MatchState(Enum):
@@ -34,6 +36,11 @@ class CompatibilityDescriptor:
         for value in (self.family,self.variant,self.software_build,
                       self.protocol_family,self.protocol_version):
             token(value)
+
+    @property
+    def complete(self):
+        return all(value.lower() not in UNKNOWN_LABELS for value in (
+            self.family,self.variant,self.software_build,self.protocol_family,self.protocol_version))
 
 
 @dataclass(frozen=True)
@@ -63,6 +70,8 @@ def derive_key(descriptor, secret):
     """Versioned canonical encoding, local HMAC-SHA256, exact case-sensitive fields."""
     if type(descriptor) is not CompatibilityDescriptor:
         raise ValueError("invalid descriptor")
+    if not descriptor.complete:
+        raise ValueError("incomplete compatibility descriptor")
     if type(secret) is not bytes or len(secret)!=32 or not any(secret):
         raise ValueError("invalid local key material")
     fields=(descriptor.family,descriptor.variant,descriptor.software_build,
@@ -131,7 +140,10 @@ def match_profile(scope, reports, bindings, secret):
         return result(MatchState.UNKNOWN)
     if len(descriptors)!=1:
         return result(MatchState.CONFLICT)
-    key=derive_key(next(iter(descriptors)),secret)
+    descriptor=next(iter(descriptors))
+    if not descriptor.complete:
+        return result(MatchState.UNKNOWN)
+    key=derive_key(descriptor,secret)
     index={}
     for binding in bindings:
         index.setdefault(binding.profile_id,set()).add(binding.key)
