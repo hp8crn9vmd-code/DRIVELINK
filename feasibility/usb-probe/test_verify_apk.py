@@ -1,5 +1,5 @@
 import unittest
-from verify_apk import inspect_entries, inspect_types, inspect_manifest, inspect_dex, OWN, USB, REQUIRED
+from verify_apk import inspect_entries, inspect_types, inspect_manifest, inspect_accessory_filter, inspect_dex, OWN, USB, REQUIRED
 
 class ApkIndependenceTests(unittest.TestCase):
     def setUp(self):
@@ -20,14 +20,21 @@ class ApkIndependenceTests(unittest.TestCase):
     E: activity
       A: android:name=".MainActivity"
       A: android:exported=(type 0x12)0xffffffff
+      A: android:launchMode=(type 0x10)0x1
       E: intent-filter
         E: action
           A: android:name="android.intent.action.MAIN"
         E: category
           A: android:name="android.intent.category.LAUNCHER"
+      E: intent-filter
+        E: action
+          A: android:name="android.hardware.usb.action.USB_ACCESSORY_ATTACHED"
+      E: meta-data
+        A: android:name="android.hardware.usb.action.USB_ACCESSORY_ATTACHED"
+        A: android:resource=@0x7f010000
 """
     def test_valid_entries(self):
-        inspect_entries(["AndroidManifest.xml","classes.dex","resources.arsc"])
+        inspect_entries(["AndroidManifest.xml","classes.dex","resources.arsc","res/xml/accessory_filter.xml"])
     def test_embedded_binary_rejected(self):
         with self.assertRaises(ValueError): inspect_entries(["AndroidManifest.xml","classes.dex","lib/x.so"])
     def test_duplicate_rejected(self):
@@ -86,3 +93,24 @@ class ApkIndependenceTests(unittest.TestCase):
             inspect_manifest(self.permissions, xml.replace(".MainActivity", ".Wrong"))
         with self.assertRaises(ValueError):
             inspect_manifest(self.permissions, xml.replace("http://schemas.android.com/apk/res/android:", "http://example.invalid:"))
+
+    def test_attachment_filter_exact_match(self):
+        ref = inspect_manifest(self.permissions, self.xml)
+        xml = 'E: resources\n  E: usb-accessory\n    A: manufacturer="Baidu"\n    A: model="CarLife"\n'
+        resources = 'resource 0x7f010000 com.drivelink.usbprobe:xml/accessory_filter\n'
+        inspect_accessory_filter(xml, resources, ref)
+        for bad in (xml.replace('Baidu', 'Other'), xml.replace('CarLife', '*'),
+                    xml.replace('    A: model="CarLife"\n', ''),
+                    xml + '    A: version="1.0.0"\n',
+                    xml + '  E: usb-accessory\n'):
+            with self.assertRaises(ValueError):
+                inspect_accessory_filter(bad, resources, ref)
+        with self.assertRaises(ValueError):
+            inspect_accessory_filter(xml, resources.replace("0x7f010000", "0x7f010001"), ref)
+
+    def test_attachment_action_and_metadata_bound(self):
+        for bad in (self.xml.replace("USB_ACCESSORY_ATTACHED", "USB_DEVICE_ATTACHED", 1),
+                    self.xml.replace("android:resource=@0x7f010000", "android:resource=@0x0"),
+                    self.xml.replace("android:launchMode=(type 0x10)0x1", "android:launchMode=0")):
+            with self.assertRaises(ValueError):
+                inspect_manifest(self.permissions, bad)

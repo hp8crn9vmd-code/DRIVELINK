@@ -34,7 +34,7 @@ FORBIDDEN = ("Landroid/net/", "Ljava/net/", "Ljavax/net/", "Landroid/bluetooth/"
              "Landroid/os/Debug;", "Landroid/os/Process;")
 USB = "Landroid/hardware/usb/UsbManager;"
 REQUIRED = {"getAccessoryList", "hasPermission", "requestPermission", "openAccessory"}
-ENTRIES = {"AndroidManifest.xml", "classes.dex", "resources.arsc"}
+ENTRIES = {"AndroidManifest.xml", "classes.dex", "resources.arsc", "res/xml/accessory_filter.xml"}
 META = re.compile(r"META-INF/(MANIFEST\.MF|[^/]+\.(SF|RSA|DSA|EC))$")
 MAX_DEX = 4 * 1024 * 1024
 
@@ -44,7 +44,7 @@ def require(ok, message):
 
 def inspect_entries(names):
     require(len(names) == len(set(names)), "Duplicate ZIP entry")
-    require({"AndroidManifest.xml","classes.dex"} <= set(names), "Missing APK content")
+    require(ENTRIES <= set(names), "Missing APK content")
     require(all(n in ENTRIES or META.fullmatch(n) for n in names), "Unexpected APK payload")
 
 def inspect_types(types, definitions, methods):
@@ -104,48 +104,92 @@ def inspect_dex(data):
     inspect_types(types, definitions, methods)
     return len(types), len(definitions)
 
+ATTACH = "android.hardware.usb.action.USB_ACCESSORY_ATTACHED"
+
+
+def parse_tree(text):
+    roots, stack = [], []
+    for raw in text.splitlines():
+        line = raw.replace("A: http://schemas.android.com/apk/res/android:", "A: android:", 1)
+        element = re.match(r"^(\s*)E:\s+([\w-]+)(?:\s.*)?$", line)
+        if element:
+            indent, name = len(element[1]), element[2]
+            while stack and stack[-1][0] >= indent:
+                stack.pop()
+            node = {"name": name, "attrs": {}, "children": []}
+            (stack[-1][1]["children"] if stack else roots).append(node)
+            stack.append((indent, node))
+            continue
+        attr = re.match(r"^(\s*)A:\s+([\w:-]+)\s*(?:\(0x[0-9a-fA-F]+\))?\s*=\s*(.*)$", line)
+        if attr:
+            require(stack and len(attr[1]) > stack[-1][0], "Attribute without owning element")
+            attrs = stack[-1][1]["attrs"]
+            require(attr[2] not in attrs, "Duplicate manifest attribute")
+            attrs[attr[2]] = re.sub(r"\s*\(Raw:.*$", "", attr[3]).strip()
+        elif line.strip() and not re.match(r"^\s*N:", line):
+            raise ValueError("Unexpected XML dump line")
+    require(len(roots) == 1, "Expected single XML root")
+    return roots[0]
+
+
+def shape(node, name, children, allowed=None):
+    require(node["name"] == name and [x["name"] for x in node["children"]] == children,
+            "Unexpected manifest component or capability: " + name)
+    if allowed is not None:
+        require(set(node["attrs"]) <= set(allowed), "Unexpected component attribute: " + name)
+    return node["children"]
+
+
+def attr_is(node, key, values):
+    value = node["attrs"].get(key, "")
+    require(value in values, "Unexpected manifest attribute: " + node["name"] + "/" + key)
+
+
 def inspect_manifest(permissions, xmltree):
     lines = [s.strip() for s in permissions.splitlines() if s.strip()]
-    require(len(lines)==1 and lines[0]=="package: com.drivelink.usbprobe",
-            "Unexpected package or declared permission: " + repr(lines))
-    tags = re.findall(r"^\s*E:\s+([\w-]+)", xmltree, re.M)
-    expected = ["manifest","uses-sdk","uses-feature","application","activity","intent-filter","action","category"]
-    require(sorted(tags)==sorted(expected), "Unexpected manifest component or capability: "+repr(tags))
-    # Bind attributes to their owning element, not arbitrary strings in the dump.
-    nodes = {}
-    current = None
-    for line in xmltree.splitlines():
-        element = re.match(r"^\s*E:\s+([\w-]+)", line)
-        if element:
-            current = element.group(1)
-            nodes[current] = {}
-        line = line.replace("A: http://schemas.android.com/apk/res/android:", "A: android:", 1)
-        attr = re.match(r"^\s*A:\s+([\w:-]+)\s*(?:\(0x[0-9a-fA-F]+\))?\s*=\s*(.*)$", line)
-        if attr and current:
-            key, value = attr.groups()
-            require(key not in nodes[current], "Duplicate manifest attribute")
-            nodes[current][key] = value.strip()
-    def attr_is(tag, key, values):
-        value = nodes.get(tag, {}).get(key, "")
-        # aapt2 may append a Raw string representation.
-        value = re.sub(r"\s*\(Raw:.*$", "", value).strip()
-        require(value in values, "Unexpected manifest attribute: " + tag + "/" + key + " actual=" + repr(value))
-    attr_is("manifest", "package", {'"com.drivelink.usbprobe"'})
-    attr_is("activity", "android:name", {'".MainActivity"', '"com.drivelink.usbprobe.MainActivity"'})
-    attr_is("activity", "android:exported", {"(type 0x12)0xffffffff", "true"})
-    attr_is("application", "android:allowBackup", {"(type 0x12)0x0", "false"})
-    attr_is("uses-sdk", "android:minSdkVersion", {"(type 0x10)0x1d", "29"})
-    attr_is("uses-sdk", "android:targetSdkVersion", {"(type 0x10)0x23", "35"})
-    attr_is("uses-feature", "android:name", {'"android.hardware.usb.accessory"'})
-    attr_is("uses-feature", "android:required", {"(type 0x12)0x0", "false"})
-    attr_is("action", "android:name", {'"android.intent.action.MAIN"'})
-    attr_is("category", "android:name", {'"android.intent.category.LAUNCHER"'})
-    for tag, keys in {
-        "application": {"android:label", "android:allowBackup", "android:theme"},
-        "activity": {"android:name", "android:exported"},
-        "intent-filter": set(),
-    }.items():
-        require(set(nodes[tag]) <= keys, "Unexpected component attribute: " + tag)
+    require(lines == ["package: com.drivelink.usbprobe"], "Unexpected package or declared permission")
+    root = parse_tree(xmltree)
+    sdk, feature, app = shape(root, "manifest", ["uses-sdk", "uses-feature", "application"])
+    attr_is(root, "package", {'"com.drivelink.usbprobe"'})
+    shape(sdk, "uses-sdk", [], ["android:minSdkVersion", "android:targetSdkVersion"])
+    attr_is(sdk, "android:minSdkVersion", {"(type 0x10)0x1d", "29"})
+    attr_is(sdk, "android:targetSdkVersion", {"(type 0x10)0x23", "35"})
+    shape(feature, "uses-feature", [], ["android:name", "android:required"])
+    attr_is(feature, "android:name", {'"android.hardware.usb.accessory"'})
+    attr_is(feature, "android:required", {"(type 0x12)0x0", "false"})
+    activity, = shape(app, "application", ["activity"],
+                      ["android:label", "android:allowBackup", "android:theme"])
+    attr_is(app, "android:allowBackup", {"(type 0x12)0x0", "false"})
+    launcher, attach, metadata = shape(activity, "activity", ["intent-filter", "intent-filter", "meta-data"],
+                                        ["android:name", "android:exported", "android:launchMode"])
+    attr_is(activity, "android:name", {'".MainActivity"', '"com.drivelink.usbprobe.MainActivity"'})
+    attr_is(activity, "android:exported", {"(type 0x12)0xffffffff", "true"})
+    attr_is(activity, "android:launchMode", {"(type 0x10)0x1", "1", '"singleTop"'})
+    launch_action, category = shape(launcher, "intent-filter", ["action", "category"], [])
+    attach_action, = shape(attach, "intent-filter", ["action"], [])
+    for node, name, value in [(launch_action, "action", "android.intent.action.MAIN"),
+                              (category, "category", "android.intent.category.LAUNCHER"),
+                              (attach_action, "action", ATTACH)]:
+        shape(node, name, [], ["android:name"])
+        attr_is(node, "android:name", {'"' + value + '"'})
+    shape(metadata, "meta-data", [], ["android:name", "android:resource"])
+    attr_is(metadata, "android:name", {'"' + ATTACH + '"'})
+    value = metadata["attrs"].get("android:resource", "")
+    # aapt2 emits @0x... (or typed reference) for a compiled XML resource.
+    match = re.fullmatch(r"(?:@|\(type 0x1\)\s*)(0x[0-9a-fA-F]{8})", value)
+    require(match is not None, "Invalid attachment resource reference")
+    return match[1].lower()
+
+
+def inspect_accessory_filter(xmltree, resource_dump, reference):
+    root = parse_tree(xmltree)
+    accessory, = shape(root, "resources", ["usb-accessory"], [])
+    shape(accessory, "usb-accessory", [], ["manufacturer", "model"])
+    attr_is(accessory, "manufacturer", {'"Baidu"'})
+    attr_is(accessory, "model", {'"CarLife"'})
+    matches = re.findall(r"(?mi)^\s*resource\s+(0x[0-9a-f]{8})\s+(?:com\.drivelink\.usbprobe:)?xml/accessory_filter(?:\s|$)", resource_dump)
+    require([x.lower() for x in matches] == [reference], "Attachment resource identity mismatch")
+
 
 def main():
     p = argparse.ArgumentParser()
@@ -160,13 +204,14 @@ def main():
         return subprocess.check_output([a.aapt2,"dump",*args,str(a.apk)],text=True,timeout=30)
     xmltree = dump("xmltree","--file","AndroidManifest.xml")
     try:
-        inspect_manifest(dump("permissions"), xmltree)
+        reference = inspect_manifest(dump("permissions"), xmltree)
+        inspect_accessory_filter(dump("xmltree","--file","res/xml/accessory_filter.xml"), dump("resources"), reference)
     except ValueError:
         print("Binary manifest diagnostic:\\n" + xmltree, flush=True)
         raise
     print("APK independence static gate: PASS")
     print("DEX type references:",counts[0],"local class definitions:",counts[1])
-    print("Zero declared permissions; only launcher activity; no external bundled classes/native libraries.")
+    print("Zero declared permissions; only reviewed launcher/CarLife attachment activity; no external bundled classes/native libraries.")
     print("Direct Android USB method references verified. Physical USB and runtime independence NOT PROVEN.")
 
 if __name__ == "__main__":

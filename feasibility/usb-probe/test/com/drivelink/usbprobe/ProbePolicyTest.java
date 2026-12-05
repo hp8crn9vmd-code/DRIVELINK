@@ -68,6 +68,27 @@ public final class ProbePolicyTest {
         eq("" + completionLease.acquire(newOwner), "true");
         eq("" + completionLease.release(oldOwner), "false");
         eq("" + completionLease.release(newOwner), "true");
+        ProbePolicy.Monitor monitor = new ProbePolicy.Monitor();
+        eq(""+monitor.active(),"false");
+        monitor.start(1000);
+        eq(""+monitor.active(),"true");
+        eq(monitor.sample("NO_ACCESSORY"),"MONITOR_SAMPLE n=1 state=NO_ACCESSORY");
+        eq(""+monitor.sample("NO_ACCESSORY"),"null");
+        eq(monitor.sample("PERMISSION_REQUIRED"),"MONITOR_SAMPLE n=3 state=PERMISSION_REQUIRED");
+        eq(monitor.sample("NO_ACCESSORY"),"MONITOR_SAMPLE n=4 state=NO_ACCESSORY");
+        for (int i=5;i<10;i++) eq(""+monitor.sample("NO_ACCESSORY"),"null");
+        eq(monitor.sample("NO_ACCESSORY"),"MONITOR_SAMPLE n=10 state=NO_ACCESSORY");
+        eq(""+monitor.expired(60999),"false");
+        eq(""+monitor.expired(61000),"true");
+        eq(monitor.finish(),"samples=10 sampled_state_changes=2");
+        eq(""+monitor.active(),"false");
+        monitor.start(100000);
+        for (int i=0;i<60;i++) monitor.sample("PERMISSION_PRESENT");
+        eq(""+monitor.expired(100001),"true");
+        eq(monitor.finish(),"samples=60 sampled_state_changes=0");
+        monitor.start(200000);
+        eq(""+monitor.expired(199999),"true");
+        eq(monitor.finish(),"samples=0 sampled_state_changes=0");
         System.out.println("Probe policy assertions passed: " + count);
     }
 }
